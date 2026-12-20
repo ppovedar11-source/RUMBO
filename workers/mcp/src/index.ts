@@ -37,7 +37,7 @@ async function authorize(request: Request, env: Env) {
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,setPersistence,inMemoryPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const app=initializeApp({apiKey:"${env.FIREBASE_API_KEY}",authDomain:"${env.FIREBASE_PROJECT_ID}.firebaseapp.com",projectId:"${env.FIREBASE_PROJECT_ID}"});
-const auth=getAuth(app);
+const auth=getAuth(app);\nawait setPersistence(auth,inMemoryPersistence);
 document.getElementById("allow").addEventListener("click",async()=>{
  const status=document.getElementById("status"),button=document.getElementById("allow");button.disabled=true;status.textContent="Verificando cuenta…";
  try{const cred=await signInWithEmailAndPassword(auth,document.getElementById("email").value,document.getElementById("password").value);const idToken=await cred.user.getIdToken(true);const refreshToken=cred.user.refreshToken;const form=document.querySelector("form");const data=new FormData();data.append("handle",form.elements.handle.value);form.querySelectorAll("input[name=scope]:checked").forEach(x=>data.append("scope",x.value));data.append("idToken",idToken);data.append("refreshToken",refreshToken);const response=await fetch("/authorize",{method:"POST",body:data,credentials:"same-origin"});if(response.redirected){location.assign(response.url);return}const result=await response.text();status.textContent=result||"No se pudo completar la conexión."}catch(e){status.textContent="No se ha podido iniciar sesión. Comprueba tus credenciales y vuelve a intentarlo."}finally{button.disabled=false}

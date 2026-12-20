@@ -45,6 +45,8 @@ document.getElementById("allow").addEventListener("click",async()=>{
 </script><p style="font-size:13px;color:#68778a">La contraseña se envía directamente a Firebase Authentication mediante su SDK oficial. Rumbo no la almacena ni la registra. Solo se conserva el token de renovación cifrado en el almacenamiento OAuth del servidor.</p>`, 200, consent.headers);
   }
   if (request.method === "POST") {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 12000) return html("Solicitud demasiado grande.", 413);
     const form = await request.formData();
     const handle = String(form.get("handle") || "");
     if (form.get("deny")) {

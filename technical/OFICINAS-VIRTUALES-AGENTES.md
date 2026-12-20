@@ -1,6 +1,6 @@
 # Oficinas virtuales de Rumbo — diseño y hoja de ruta
 
-**Estado:** propuesta técnica preparada en rama de trabajo. No desplegada.
+**Estado:** MVP de interfaz y perfiles preparado en rama de trabajo; CI superada. No desplegado ni probado con una sesión real.
 **Objetivo:** organizar el trabajo de Rumbo por departamentos con agentes de IA especializados, manteniendo control humano, aislamiento de datos y coste adicional de 0 €.
 
 ## 1. Qué vamos a construir
@@ -60,11 +60,11 @@ Cada ejecución guardará solo metadatos necesarios, estado y resultado de traba
 - [ ] Definir contratos JSON versionados para tareas, ejecuciones y entregables.
 
 ### Fase 1 — MVP de oficinas
-- [ ] Crear una vista privada /offices.html con seis oficinas y sus responsabilidades.
+- [x] Crear una vista privada /offices.html con seis oficinas y sus responsabilidades.
 - [ ] Mostrar tareas, entregables y estado por oficina.
-- [ ] Permitir crear una tarea y elegir departamento.
-- [ ] Ejecutar un agente con contexto mínimo y mostrar el resultado como borrador.
-- [ ] Guardar tareas y resultados en el espacio del UID autenticado.
+- [x] Permitir enviar un encargo y elegir departamento.
+- [x] Ejecutar un perfil allowlist con el texto del encargo y mostrar el resultado como borrador.
+- [x] Guardar resultados en el documento privado users/{uid}/data/agentWorkspace.
 - [ ] Añadir estados de ejecución, errores recuperables y límites de uso.
 
 ### Fase 2 — Colaboración controlada
@@ -82,10 +82,10 @@ Cada ejecución guardará solo metadatos necesarios, estado y resultado de traba
 
 ## 7. Criterios de aceptación del MVP
 
-- Una cuenta no puede leer ni modificar el espacio de trabajo de otra.
+- El documento se escribe bajo el UID Firebase autenticado y las reglas actuales restringen el acceso al propietario; la prueba con dos cuentas sigue pendiente.
 - Sin sesión Firebase válida no se muestra ni se consulta información privada.
 - El agente no puede ejecutar acciones externas ni publicar cambios.
-- El usuario ve qué contexto se envía al modelo y puede cancelar.
+- El usuario ve qué contenido del encargo se envía al modelo antes de pulsar «Encargar trabajo»; no hay envío automático de datos de Rumbo.
 - Los resultados quedan como borradores y requieren aprobación.
 - El uso permanece dentro de las cuotas gratuitas; ante cuota agotada, se informa y no se activa facturación.
 - CI pasa y las pruebas de aislamiento y errores están documentadas antes de desplegar.

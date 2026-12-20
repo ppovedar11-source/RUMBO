@@ -110,8 +110,13 @@ document.getElementById("allow").addEventListener("click",async()=>{
     const handle = String(form.get("handle") || "");
     if (!handle || handle.length > 512) return html("Solicitud de autorización no válida.", 400);
     if (form.get("deny")) {
-      const denied = await oauth.denyConsent(oauthRequest, handle);
-      return new Response(null, { status: 302, headers: denied.headers });
+      try {
+        const denied = await oauth.denyConsent(oauthRequest, handle);
+        return new Response(null, { status: 302, headers: denied.headers });
+      } catch (error) {
+        if (error instanceof AuthorizationError) return html("La solicitud ha caducado o ya se ha utilizado. Vuelve a iniciar la conexión.", 400);
+        throw error;
+      }
     }
     const idToken = String(form.get("idToken") || "");
     const refreshToken = String(form.get("refreshToken") || "");
@@ -123,7 +128,13 @@ document.getElementById("allow").addEventListener("click",async()=>{
     if (refreshedPayload.sub !== payload.sub) return html("La sesión de renovación no pertenece a la misma cuenta.", 401);
     const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write" || s === "offline_access");
     if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
-    const approved = await oauth.approveConsent(oauthRequest, handle, { scope: selected });
+    let approved: Awaited<ReturnType<typeof oauth.approveConsent>>;
+    try {
+      approved = await oauth.approveConsent(oauthRequest, handle, { scope: selected });
+    } catch (error) {
+      if (error instanceof AuthorizationError) return html("La solicitud ha caducado o ya se ha utilizado, o los permisos no coinciden. Vuelve a iniciar la conexión.", 400);
+      throw error;
+    }
     const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
       userId: payload.sub,

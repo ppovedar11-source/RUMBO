@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Rumbo",
+  "short_name": "Rumbo",
+  "description": "Organiza tus hábitos, objetivos y tiempo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f8",
+  "theme_color": "#257de0",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

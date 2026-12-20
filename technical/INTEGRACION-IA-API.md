@@ -1,95 +1,123 @@
 # Integraciones de Rumbo: asistente gratuito + MCP
 
-**Estado:** implementación preparada en la rama `feat/zero-cost-assistant-mcp`; no desplegada ni fusionada.
-**PR:** https://github.com/ppovedar11-source/RUMBO/pull/1
-**Objetivo:** mantener el coste recurrente en 0 €, sin OpenAI API ni Firebase Blaze.
+**Estado:** código preparado en `feat/zero-cost-assistant-mcp`; no desplegado ni fusionado.
+**Pull request:** https://github.com/ppovedar11-source/RUMBO/pull/1
+**Objetivo:** mantener el coste en 0 €, sin OpenAI API ni Firebase Blaze.
 
-## 1. Integración A: asistente dentro de Rumbo
+## 1. Asistente dentro de Rumbo
 
-Archivo: `docs/assistant.html`.
+Interfaz: `docs/assistant.html`.
 
-- Usa la sesión existente de Firebase Authentication en el mismo origen.
-- Lee solo `users/{uid}/data/tasks` y `users/{uid}/data/goals`.
+- Usa la sesión existente de Firebase Authentication.
+- El modo local prepara propuestas para añadir tareas, completar tareas, consultar objetivos y priorizar el día.
+- Las escrituras locales requieren confirmación y usan transacciones Firestore.
+- El modo IA llama a una API independiente en `workers/assistant-ai/`.
+- La API de IA verifica el Firebase ID token y lee solo los documentos `tasks` y `goals` del usuario autenticado.
+- Solo envía al modelo un resumen mínimo de tareas pendientes y objetivos activos.
 - No consulta diario, hábitos, rueda de vida ni sesiones de enfoque.
-- Prepara propuestas locales para añadir una tarea, completar una tarea, consultar objetivos y priorizar tareas pendientes.
-- No usa modelos generativos ni envía datos a proveedores externos.
-- No guarda nada hasta que el usuario pulsa Confirmar.
-- Usa una transacción Firestore para reducir el riesgo de sobrescribir cambios concurrentes.
-- La escritura continúa sometida a las reglas de seguridad activas de Firestore.
+- La API de IA es de solo lectura: no guarda ni modifica datos.
+- La interfaz muestra la respuesta como texto, sin interpretar HTML del modelo.
 
-**Modo local:** incluye reglas deterministas para proponer tareas, completar tareas y planificar el día.\n\n**Modo IA gratuito:** se ha añadido una API independiente en `workers/assistant-ai/` que utiliza Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`) con una cuota gratuita de 10.000 Neurons al día. Solo envía tareas pendientes y objetivos activos mínimos. No escribe en Firestore. En Workers Free, al agotar la cuota las peticiones fallan; no se cobra uso adicional. No se debe cambiar a Workers Paid si se quiere mantener 0 €. La URL del Worker queda pendiente de configurar tras el despliegue.
+## 2. API de IA gratuita
 
-Se ha añadido un acceso «Asistente» en la barra superior de la app, solo en esta rama.
+Worker: `workers/assistant-ai/`.
 
-## 2. Integración B: servidor MCP independiente
+- Cloudflare Workers + Workers AI.
+- Modelo: `@cf/zai-org/glm-4.7-flash`, multilingüe y adecuado para conversación en español.
+- Firebase ID token verificado con las claves públicas de Secure Token.
+- CORS limitado a `https://rummbo.web.app`.
+- Tamaño de petición y longitud de mensaje limitados.
+- Sin claves OpenAI ni claves privadas en el navegador.
+- No tiene permisos de escritura en Firestore.
 
-Directorio: `workers/mcp/`.
+Cloudflare Workers AI ofrece 10.000 Neurons al día sin coste. En Workers Free, al agotar la cuota, las inferencias se detienen hasta el reinicio diario; no se factura el exceso. En Workers Paid, el uso por encima de la cuota gratuita sí se factura. Para mantener 0 €, no se debe cambiar a Workers Paid.
 
-- Cloudflare Workers + Workers OAuth Provider (OAuth 2.1) + MCP SDK.
-- El usuario inicia sesión con Firebase Authentication desde el navegador del flujo OAuth.
-- Firebase ID token se verifica mediante las claves públicas de Secure Token.
-- El servidor nunca confía en un UID recibido como argumento de una herramienta.
-- El refresh token de Firebase se conserva en las propiedades cifradas del grant OAuth.
-- El servidor renueva el ID token antes de llamar a Firestore REST.
-- Firestore Security Rules siguen siendo la frontera de autorización de datos.
+Fuente: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+La URL del Worker queda pendiente de configurar en `AI_ENDPOINT` de `docs/assistant.html` después del despliegue.
+
+## 3. Conector MCP independiente
+
+Worker: `workers/mcp/`.
+
+- Cloudflare Workers OAuth Provider (OAuth 2.1) + MCP SDK.
+- El usuario inicia sesión mediante Firebase Authentication en el navegador del flujo OAuth.
+- El servidor verifica el Firebase ID token y comprueba que el refresh token pertenece a la misma cuenta.
+- El refresh token se conserva dentro de las propiedades cifradas del grant OAuth.
+- El UID procede del token verificado; ninguna herramienta permite elegir un UID arbitrario.
+- Firestore Security Rules siguen siendo la frontera de autorización.
 - Scopes separados: `mcp:read` y `mcp:write`.
-- Herramientas incluidas: `list_tasks`, `get_goals`, `create_task`, `update_task_status`.
-- No hay herramientas de borrado ni acceso a datos de otros usuarios.
-- Las escrituras usan precondición `updateTime` de Firestore para rechazar una edición concurrente en vez de sobrescribir silenciosamente.
+- Herramientas: `list_tasks`, `get_goals`, `create_task`, `update_task_status`.
+- No hay herramientas de borrado ni acceso al diario.
+- Las escrituras usan la precondición `updateTime` para rechazar modificaciones concurrentes.
+- La pantalla OAuth muestra el cliente y el destino del redirect, conserva el handle/cookie anti-CSRF y advierte sobre destinos loopback.
 
-**Compatibilidad de ChatGPT:** la cuenta actual es Free. La documentación oficial de OpenAI limita la creación de conectores MCP personalizados a workspaces Business y Enterprise/Edu. El servidor puede probarse con MCP Inspector y otros clientes compatibles, pero no se puede añadir a esta cuenta ChatGPT Free.
+**Compatibilidad de ChatGPT:** la cuenta actual es Free. La documentación oficial de OpenAI ofrece conexiones MCP personalizadas en workspaces Business y Enterprise/Edu; Free no aparece entre los planes compatibles. El servidor puede probarse con MCP Inspector y otros clientes compatibles, pero no se puede añadir a esta cuenta ChatGPT Free.
 
-## 3. Coste y cuotas gratuitas
+Fuente: https://help.openai.com/es-es/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
 
-No se configura OpenAI API; por tanto, el coste de tokens de IA es 0 €.
+## 4. Costes y cuotas
+
+No se utiliza OpenAI API, por lo que no hay coste de tokens de OpenAI.
 
 ### Firebase Spark
-Firebase documenta que Authentication (métodos comunes) es gratuito y Firestore incluye cuotas gratuitas. Para Firestore se publican 50.000 lecturas/día y 20.000 escrituras/día en Spark. Si se supera una cuota, el producto puede quedar suspendido hasta el siguiente ciclo; no se activa cobro automático sin cambiar el plan.
+Firestore incluye, en su nivel gratuito, 1 GiB almacenado, 50.000 lecturas/día y 20.000 escrituras/día. Si se supera una cuota en Spark, el producto se suspende hasta el siguiente ciclo; para consumir más se debe habilitar facturación. No se debe cambiar a Blaze para este proyecto si el objetivo es 0 €.
 
-Fuente: https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
+Fuente: https://firebase.google.com/docs/firestore/pricing
 
 ### Cloudflare Workers Free + KV
-Las cuotas publicadas incluyen:
+Cuotas publicadas:
 - Workers: 100.000 solicitudes/día y 10 ms de CPU por invocación.
 - Workers KV: 100.000 lecturas/día, 1.000 escrituras/día, 1.000 borrados/día, 1.000 operaciones list/día y 1 GB de almacenamiento.
+- Workers AI: 10.000 Neurons/día.
 
-Si se superan las cuotas gratuitas, las operaciones fallan o se requiere cambiar de plan; no debe habilitarse Workers Paid para este proyecto.
+Al agotarse las cuotas en Free, las operaciones fallan; no se debe activar Workers Paid para mantener coste cero.
 
 Fuentes:
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/kv/platform/limits/
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
 
-**Importante:** no se ha podido comprobar desde las herramientas disponibles si ya existe una cuenta Cloudflare del propietario o si está en Free. Tampoco se ha podido comprobar el plan de facturación activo de Firebase. La arquitectura está diseñada para los niveles gratuitos, pero no se debe desplegar hasta confirmar esos dos puntos.
+**No se ha podido comprobar** desde las herramientas disponibles si ya existe una cuenta Cloudflare del propietario o si está en Free. Tampoco se ha podido comprobar el plan de facturación activo de Firebase.
 
-## 4. Archivos preparados
+## 5. Validación realizada
 
-- `docs/assistant.html`: interfaz del asistente local.
-- `docs/index.html`: enlace a la herramienta dentro de la app (rama de trabajo).
-- `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.\n- `workers/assistant-ai/src/index.ts`: API de IA de la app, autenticación Firebase, CORS estricto y lectura mínima de tareas/objetivos.
-- `workers/mcp/package.json`: dependencias.
-- `workers/mcp/wrangler.toml`: configuración de Worker y KV con placeholders.
-- `workers/mcp/tsconfig.json`: configuración TypeScript.
-- `workers/mcp/README.md`: pasos de configuración y lista de comprobación.\n- `workers/assistant-ai/README.md`: configuración y cuota gratuita de Workers AI.
-- `.github/workflows/mcp-validation.yml`: validación de TypeScript en PR; no despliega.
+Workflow: https://github.com/ppovedar11-source/RUMBO/actions/runs/50629945005
 
-## 5. Requisitos pendientes antes de producción
+- Sintaxis JavaScript de `docs/assistant.html`: correcta.
+- `npm install`: correcto para ambos Workers.
+- `wrangler types`: correcto para ambos Workers.
+- `tsc --noEmit`: correcto para ambos Workers.
 
-1. Ejecutar `npm install`, `wrangler types` y `tsc --noEmit` en el Worker; resolver cualquier error de compilación.
-2. Probar el flujo OAuth completo con MCP Inspector, incluyendo denegación, scopes y renovación de tokens.
-3. Verificar reglas Firestore actuales y probar con dos cuentas distintas que no exista lectura/escritura cruzada.
-4. Probar concurrencia, tokens caducados, revocación y cuenta eliminada.
-5. Revisar dependencias y añadir límites de frecuencia/abuso.
-6. Confirmar que Firebase está en Spark y Cloudflare en Workers Free.
-7. Crear KV namespace y sustituir placeholders de Worker URL y namespace ID.
-8. Desplegar primero a entorno de prueba, nunca directamente a producción.
+Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integración OAuth, Firebase y Firestore.
 
-## 6. No realizado deliberadamente
+## 6. Archivos preparados
+
+- `docs/assistant.html`: interfaz del asistente local y acceso al modo IA.
+- `docs/index.html`: enlace «Asistente» en la barra superior (solo en esta rama).
+- `workers/assistant-ai/src/index.ts`: API de IA con autenticación Firebase, CORS estricto y lectura mínima.
+- `workers/assistant-ai/wrangler.toml`, `package.json`, `tsconfig.json`, `README.md`.
+- `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.
+- `workers/mcp/wrangler.toml`, `package.json`, `tsconfig.json`, `README.md`.
+- `.github/workflows/mcp-validation.yml`: validación automática; no despliega.
+
+## 7. Requisitos antes de producción
+
+1. Confirmar Firebase Spark y Cloudflare Workers Free.
+2. Verificar las reglas Firestore activas y probar aislamiento entre dos cuentas.
+3. Crear un namespace KV en Cloudflare y sustituir su ID.
+4. Desplegar primero ambos Workers en entorno de prueba.
+5. Actualizar `AI_ENDPOINT` en `docs/assistant.html` con la URL real del Worker de IA.
+6. Probar OAuth, denegación, scopes, renovación y revocación con MCP Inspector.
+7. Probar concurrencia, tokens caducados y cuenta eliminada.
+8. Revisar límites de abuso y dependencias antes de producción.
+9. Fusionar la PR solo después de completar las pruebas.
+
+## 8. No realizado deliberadamente
 
 - No se ha habilitado Firebase Blaze.
 - No se ha creado ni introducido ninguna clave de OpenAI.
 - No se ha creado ningún servicio de pago.
-- No se ha desplegado el Worker.
+- No se han desplegado los Workers.
 - No se ha modificado la web de producción.
 - No se ha fusionado la PR.
-
-El asistente de reglas puede funcionar sin servidor nuevo, pero su uso en producción queda pendiente de revisión y publicación de la rama. El MCP no se considera listo para producción hasta completar las pruebas de seguridad y OAuth.

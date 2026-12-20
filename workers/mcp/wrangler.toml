@@ -5,8 +5,8 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
 [[kv_namespaces]]
 binding = "OAUTH_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "c7ad081d54c7473cabd6f3c79d485d12"
 
 [vars]
 FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
-FIREBASE_API_KEY = "REPLACE_WITH_FIREBASE_WEB_API_KEY"
+FIREBASE_API_KEY = "AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg"

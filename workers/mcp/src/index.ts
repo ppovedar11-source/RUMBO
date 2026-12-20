@@ -56,6 +56,9 @@ document.getElementById("allow").addEventListener("click",async()=>{
     if (!idToken || !refreshToken || idToken.length > 5000 || refreshToken.length > 5000) return html("No se ha recibido una sesión válida.", 400);
     const { payload } = await jwtVerify(idToken, FIREBASE_KEYS, { audience: env.FIREBASE_PROJECT_ID, issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}` });
     if (!payload.sub || typeof payload.sub !== "string" || payload.sub.length > 128) return html("La identidad de Firebase no es válida.", 401);
+    const refreshedIdToken = await firebaseToken(env, refreshToken);
+    const { payload: refreshedPayload } = await jwtVerify(refreshedIdToken, FIREBASE_KEYS, { audience: env.FIREBASE_PROJECT_ID, issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}` });
+    if (refreshedPayload.sub !== payload.sub) return html("La sesión de renovación no pertenece a la misma cuenta.", 401);
     const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write");
     if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
     const approved = await oauth.approveConsent(request, handle, { scope: selected });

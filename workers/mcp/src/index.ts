@@ -129,7 +129,7 @@ function createServer(env: Env, scopes: string[]) {
     return { content: [{ type: "text", text: JSON.stringify(doc?.data.list || []) }] };
   });
   server.registerTool("create_task", { description: "Crea una tarea en la cuenta Rumbo del usuario autenticado. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ title: z.string().min(1).max(160), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) }, async ({ title, date }) => {
-    if (!scopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
+    if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
     if (!title.trim()) throw new Error("El título no puede estar vacío.");
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");

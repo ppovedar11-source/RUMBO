@@ -90,8 +90,9 @@ export default {
         ],
         max_tokens: 450,
         temperature: 0.35,
+        chat_template_kwargs: { enable_thinking: false },
       });
-      const reply = typeof result?.response === "string" ? result.response : typeof result?.result === "string" ? result.result : "";
+      const reply = typeof result?.response === "string" ? result.response : typeof result?.result === "string" ? result.result : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content : "";
       if (!reply) return json({ error: "El asistente no ha podido generar una respuesta. Prueba de nuevo." }, 502, env.ALLOWED_ORIGIN);
       return json({ reply: reply.slice(0, 5000) }, 200, env.ALLOWED_ORIGIN);
     } catch (error) {

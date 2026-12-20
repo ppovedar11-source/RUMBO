@@ -1,6 +1,6 @@
 # Integraciones de Rumbo: asistente gratuito + MCP
 
-**Estado:** API de IA desplegada en Cloudflare; interfaz y MCP preparados en `feat/zero-cost-assistant-mcp`; la PR sigue sin fusionar.
+**Estado:** interfaz del asistente publicada en Firebase Hosting; API de IA desplegada y reforzada en Cloudflare; MCP en código fuente, aún sin desplegar.
 **Pull request:** https://github.com/ppovedar11-source/RUMBO/pull/1
 **Objetivo:** mantener el coste en 0 €, sin OpenAI API ni Firebase Blaze.
 
@@ -34,7 +34,7 @@ Cloudflare Workers AI ofrece 10.000 Neurons al día sin coste. En Workers Free, 
 
 Fuente: https://developers.cloudflare.com/workers-ai/platform/pricing/
 
-URL desplegada: `https://rumbo-assistant-ai.rummbo-app.workers.dev/api/assistant`. El endpoint ya está configurado en `docs/assistant.html` dentro de la rama; la página aún no está publicada en Firebase Hosting.
+URL desplegada: `https://rumbo-assistant-ai.rummbo-app.workers.dev/api/assistant`. El endpoint está configurado en `docs/assistant.html`, ya publicada en Firebase Hosting. El Worker desplegado aplica un límite de 8 KB en streaming y acepta únicamente peticiones JSON.
 
 ## 3. Conector MCP independiente
 
@@ -82,7 +82,7 @@ La cuenta Cloudflare está conectada y el namespace KV esperado existe. El usuar
 
 ## 5. Validación realizada
 
-Workflow de validación anterior: https://github.com/ppovedar11-source/RUMBO/actions/runs/50629945005. La validación posterior al último cambio está en curso.
+Workflow de validación anterior: https://github.com/ppovedar11-source/RUMBO/actions/runs/50629945005. La ejecución CI #42 terminó correctamente para ambos Workers: auditoría de dependencias, Wrangler types y TypeScript. La publicación a Firebase Hosting también terminó correctamente en la ejecución #24.
 
 - Sintaxis JavaScript de `docs/assistant.html`: correcta.
 - `npm install`: correcto para ambos Workers.
@@ -94,7 +94,7 @@ Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integraci�
 ## 6. Archivos preparados
 
 - `docs/assistant.html`: interfaz del asistente local y acceso al modo IA.
-- `docs/index.html`: enlace «Asistente» en la barra superior (solo en esta rama).
+- `docs/index.html`: enlace «Asistente» en la barra superior (ya publicada en producción).
 - `workers/assistant-ai/src/index.ts`: API de IA con autenticación Firebase, CORS estricto y lectura mínima.
 - `workers/assistant-ai/wrangler.toml`, `package.json`, `tsconfig.json`, `README.md`.
 - `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.
@@ -111,7 +111,7 @@ Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integraci�
 6. Probar OAuth, denegación, scopes, renovación y revocación con MCP Inspector.
 7. Probar concurrencia, tokens caducados y cuenta eliminada.
 8. Revisar límites de abuso y dependencias antes de producción.
-9. Fusionar la PR solo después de completar las pruebas.
+9. Mantener el MCP sin desplegar hasta completar las pruebas funcionales y de seguridad.
 
 ## 8. No realizado deliberadamente
 
@@ -119,5 +119,5 @@ Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integraci�
 - No se ha creado ni introducido ninguna clave de OpenAI.
 - No se ha creado ningún servicio de pago.
 - Solo se ha desplegado el Worker de IA; el MCP no se ha desplegado.
-- No se ha modificado la web de producción ni se ha publicado la interfaz nueva.
-- No se ha fusionado la PR.
+- La interfaz del asistente sí se ha publicado en Firebase Hosting tras superar las comprobaciones automáticas.
+- El MCP sigue sin desplegarse ni está conectado a ChatGPT Free.

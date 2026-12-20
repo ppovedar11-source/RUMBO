@@ -3,7 +3,6 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
-import { env as workerEnv } from "cloudflare:workers";
 
 interface Env {
   OAUTH_KV: KVNamespace;
@@ -172,7 +171,7 @@ const provider = new OAuthProvider<Env>({
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
-  resourceMetadata: { resource: workerEnv.MCP_RESOURCE_URL, authorization_servers: [new URL(workerEnv.MCP_RESOURCE_URL).origin] },
+  resourceMetadata: { resource: "https://REPLACE_WITH_ACCOUNT.rumbo-mcp.workers.dev/mcp", authorization_servers: ["https://REPLACE_WITH_ACCOUNT.rumbo-mcp.workers.dev"] },
   requiredScopes: ["mcp:read"],
   clientIdMetadataDocumentEnabled: true,
 });

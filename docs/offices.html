@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#257de0"><title>Oficinas · Rumbo</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17283f;background:#f2f5f8}
+*{box-sizing:border-box}body{margin:0;padding:20px 14px 48px}.wrap{max-width:1000px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 24px}.brand{font-weight:850;font-size:22px;color:#257de0;text-decoration:none}
+a{color:#257de0}.hero,.panel,.office,.job{background:#fff;border:1px solid #e1e7ef;border-radius:17px;padding:20px;box-shadow:0 6px 24px #17283f08}
+.hero{margin-bottom:16px}.eyebrow{font-size:12px;color:#236bb9;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(26px,5vw,36px);margin:8px 0}h2{font-size:18px;margin:0 0 12px}p{line-height:1.55;color:#5b6878}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.office{padding:16px;cursor:pointer;text-align:left;color:inherit;width:100%;font:inherit;transition:border-color .15s,transform .15s}
+.office:hover{border-color:#8bb8ed;transform:translateY(-1px)}.office[aria-pressed=true]{border:2px solid #257de0;background:#f6faff;padding:15px}
+.office .ico{font-size:22px}.office strong{display:block;margin:7px 0 4px}.office small{color:#66758a;line-height:1.4;display:block}
+label{font-size:13px;font-weight:700;display:block;margin:12px 0 6px}
+textarea,select,input,button{font:inherit;border-radius:10px;padding:12px 13px}textarea,select{width:100%;border:1px solid #cbd5e1;background:white;color:#17283f}textarea{min-height:110px;resize:vertical}
+button{border:0;background:#257de0;color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#edf4fc;color:#1c5eaa}button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.notice{font-size:12px;color:#68778a;line-height:1.5}.status{padding:10px 12px;background:#f4f7fa;border-radius:10px;margin:10px 0;white-space:pre-wrap}
+.result{white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;margin-top:12px}.job{padding:14px;margin:10px 0;box-shadow:none}.jobhead{display:flex;justify-content:space-between;gap:12px;align-items:center}.tag{font-size:11px;background:#edf4fc;color:#1c5eaa;border-radius:99px;padding:4px 8px}
+[hidden]{display:none!important}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.panel{padding:16px}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.actions{flex-direction:column}}
+</style>
+</head>
+<body><main class="wrap">
+<header><a class="brand" href="./index.html">◉ Rumbo</a><a href="./index.html">Volver a Rumbo</a></header>
+<section class="hero">
+<div class="eyebrow">Tu equipo de trabajo con IA</div>
+<h1>Oficinas virtuales</h1>
+<p>Encarga trabajo a cada departamento, recibe propuestas y conserva los resultados en tu espacio privado. Los agentes preparan borradores: tú decides qué se aprueba.</p>
+<div id="auth" class="status">Comprobando tu sesión de Rumbo…</div>
+</section>
+<div id="workspace" hidden>
+<section class="panel">
+<h2>Elige una oficina</h2>
+<div class="grid" id="offices">
+<button class="office" data-agent="director" aria-pressed="true"><span class="ico">🧭</span><strong>Dirección</strong><small>Prioridades, coordinación y planificación.</small></button>
+<button class="office" data-agent="product" aria-pressed="false"><span class="ico">💡</span><strong>Producto y UX</strong><small>Funcionalidades, experiencia y requisitos.</small></button>
+<button class="office" data-agent="engineering" aria-pressed="false"><span class="ico">⚙️</span><strong>Ingeniería</strong><small>Arquitectura, desarrollo y documentación.</small></button>
+<button class="office" data-agent="quality" aria-pressed="false"><span class="ico">🛡️</span><strong>Calidad y seguridad</strong><small>Pruebas, privacidad y riesgos.</small></button>
+<button class="office" data-agent="growth" aria-pressed="false"><span class="ico">📣</span><strong>Marketing y crecimiento</strong><small>Contenido, SEO y experimentos.</small></button>
+<button class="office" data-agent="support" aria-pressed="false"><span class="ico">🤝</span><strong>Atención e investigación</strong><small>Feedback, FAQ y necesidades de usuarios.</small></button>
+</div>
+<label for="assignment">¿Qué trabajo quieres encargar?</label>
+<textarea id="assignment" maxlength="1600" placeholder="Ej.: revisa la experiencia de incorporación de nuevos usuarios y propón mejoras priorizadas."></textarea>
+<div class="actions"><button id="run">Encargar trabajo</button><button id="clear" class="secondary" type="button">Limpiar</button></div>
+<p class="notice">Al ejecutar, se envía al servicio de IA de Cloudflare el encargo escrito y el identificador de la oficina seleccionada. No se envían automáticamente tareas, diario, hábitos ni objetivos. El resultado se guarda en tu espacio privado de Rumbo.</p>
+<div id="response" class="status" aria-live="polite" hidden></div>
+</section>
+<section class="panel" style="margin-top:16px">
+<div class="jobhead"><h2>Trabajo de las oficinas</h2><button id="refresh" class="secondary" type="button">Actualizar</button></div>
+<div id="jobs"><p class="notice">Todavía no hay encargos guardados.</p></div>
+</section>
+</div>
+</main>
+<script type="module">
+import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const config={apiKey:"AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg",authDomain:"rumbo-desarrollopersonal.firebaseapp.com",projectId:"rumbo-desarrollopersonal",storageBucket:"rumbo-desarrollopersonal.firebasestorage.app",messagingSenderId:"10358911626",appId:"1:10358911626:web:23142f5b24c9392dcf7373"};
+const app=getApps().length?getApps()[0]:initializeApp(config),auth=getAuth(app),db=getFirestore(app);
+const ENDPOINT="https://rumbo-assistant-ai.rummbo-app.workers.dev/api/assistant";
+const labels={director:"Dirección",product:"Producto y UX",engineering:"Ingeniería",quality:"Calidad y seguridad",growth:"Marketing y crecimiento",support:"Atención e investigación"};
+const $=id=>document.getElementById(id);let user=null,agent="director",jobs=[];
+const ref=()=>doc(db,"users",user.uid,"data","agentWorkspace");
+function choose(id){if(!Object.hasOwn(labels,id))return;agent=id;document.querySelectorAll(".office").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.agent===id)))}
+function render(){const root=$("jobs");root.replaceChildren();if(!jobs.length){const p=document.createElement("p");p.className="notice";p.textContent="Todavía no hay encargos guardados.";root.append(p);return}
+for(const j of [...jobs].reverse()){const card=document.createElement("article");card.className="job";const head=document.createElement("div");head.className="jobhead";const title=document.createElement("strong");title.textContent=labels[j.agent]||"Oficina";const tag=document.createElement("span");tag.className="tag";tag.textContent=j.status==="done"?"Borrador recibido":"Pendiente";head.append(title,tag);const task=document.createElement("p");task.textContent=j.assignment||"";const out=document.createElement("div");out.className="result";out.textContent=j.result||"Sin resultado";const date=document.createElement("p");date.className="notice";date.textContent=j.createdAt?new Date(j.createdAt).toLocaleString("es-ES"):"";card.append(head,task,out,date);root.append(card)}}
+async function load(){const snap=await getDoc(ref());const data=snap.exists()?snap.data():{};jobs=Array.isArray(data.jobs)?data.jobs.slice(-30):[];render()}
+async function save(){await setDoc(ref(),{jobs:jobs.slice(-30),updatedAt:Date.now()},{merge:true})}
+document.querySelectorAll(".office").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.agent)));
+$("clear").addEventListener("click",()=>{$("assignment").value="";$("response").hidden=true});
+$("refresh").addEventListener("click",async()=>{try{await load()}catch(e){$("response").hidden=false;$("response").textContent="No se ha podido actualizar el espacio de trabajo."}});
+$("run").addEventListener("click",async()=>{const assignment=$("assignment").value.trim();if(!assignment){$("response").hidden=false;$("response").textContent="Escribe el encargo antes de enviarlo.";return}if(!user)return;
+const btn=$("run");btn.disabled=true;btn.textContent="Trabajando…";$("response").hidden=false;$("response").textContent="La oficina está preparando una propuesta…";
+try{const token=await user.getIdToken();const res=await fetch(ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:assignment,agent,mode:"office"})});const data=await res.json();if(!res.ok)throw new Error(data.error||"No se pudo completar el encargo.");
+const job={id:crypto.randomUUID(),agent,assignment,result:String(data.reply||"Sin respuesta").slice(0,7000),status:"done",createdAt:Date.now()};jobs.push(job);await save();render();$("response").textContent="Propuesta recibida y guardada en tu espacio privado. Revísala antes de aplicar cualquier cambio."; $("assignment").value="";
+}catch(e){$("response").textContent=e.message||"No se ha podido conectar con la oficina. No se ha guardado ningún cambio."}finally{btn.disabled=false;btn.textContent="Encargar trabajo"}});
+onAuthStateChanged(auth,async u=>{user=u;if(!u){$("auth").textContent="Inicia sesión en Rumbo y vuelve a esta página para acceder a tus oficinas.";return}try{await load();$("auth").textContent="Sesión activa. Tus encargos se guardan en tu cuenta privada.";$("workspace").hidden=false}catch(e){$("auth").textContent="No se ha podido abrir tu espacio de trabajo. Comprueba tu conexión e inténtalo de nuevo."}});
+</script>
+</body></html>

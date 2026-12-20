@@ -17,7 +17,7 @@ Archivo: `docs/assistant.html`.
 - Usa una transacción Firestore para reducir el riesgo de sobrescribir cambios concurrentes.
 - La escritura continúa sometida a las reglas de seguridad activas de Firestore.
 
-**Limitación funcional:** es un asistente de organización basado en reglas, no una conversación generativa comparable a ChatGPT. Para mantener coste cero no llama a OpenAI API ni a otros modelos de pago.
+**Modo local:** incluye reglas deterministas para proponer tareas, completar tareas y planificar el día.\n\n**Modo IA gratuito:** se ha añadido una API independiente en `workers/assistant-ai/` que utiliza Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`) con una cuota gratuita de 10.000 Neurons al día. Solo envía tareas pendientes y objetivos activos mínimos. No escribe en Firestore. En Workers Free, al agotar la cuota las peticiones fallan; no se cobra uso adicional. No se debe cambiar a Workers Paid si se quiere mantener 0 €. La URL del Worker queda pendiente de configurar tras el despliegue.
 
 Se ha añadido un acceso «Asistente» en la barra superior de la app, solo en esta rama.
 
@@ -65,11 +65,11 @@ Fuentes:
 
 - `docs/assistant.html`: interfaz del asistente local.
 - `docs/index.html`: enlace a la herramienta dentro de la app (rama de trabajo).
-- `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.
+- `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.\n- `workers/assistant-ai/src/index.ts`: API de IA de la app, autenticación Firebase, CORS estricto y lectura mínima de tareas/objetivos.
 - `workers/mcp/package.json`: dependencias.
 - `workers/mcp/wrangler.toml`: configuración de Worker y KV con placeholders.
 - `workers/mcp/tsconfig.json`: configuración TypeScript.
-- `workers/mcp/README.md`: pasos de configuración y lista de comprobación.
+- `workers/mcp/README.md`: pasos de configuración y lista de comprobación.\n- `workers/assistant-ai/README.md`: configuración y cuota gratuita de Workers AI.
 - `.github/workflows/mcp-validation.yml`: validación de TypeScript en PR; no despliega.
 
 ## 5. Requisitos pendientes antes de producción

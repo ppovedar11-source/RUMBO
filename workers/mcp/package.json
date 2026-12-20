@@ -9,15 +9,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^0.11.0",
+    "@cloudflare/workers-oauth-provider": "latest",
     "@modelcontextprotocol/server": "2.3.1",
-    "agents": "^0.5.0",
+    "agents": "latest",
     "jose": "^6.1.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261220.0",
-    "typescript": "^5.9.0",
-    "wrangler": "^4.50.0"
+    "@cloudflare/workers-types": "latest",
+    "typescript": "latest",
+    "wrangler": "latest"
   }
 }

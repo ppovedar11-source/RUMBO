@@ -110,7 +110,10 @@ export default {
       if (String(error).includes("BODY_TOO_LARGE")) return json({ error: "La petición es demasiado grande." }, 413, env.ALLOWED_ORIGIN);
       return json({ error: "Formato de petición no válido." }, 400, env.ALLOWED_ORIGIN);
     }
-    const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
+    const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1600) : "";
+    const mode = body?.mode === "office" ? "office" : "assistant";
+    const agent = typeof body?.agent === "string" ? body.agent : "";
+    if (mode === "office" && !Object.prototype.hasOwnProperty.call(OFFICE_PROMPTS, agent)) return json({ error: "La oficina seleccionada no es válida." }, 400, env.ALLOWED_ORIGIN);
     if (!message) return json({ error: "Escribe qué necesitas organizar." }, 400, env.ALLOWED_ORIGIN);
     try {
       let context: Record<string, unknown> = {};

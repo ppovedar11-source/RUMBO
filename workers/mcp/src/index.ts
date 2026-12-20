@@ -113,7 +113,7 @@ async function writeDoc(env: Env, token: string, doc: any, data: any) {
   if (!res.ok) throw new Error("Firestore no ha permitido guardar el cambio.");
   return res.json();
 }
-function createServer(env: Env, scopes: string[]) {
+function createServer(env: Env, scopes: string | string[]) {\n  const grantedScopes = Array.isArray(scopes) ? scopes : scopes.split(/\\s+/);
   const auth = getMcpAuthContext()?.props as AuthProps | undefined;
   if (!auth?.userId || !auth.refreshToken) throw new Error("Sesión MCP no válida.");
   const server = new McpServer({ name: "rumbo", version: "0.1.0" });
@@ -141,7 +141,7 @@ function createServer(env: Env, scopes: string[]) {
   });
   server.registerTool("update_task_status", { description: "Marca una tarea del usuario autenticado como completada o pendiente. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ taskId: z.string().min(1).max(128), done: z.boolean() }) }, async ({ taskId, done }) => {
     if (!scopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
-    const token = await firebaseToken(env, auth.refreshToken);
+    if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");\n    const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");
     if (!doc) throw new Error("No hay tareas en Rumbo.");
     const list = Array.isArray(doc.data.list) ? doc.data.list : [];

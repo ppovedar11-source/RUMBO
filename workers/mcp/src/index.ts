@@ -159,20 +159,19 @@ function createServer(env: Env, scopes: string | string[]) {
   });
   return server;
 }
-const mcpHandler = createMcpHandler((ctx) => createServer(ctx?.requestInfo ? (globalThis as any).__rumboEnv : (globalThis as any).__rumboEnv), { route: "/mcp", corsOptions: false });
 const provider = new OAuthProvider<Env>({
   apiRoute: "/mcp",
-  apiHandler: async (request: Request, env: Env, ctx: any) => {
+  apiHandler: { fetch: async (request: Request, env: Env, ctx: any) => {
     if (!ctx.auth?.scope?.includes("mcp:read")) return new Response("Insufficient scope", { status: 403 });
     if (!ctx.props?.userId || !ctx.props?.refreshToken) return new Response("Unauthorized", { status: 401 });
     const handler = createMcpHandler(() => createServer(env, ctx.auth.scope), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });
     return handler.fetch(request);
-  },
-  defaultHandler: async (request: Request, env: Env) => {
+  } },
+  defaultHandler: { fetch: async (request: Request, env: Env) => {
     const url = new URL(request.url);
     if (url.pathname === "/authorize") return authorize(request, env);
     return new Response("Not found", { status: 404 });
-  },
+  } },
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],

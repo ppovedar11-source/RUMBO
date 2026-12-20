@@ -91,10 +91,20 @@ document.getElementById("allow").addEventListener("click",async()=>{
     } catch {
       return html("Solicitud demasiado grande.", 413);
     }
-    const form = await bounded.formData();
+    if (!bounded.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;")) {
+      return html("Formato de solicitud no válido.", 415);
+    }
+    const oauthRequest = bounded.clone();
+    let form: FormData;
+    try {
+      form = await bounded.formData();
+    } catch {
+      return html("No se ha podido leer la solicitud.", 400);
+    }
     const handle = String(form.get("handle") || "");
+    if (!handle || handle.length > 512) return html("Solicitud de autorización no válida.", 400);
     if (form.get("deny")) {
-      const denied = await oauth.denyConsent(request, handle);
+      const denied = await oauth.denyConsent(oauthRequest, handle);
       return new Response(null, { status: 302, headers: denied.headers });
     }
     const idToken = String(form.get("idToken") || "");
@@ -107,7 +117,7 @@ document.getElementById("allow").addEventListener("click",async()=>{
     if (refreshedPayload.sub !== payload.sub) return html("La sesión de renovación no pertenece a la misma cuenta.", 401);
     const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write");
     if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
-    const approved = await oauth.approveConsent(request, handle, { scope: selected });
+    const approved = await oauth.approveConsent(oauthRequest, handle, { scope: selected });
     const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
       userId: payload.sub,

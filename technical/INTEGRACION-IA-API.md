@@ -1,109 +1,95 @@
-# Integración de IA y API de Rumbo
+# Integraciones de Rumbo: asistente gratuito + MCP
 
-Estado: diseño técnico preparado; NO desplegado.
-Fecha de revisión: 20-12-2026.
-Repositorio: ppovedar11-source/RUMBO.
-Proyecto Firebase identificado en el cliente: rumbo-desarrollopersonal.
+**Estado:** implementación preparada en la rama `feat/zero-cost-assistant-mcp`; no desplegada ni fusionada.
+**PR:** https://github.com/ppovedar11-source/RUMBO/pull/1
+**Objetivo:** mantener el coste recurrente en 0 €, sin OpenAI API ni Firebase Blaze.
 
-## Decisión de arquitectura
+## 1. Integración A: asistente dentro de Rumbo
 
-Mantener dos integraciones separadas que comparten una capa de dominio y autorización:
+Archivo: `docs/assistant.html`.
 
-1. **Asistente dentro de Rumbo (OpenAI API)**
-   - El navegador de Rumbo llama a una API propia autenticándose con Firebase Authentication (Firebase ID token).
-   - El backend verifica el ID token, obtiene el UID y solo opera sobre users/{uid}/data/{key}.
-   - El backend llama a OpenAI Responses API usando una clave guardada en Secret Manager, nunca en el HTML.
-   - El asistente puede proponer acciones estructuradas; las escrituras se validan y requieren confirmación explícita en la interfaz.
-   - No enviar todo el diario ni todos los datos por defecto. Recuperar solo el contexto mínimo necesario.
+- Usa la sesión existente de Firebase Authentication en el mismo origen.
+- Lee solo `users/{uid}/data/tasks` y `users/{uid}/data/goals`.
+- No consulta diario, hábitos, rueda de vida ni sesiones de enfoque.
+- Prepara propuestas locales para añadir una tarea, completar una tarea, consultar objetivos y priorizar tareas pendientes.
+- No usa modelos generativos ni envía datos a proveedores externos.
+- No guarda nada hasta que el usuario pulsa Confirmar.
+- Usa una transacción Firestore para reducir el riesgo de sobrescribir cambios concurrentes.
+- La escritura continúa sometida a las reglas de seguridad activas de Firestore.
 
-2. **Conector ChatGPT (MCP)**
-   - Servidor MCP remoto HTTPS separado del endpoint del asistente de la app, aunque reutiliza servicios internos de datos.
-   - Autenticación OAuth 2.1 / autorización por usuario; nunca aceptar un UID enviado libremente por el cliente como identidad.
-   - Herramientas iniciales: list_tasks, get_goals, get_agenda, create_task, update_task_status, create_goal.
-   - Alcance mínimo: solo el usuario autenticado; validar campos, tamaño, fechas, límites y propiedad.
-   - Herramientas de escritura claramente identificadas y confirmables. No incluir delete ni acceso administrativo en la primera versión.
+**Limitación funcional:** es un asistente de organización basado en reglas, no una conversación generativa comparable a ChatGPT. Para mantener coste cero no llama a OpenAI API ni a otros modelos de pago.
 
-## Estado real del repositorio revisado
+Se ha añadido un acceso «Asistente» en la barra superior de la app, solo en esta rama.
 
-- Firebase Hosting publica el directorio docs/ desde firebase.json.
-- La web carga Firebase JS SDK 13.5.1, usa Firebase Authentication y Firestore.
-- El cliente lee/escribe documentos en users/{uid}/data/{key}.
-- Las claves de datos observadas en docs/index.html: meta, habits, goals, journal, focus, wheel, tasks.
-- Actualmente la lógica de sincronización está en docs/index.html.
-- No se encontró package.json en la raíz.
-- No se encontraron functions/package.json, functions/index.js, functions/src/index.ts ni firestore.rules.
-- No hay evidencia en el repositorio de Cloud Functions desplegadas ni de reglas Firestore actuales.
-- El workflow de GitHub Actions despliega Firebase Hosting, no Functions.
-- El plan de facturación activo del proyecto Firebase no es visible desde el repositorio ni se ha podido verificar en la consola.
+## 2. Integración B: servidor MCP independiente
 
-## Bloqueos y compatibilidad
+Directorio: `workers/mcp/`.
 
-### Conector MCP de ChatGPT
-La documentación oficial consultada indica que los servidores MCP personalizados están disponibles en ChatGPT Business y Enterprise/Edu (web). La cuenta del usuario está en Free, por lo que no se puede conectar un servidor MCP personalizado desde su plan actual. El servidor puede prepararse, probarse por separado y quedar listo, pero la conexión en ChatGPT requiere un plan/workspace compatible y los permisos correspondientes.
+- Cloudflare Workers + Workers OAuth Provider (OAuth 2.1) + MCP SDK.
+- El usuario inicia sesión con Firebase Authentication desde el navegador del flujo OAuth.
+- Firebase ID token se verifica mediante las claves públicas de Secure Token.
+- El servidor nunca confía en un UID recibido como argumento de una herramienta.
+- El refresh token de Firebase se conserva en las propiedades cifradas del grant OAuth.
+- El servidor renueva el ID token antes de llamar a Firestore REST.
+- Firestore Security Rules siguen siendo la frontera de autorización de datos.
+- Scopes separados: `mcp:read` y `mcp:write`.
+- Herramientas incluidas: `list_tasks`, `get_goals`, `create_task`, `update_task_status`.
+- No hay herramientas de borrado ni acceso a datos de otros usuarios.
+- Las escrituras usan precondición `updateTime` de Firestore para rechazar una edición concurrente en vez de sobrescribir silenciosamente.
 
-Fuente: https://help.openai.com/es-es/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+**Compatibilidad de ChatGPT:** la cuenta actual es Free. La documentación oficial de OpenAI limita la creación de conectores MCP personalizados a workspaces Business y Enterprise/Edu. El servidor puede probarse con MCP Inspector y otros clientes compatibles, pero no se puede añadir a esta cuenta ChatGPT Free.
 
-### Firebase
-Cloud Functions requiere el plan Blaze (pago por uso). La tabla pública de Firebase muestra cuota sin coste de hasta 2 millones de invocaciones al mes, 400.000 GB-segundos, 200.000 CPU-segundos y 5 GB de tráfico saliente; excedentes y servicios auxiliares pueden facturarse. Firestore en Blaze mantiene cuotas sin coste publicadas (1 GiB, 50.000 lecturas/día, 20.000 escrituras/día, 20.000 borrados/día y 10 GiB de salida/mes), sujetas a cambios y condiciones.
+## 3. Coste y cuotas gratuitas
 
-Fuente: https://firebase.google.com/pricing
+No se configura OpenAI API; por tanto, el coste de tokens de IA es 0 €.
 
-No se ha comprobado si el proyecto ya está en Blaze. Antes de desplegar se debe verificar el plan y añadir presupuesto/alertas y límites de gasto disponibles. Un presupuesto de Google Cloud genera alertas, pero no necesariamente detiene el gasto.
+### Firebase Spark
+Firebase documenta que Authentication (métodos comunes) es gratuito y Firestore incluye cuotas gratuitas. Para Firestore se publican 50.000 lecturas/día y 20.000 escrituras/día en Spark. Si se supera una cuota, el producto puede quedar suspendido hasta el siguiente ciclo; no se activa cobro automático sin cambiar el plan.
 
-## Coste OpenAI API (separado de ChatGPT)
+Fuente: https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
 
-La API se factura por uso y no está incluida en la suscripción ChatGPT. La página oficial consultada muestra, entre otros, estos precios estándar por millón de tokens:
-- GPT-6 Luna: entrada $0.10 / salida $0.50.
-- GPT-6.1 Terra: entrada $1.00 / salida $5.00.
+### Cloudflare Workers Free + KV
+Las cuotas publicadas incluyen:
+- Workers: 100.000 solicitudes/día y 10 ms de CPU por invocación.
+- Workers KV: 100.000 lecturas/día, 1.000 escrituras/día, 1.000 borrados/día, 1.000 operaciones list/día y 1 GB de almacenamiento.
 
-Ejemplo orientativo para 1.000 interacciones de 1.000 tokens de entrada + 500 de salida:
-- GPT-6 Luna: aproximadamente $0.35.
-- GPT-6.1 Terra: aproximadamente $3.50.
+Si se superan las cuotas gratuitas, las operaciones fallan o se requiere cambiar de plan; no debe habilitarse Workers Paid para este proyecto.
 
-Esto solo estima tokens de texto del modelo; no incluye funciones auxiliares, almacenamiento, tráfico, impuestos ni posibles cambios de tarifa. El consumo real depende del prompt, historial, modelo y respuesta.
+Fuentes:
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/kv/platform/limits/
 
-Fuente: https://developers.openai.com/api/docs/pricing
+**Importante:** no se ha podido comprobar desde las herramientas disponibles si ya existe una cuenta Cloudflare del propietario o si está en Free. Tampoco se ha podido comprobar el plan de facturación activo de Firebase. La arquitectura está diseñada para los niveles gratuitos, pero no se debe desplegar hasta confirmar esos dos puntos.
 
-## Seguridad obligatoria antes de producción
+## 4. Archivos preparados
 
-1. Auditar y definir reglas Firestore; no asumir que el cliente es una barrera de seguridad.
-2. Añadir Firebase App Check si es compatible con el flujo.
-3. Verificar ID tokens en el backend para las llamadas de la app.
-4. Para MCP, implementar OAuth con consentimiento y vinculación de identidad segura.
-5. Mantener claves OpenAI y secretos en Secret Manager.
-6. Validar schemas, tamaño máximo de payload, rate limits, CORS estricto, logging sin datos sensibles y protección contra replay.
-7. No permitir que el modelo elija UID, rutas Firestore o campos privilegiados.
-8. Leer solo los documentos requeridos; minimizar y limitar los datos de diario.
-9. Las escrituras requieren confirmación del usuario; no incluir borrado en la primera versión.
-10. Añadir pruebas de autorización entre dos usuarios distintos y pruebas de regresión de sincronización antes de habilitar tráfico real.
+- `docs/assistant.html`: interfaz del asistente local.
+- `docs/index.html`: enlace a la herramienta dentro de la app (rama de trabajo).
+- `workers/mcp/src/index.ts`: OAuth + MCP + Firebase + Firestore REST.
+- `workers/mcp/package.json`: dependencias.
+- `workers/mcp/wrangler.toml`: configuración de Worker y KV con placeholders.
+- `workers/mcp/tsconfig.json`: configuración TypeScript.
+- `workers/mcp/README.md`: pasos de configuración y lista de comprobación.
+- `.github/workflows/mcp-validation.yml`: validación de TypeScript en PR; no despliega.
 
-## Contrato API propuesto (v1)
+## 5. Requisitos pendientes antes de producción
 
-App:
-- POST /api/assistant/respond — respuesta del asistente y propuestas de acción.
-- POST /api/actions/execute — ejecutar una acción aprobada por el usuario.
-- GET /api/health — estado técnico sin revelar configuración.
+1. Ejecutar `npm install`, `wrangler types` y `tsc --noEmit` en el Worker; resolver cualquier error de compilación.
+2. Probar el flujo OAuth completo con MCP Inspector, incluyendo denegación, scopes y renovación de tokens.
+3. Verificar reglas Firestore actuales y probar con dos cuentas distintas que no exista lectura/escritura cruzada.
+4. Probar concurrencia, tokens caducados, revocación y cuenta eliminada.
+5. Revisar dependencias y añadir límites de frecuencia/abuso.
+6. Confirmar que Firebase está en Spark y Cloudflare en Workers Free.
+7. Crear KV namespace y sustituir placeholders de Worker URL y namespace ID.
+8. Desplegar primero a entorno de prueba, nunca directamente a producción.
 
-MCP:
-- tools/list_tasks
-- tools/get_goals
-- tools/get_agenda
-- tools/create_task
-- tools/update_task_status
-- tools/create_goal
+## 6. No realizado deliberadamente
 
-La capa interna debe normalizar el esquema actual de documentos completos (tasks, goals, habits, etc.) y escribir con control de concurrencia/timestamp para no sobrescribir cambios recientes de otros dispositivos. Evitar exponer el documento Firestore completo al modelo cuando solo necesita un subconjunto.
+- No se ha habilitado Firebase Blaze.
+- No se ha creado ni introducido ninguna clave de OpenAI.
+- No se ha creado ningún servicio de pago.
+- No se ha desplegado el Worker.
+- No se ha modificado la web de producción.
+- No se ha fusionado la PR.
 
-## Fases de trabajo
-
-Fase 0 — completada: inspección del repositorio y comprobación documental de compatibilidad/costes.
-Fase 1 — pendiente: verificar Firebase Billing/Blaze, reglas Firestore activas y credenciales/proyecto; diseñar pruebas.
-Fase 2 — pendiente: implementar backend común de dominio, autenticación, validación y rate limits.
-Fase 3 — pendiente: implementar el asistente de Rumbo usando OpenAI API.
-Fase 4 — pendiente: implementar servidor MCP con OAuth y herramientas mínimas.
-Fase 5 — pendiente: pruebas en staging, seguridad, coste y regresión.
-Fase 6 — pendiente: despliegue controlado tras verificar compatibilidad y costes.
-
-## Criterio de no despliegue
-
-No desplegar, habilitar facturación, crear claves de OpenAI, modificar reglas de producción ni cambiar la web activa hasta verificar el plan de Firebase, reglas Firestore y método de autenticación; comunicar cualquier coste potencial antes de habilitarlo.
+El asistente de reglas puede funcionar sin servidor nuevo, pero su uso en producción queda pendiente de revisión y publicación de la rama. El MCP no se considera listo para producción hasta completar las pruebas de seguridad y OAuth.

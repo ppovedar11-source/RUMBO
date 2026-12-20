@@ -1,6 +1,6 @@
 # Integraciones de Rumbo: asistente gratuito + MCP
 
-**Estado:** código preparado en `feat/zero-cost-assistant-mcp`; no desplegado ni fusionado.
+**Estado:** API de IA desplegada en Cloudflare; interfaz y MCP preparados en `feat/zero-cost-assistant-mcp`; la PR sigue sin fusionar.
 **Pull request:** https://github.com/ppovedar11-source/RUMBO/pull/1
 **Objetivo:** mantener el coste en 0 €, sin OpenAI API ni Firebase Blaze.
 
@@ -34,7 +34,7 @@ Cloudflare Workers AI ofrece 10.000 Neurons al día sin coste. En Workers Free, 
 
 Fuente: https://developers.cloudflare.com/workers-ai/platform/pricing/
 
-La URL del Worker queda pendiente de configurar en `AI_ENDPOINT` de `docs/assistant.html` después del despliegue.
+URL desplegada: `https://rumbo-assistant-ai.rummbo-app.workers.dev/api/assistant`. El endpoint ya está configurado en `docs/assistant.html` dentro de la rama; la página aún no está publicada en Firebase Hosting.
 
 ## 3. Conector MCP independiente
 
@@ -78,11 +78,11 @@ Fuentes:
 - https://developers.cloudflare.com/kv/platform/limits/
 - https://developers.cloudflare.com/workers-ai/platform/pricing/
 
-**No se ha podido comprobar** desde las herramientas disponibles si ya existe una cuenta Cloudflare del propietario o si está en Free. Tampoco se ha podido comprobar el plan de facturación activo de Firebase.
+La cuenta Cloudflare está conectada y el namespace KV esperado existe. El usuario ha confirmado Cloudflare Free y Firebase Spark; no se ha habilitado facturación de pago.
 
 ## 5. Validación realizada
 
-Workflow: https://github.com/ppovedar11-source/RUMBO/actions/runs/50629945005
+Workflow de validación anterior: https://github.com/ppovedar11-source/RUMBO/actions/runs/50629945005. La validación posterior al último cambio está en curso.
 
 - Sintaxis JavaScript de `docs/assistant.html`: correcta.
 - `npm install`: correcto para ambos Workers.
@@ -106,8 +106,8 @@ Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integraci�
 1. Confirmar Firebase Spark y Cloudflare Workers Free.
 2. Verificar las reglas Firestore activas y probar aislamiento entre dos cuentas.
 3. Crear un namespace KV en Cloudflare y sustituir su ID.
-4. Desplegar primero ambos Workers en entorno de prueba.
-5. Actualizar `AI_ENDPOINT` en `docs/assistant.html` con la URL real del Worker de IA.
+4. La API de IA ya está desplegada; falta probar la llamada real desde una sesión autenticada de Rumbo.
+5. Desplegar el MCP solo después de completar las pruebas de OAuth y seguridad.
 6. Probar OAuth, denegación, scopes, renovación y revocación con MCP Inspector.
 7. Probar concurrencia, tokens caducados y cuenta eliminada.
 8. Revisar límites de abuso y dependencias antes de producción.
@@ -118,6 +118,6 @@ Esto valida la sintaxis y los tipos, pero no sustituye las pruebas de integraci�
 - No se ha habilitado Firebase Blaze.
 - No se ha creado ni introducido ninguna clave de OpenAI.
 - No se ha creado ningún servicio de pago.
-- No se han desplegado los Workers.
-- No se ha modificado la web de producción.
+- Solo se ha desplegado el Worker de IA; el MCP no se ha desplegado.
+- No se ha modificado la web de producción ni se ha publicado la interfaz nueva.
 - No se ha fusionado la PR.

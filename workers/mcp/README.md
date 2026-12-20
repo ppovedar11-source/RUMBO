@@ -14,6 +14,8 @@ This is the separate ChatGPT/MCP integration. It uses OAuth 2.1, Firebase Authen
 
 ## Setup
 
+The dependency set pins MCP SDK 2.4.0 to match the current Agents SDK peer requirement.
+
 1. Install Node.js 24+.
 2. Run `npm install`.
 3. Create a Cloudflare Workers KV namespace and replace `REPLACE_WITH_KV_NAMESPACE_ID`.

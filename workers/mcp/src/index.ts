@@ -22,6 +22,40 @@ function html(body: string, status = 200, headers?: HeadersInit) {
   h.set("referrer-policy", "no-referrer");
   return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar Rumbo</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:0 18px;color:#17283f">${body}</body></html>`, { status, headers: h });
 }
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+}
+
+async function limitRequestBody(request: Request, maxBytes: number): Promise<Request> {
+  if (!request.body) return request;
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > maxBytes) throw new Error("Solicitud demasiado grande.");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Solicitud demasiado grande.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new Request(request.url, { method: request.method, headers: request.headers, body: bytes, redirect: "manual" });
+}
+
 async function authorize(request: Request, env: Env) {
   const oauth = env.OAUTH_PROVIDER;
   if (request.method === "GET") {
@@ -38,7 +72,7 @@ async function authorize(request: Request, env: Env) {
     const title = String(details.clientName || "un cliente MCP").replace(/[&<>"']/g, "");
     const clientOrigin = details.clientDomain ? String(details.clientDomain).replace(/[&<>"']/g, "") : "Dominio del cliente no verificado";
     const redirectHost = String(details.redirectHost || "destino no disponible").replace(/[&<>"']/g, "");
-    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> (${clientOrigin}) solicita acceso a tus datos.</p><p>Los permisos se entregarán a: <strong>${redirectHost}</strong>.</p>${details.redirectIsLoopback ? "<p><strong>Atención:</strong> el acceso se enviará a una aplicación en tu propio dispositivo. Continúa solo si acabas de iniciar la conexión desde ella.</p>" : ""}<form method="post" action="/authorize"><input type="hidden" name="handle" value="${consent.handle}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
+    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> (${clientOrigin}) solicita acceso a tus datos.</p><p>Los permisos se entregarán a: <strong>${redirectHost}</strong>.</p>${details.redirectIsLoopback ? "<p><strong>Atención:</strong> el acceso se enviará a una aplicación en tu propio dispositivo. Continúa solo si acabas de iniciar la conexión desde ella.</p>" : ""}<form method="post" action="/authorize"><input type="hidden" name="handle" value="${escapeHtml(String(consent.handle))}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,setPersistence,inMemoryPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const app=initializeApp({apiKey:"${env.FIREBASE_API_KEY}",authDomain:"${env.FIREBASE_PROJECT_ID}.firebaseapp.com",projectId:"${env.FIREBASE_PROJECT_ID}"});
@@ -51,9 +85,13 @@ document.getElementById("allow").addEventListener("click",async()=>{
 </script><p style="font-size:13px;color:#68778a">La contraseña se envía directamente a Firebase Authentication mediante su SDK oficial. Rumbo no la almacena ni la registra. Solo se conserva el token de renovación cifrado en el almacenamiento OAuth del servidor.</p>`, 200, consent.headers);
   }
   if (request.method === "POST") {
-    const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 12000) return html("Solicitud demasiado grande.", 413);
-    const form = await request.formData();
+    let bounded: Request;
+    try {
+      bounded = await limitRequestBody(request, 12000);
+    } catch {
+      return html("Solicitud demasiado grande.", 413);
+    }
+    const form = await bounded.formData();
     const handle = String(form.get("handle") || "");
     if (form.get("deny")) {
       const denied = await oauth.denyConsent(request, handle);
@@ -132,13 +170,13 @@ function createServer(env: Env, scopes: string | string[]) {
   server.registerTool("list_tasks", { description: "Consulta las tareas del usuario autenticado en Rumbo. Nunca permite elegir un UID.", inputSchema: z.object({ includeCompleted: z.boolean().optional() }) }, async ({ includeCompleted }) => {
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");
-    const list = (doc?.data.list || []).filter((t: any) => includeCompleted || !t.done).slice(0, 100);
+    const list = (Array.isArray(doc?.data.list) ? doc.data.list : []).filter((t: any) => includeCompleted || !t.done).slice(0, 100);
     return { content: [{ type: "text", text: JSON.stringify(list) }] };
   });
   server.registerTool("get_goals", { description: "Consulta los objetivos del usuario autenticado en Rumbo.", inputSchema: z.object({}) }, async () => {
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "goals");
-    return { content: [{ type: "text", text: JSON.stringify(doc?.data.list || []) }] };
+    return { content: [{ type: "text", text: JSON.stringify((Array.isArray(doc?.data.list) ? doc.data.list : []).slice(0, 50)) }] };
   });
   server.registerTool("create_task", { description: "Crea una tarea en la cuenta Rumbo del usuario autenticado. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ title: z.string().min(1).max(160), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) }, async ({ title, date }) => {
     if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
@@ -168,6 +206,13 @@ function createServer(env: Env, scopes: string | string[]) {
 const provider = new OAuthProvider<Env>({
   apiRoute: "/mcp",
   apiHandler: { fetch: async (request: Request, env: Env, ctx: any) => {
+    if (request.method === "POST") {
+      try {
+        request = await limitRequestBody(request, 64000);
+      } catch {
+        return new Response("Request too large", { status: 413, headers: { "cache-control": "no-store" } });
+      }
+    }
     if (!ctx.auth?.scope?.includes("mcp:read")) return new Response("Insufficient scope", { status: 403 });
     if (!ctx.props?.userId || !ctx.props?.refreshToken) return new Response("Unauthorized", { status: 401 });
     const handler = createMcpHandler(() => createServer(env, ctx.auth.scope), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });

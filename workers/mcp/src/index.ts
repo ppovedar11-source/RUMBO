@@ -8,7 +8,6 @@ interface Env {
   OAUTH_KV: KVNamespace;
   FIREBASE_PROJECT_ID: string;
   FIREBASE_API_KEY: string;
-  MCP_RESOURCE_URL: string;
   OAUTH_PROVIDER: any;
 }
 type AuthProps = { userId: string; email?: string; refreshToken: string };

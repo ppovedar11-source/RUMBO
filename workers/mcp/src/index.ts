@@ -16,16 +16,24 @@ type AuthProps = { userId: string; email?: string; refreshToken: string };
 const FIREBASE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 
 function html(body: string, status = 200, headers?: HeadersInit) {
-  return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar Rumbo</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:0 18px;color:#17283f">${body}</body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; script-src 'self' https://www.gstatic.com 'unsafe-inline'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "x-frame-options": "DENY", "referrer-policy": "no-referrer", ...headers } });
+  const h = new Headers(headers);
+  h.set("content-type", "text/html; charset=utf-8");
+  h.set("cache-control", "no-store");
+  h.set("content-security-policy", "default-src 'none'; script-src 'self' https://www.gstatic.com 'unsafe-inline'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  h.set("x-frame-options", "DENY");
+  h.set("referrer-policy", "no-referrer");
+  return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar Rumbo</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:0 18px;color:#17283f">${body}</body></html>`, { status, headers: h });
 }
 async function authorize(request: Request, env: Env) {
   const oauth = env.OAUTH_PROVIDER;
   if (request.method === "GET") {
     const authRequest = await oauth.parseAuthRequest(request);
-    const client = await oauth.lookupClient(authRequest.clientId);
+    const details = await oauth.describeConsent(authRequest);
     const consent = await oauth.beginConsent(authRequest);
-    const title = String(client.clientName || client.clientId || "un cliente MCP").replace(/[<>]/g, "");
-    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> solicita acceso a tus datos.</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="${consent.handle}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
+    const title = String(details.clientName || "un cliente MCP").replace(/[&<>"']/g, "");
+    const clientOrigin = details.clientDomain ? String(details.clientDomain).replace(/[&<>"']/g, "") : "Dominio del cliente no verificado";
+    const redirectHost = String(details.redirectHost || "destino no disponible").replace(/[&<>"']/g, "");
+    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> (${clientOrigin}) solicita acceso a tus datos.</p><p>Los permisos se entregarán a: <strong>${redirectHost}</strong>.</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="${consent.handle}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const app=initializeApp({apiKey:"${env.FIREBASE_API_KEY}",authDomain:"${env.FIREBASE_PROJECT_ID}.firebaseapp.com",projectId:"${env.FIREBASE_PROJECT_ID}"});
@@ -34,14 +42,14 @@ document.getElementById("allow").addEventListener("click",async()=>{
  const status=document.getElementById("status"),button=document.getElementById("allow");button.disabled=true;status.textContent="Verificando cuenta…";
  try{const cred=await signInWithEmailAndPassword(auth,document.getElementById("email").value,document.getElementById("password").value);const idToken=await cred.user.getIdToken(true);const refreshToken=cred.user.refreshToken;const form=document.querySelector("form");const data=new FormData(form);data.append("idToken",idToken);data.append("refreshToken",refreshToken);const response=await fetch("/authorize",{method:"POST",body:data,credentials:"same-origin"});if(response.redirected){location.assign(response.url);return}const result=await response.text();status.textContent=result||"No se pudo completar la conexión."}catch(e){status.textContent="No se ha podido iniciar sesión. Comprueba tus credenciales y vuelve a intentarlo."}finally{button.disabled=false}
 });
-</script><p style="font-size:13px;color:#68778a">La contraseña se envía directamente a Firebase Authentication mediante su SDK oficial. Rumbo no la almacena ni la registra. Solo se conserva el token de renovación cifrado en el almacenamiento OAuth del servidor.</p>`);
+</script><p style="font-size:13px;color:#68778a">La contraseña se envía directamente a Firebase Authentication mediante su SDK oficial. Rumbo no la almacena ni la registra. Solo se conserva el token de renovación cifrado en el almacenamiento OAuth del servidor.</p>`, 200, consent.headers);
   }
   if (request.method === "POST") {
     const form = await request.formData();
     const handle = String(form.get("handle") || "");
     if (form.get("deny")) {
-      await oauth.denyConsent(request, handle);
-      return html("Has rechazado la conexión. Puedes cerrar esta ventana.");
+      const denied = await oauth.denyConsent(request, handle);
+      return new Response(null, { status: 302, headers: denied.headers });
     }
     const idToken = String(form.get("idToken") || "");
     const refreshToken = String(form.get("refreshToken") || "");
@@ -51,15 +59,15 @@ document.getElementById("allow").addEventListener("click",async()=>{
     const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write");
     if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
     const approved = await oauth.approveConsent(request, handle, { scope: selected });
-    const { redirectTo, headers } = await oauth.completeAuthorization({
+    const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
       userId: payload.sub,
       metadata: { email: typeof payload.email === "string" ? payload.email : "" },
       scope: selected,
       props: { userId: payload.sub, email: typeof payload.email === "string" ? payload.email : undefined, refreshToken } satisfies AuthProps,
     });
-    headers.set("Location", redirectTo);
-    return new Response(null, { status: 302, headers });
+    approved.headers.set("Location", redirectTo);
+    return new Response(null, { status: 302, headers: approved.headers });
   }
   return new Response("Method not allowed", { status: 405 });
 }

@@ -1,0 +1,166 @@
+import OAuthProvider from "@cloudflare/workers-oauth-provider";
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { z } from "zod";
+
+interface Env {
+  OAUTH_KV: KVNamespace;
+  FIREBASE_PROJECT_ID: string;
+  FIREBASE_API_KEY: string;
+  MCP_RESOURCE_URL: string;
+  OAUTH_PROVIDER: any;
+}
+type AuthProps = { userId: string; email?: string; refreshToken: string };
+const FIREBASE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+
+function html(body: string, status = 200, headers?: HeadersInit) {
+  return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar Rumbo</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:0 18px;color:#17283f">${body}</body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; script-src 'self' https://www.gstatic.com 'unsafe-inline'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "x-frame-options": "DENY", "referrer-policy": "no-referrer", ...headers } });
+}
+async function authorize(request: Request, env: Env) {
+  const oauth = env.OAUTH_PROVIDER;
+  if (request.method === "GET") {
+    const authRequest = await oauth.parseAuthRequest(request);
+    const client = await oauth.lookupClient(authRequest.clientId);
+    const consent = await oauth.beginConsent(authRequest);
+    const title = String(client.clientName || client.clientId || "un cliente MCP").replace(/[<>]/g, "");
+    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> solicita acceso a tus datos.</p><form method="post" action="/authorize"><input type="hidden" name="handle" value="${consent.handle}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const app=initializeApp({apiKey:"${env.FIREBASE_API_KEY}",authDomain:"${env.FIREBASE_PROJECT_ID}.firebaseapp.com",projectId:"${env.FIREBASE_PROJECT_ID}"});
+const auth=getAuth(app);
+document.getElementById("allow").addEventListener("click",async()=>{
+ const status=document.getElementById("status"),button=document.getElementById("allow");button.disabled=true;status.textContent="Verificando cuenta…";
+ try{const cred=await signInWithEmailAndPassword(auth,document.getElementById("email").value,document.getElementById("password").value);const idToken=await cred.user.getIdToken(true);const refreshToken=cred.user.refreshToken;const form=document.querySelector("form");const data=new FormData(form);data.append("idToken",idToken);data.append("refreshToken",refreshToken);const response=await fetch("/authorize",{method:"POST",body:data,credentials:"same-origin"});if(response.redirected){location.assign(response.url);return}const result=await response.text();status.textContent=result||"No se pudo completar la conexión."}catch(e){status.textContent="No se ha podido iniciar sesión. Comprueba tus credenciales y vuelve a intentarlo."}finally{button.disabled=false}
+});
+</script><p style="font-size:13px;color:#68778a">La contraseña se envía directamente a Firebase Authentication mediante su SDK oficial. Rumbo no la almacena ni la registra. Solo se conserva el token de renovación cifrado en el almacenamiento OAuth del servidor.</p>`);
+  }
+  if (request.method === "POST") {
+    const form = await request.formData();
+    const handle = String(form.get("handle") || "");
+    if (form.get("deny")) {
+      await oauth.denyConsent(request, handle);
+      return html("Has rechazado la conexión. Puedes cerrar esta ventana.");
+    }
+    const idToken = String(form.get("idToken") || "");
+    const refreshToken = String(form.get("refreshToken") || "");
+    if (!idToken || !refreshToken || idToken.length > 5000 || refreshToken.length > 5000) return html("No se ha recibido una sesión válida.", 400);
+    const { payload } = await jwtVerify(idToken, FIREBASE_KEYS, { audience: env.FIREBASE_PROJECT_ID, issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}` });
+    if (!payload.sub || typeof payload.sub !== "string" || payload.sub.length > 128) return html("La identidad de Firebase no es válida.", 401);
+    const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write");
+    if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
+    const approved = await oauth.approveConsent(request, handle, { scope: selected });
+    const { redirectTo, headers } = await oauth.completeAuthorization({
+      request: approved.request,
+      userId: payload.sub,
+      metadata: { email: typeof payload.email === "string" ? payload.email : "" },
+      scope: selected,
+      props: { userId: payload.sub, email: typeof payload.email === "string" ? payload.email : undefined, refreshToken } satisfies AuthProps,
+    });
+    headers.set("Location", redirectTo);
+    return new Response(null, { status: 302, headers });
+  }
+  return new Response("Method not allowed", { status: 405 });
+}
+
+async function firebaseToken(env: Env, refreshToken: string) {
+  const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }) });
+  if (!res.ok) throw new Error("No se pudo renovar la sesión de Firebase.");
+  return (await res.json() as { id_token: string }).id_token;
+}
+function encodeValue(v: any): any {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "string") return { stringValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(encodeValue) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, encodeValue(x)])) } };
+}
+function decodeValue(v: any): any {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(decodeValue);
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, decodeValue(x)]));
+  return null;
+}
+async function readDoc(env: Env, token: string, uid: string, key: "tasks" | "goals") {
+  const name = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}/data/${key}`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/${name}`, { headers: { authorization: `Bearer ${token}` } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Firestore ha rechazado la lectura.");
+  const raw = await res.json() as any;
+  return { data: Object.fromEntries(Object.entries(raw.fields || {}).map(([k, v]) => [k, decodeValue(v)])), updateTime: raw.updateTime, name };
+}
+async function writeDoc(env: Env, token: string, doc: any, data: any) {
+  if (!doc?.updateTime) throw new Error("El documento aún no existe. Abre Rumbo y crea primero tus datos.");
+  const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, encodeValue(v)]));
+  const url = `https://firestore.googleapis.com/v1/${doc.name}?currentDocument.updateTime=${encodeURIComponent(doc.updateTime)}&updateMask.fieldPaths=list&updateMask.fieldPaths=_u`;
+  const res = await fetch(url, { method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+  if (res.status === 409 || res.status === 412) throw new Error("Tus datos han cambiado en otro dispositivo. Vuelve a intentarlo.");
+  if (!res.ok) throw new Error("Firestore no ha permitido guardar el cambio.");
+  return res.json();
+}
+function createServer(env: Env) {
+  const auth = getMcpAuthContext()?.props as AuthProps | undefined;
+  if (!auth?.userId || !auth.refreshToken) throw new Error("Sesión MCP no válida.");
+  const server = new McpServer({ name: "rumbo", version: "0.1.0" });
+  server.registerTool("list_tasks", { description: "Consulta las tareas del usuario autenticado en Rumbo. Nunca permite elegir un UID.", inputSchema: z.object({ includeCompleted: z.boolean().optional() }) }, async ({ includeCompleted }) => {
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    const list = (doc?.data.list || []).filter((t: any) => includeCompleted || !t.done).slice(0, 100);
+    return { content: [{ type: "text", text: JSON.stringify(list) }] };
+  });
+  server.registerTool("get_goals", { description: "Consulta los objetivos del usuario autenticado en Rumbo.", inputSchema: z.object({}) }, async () => {
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "goals");
+    return { content: [{ type: "text", text: JSON.stringify(doc?.data.list || []) }] };
+  });
+  server.registerTool("create_task", { description: "Crea una tarea en la cuenta Rumbo del usuario autenticado. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ title: z.string().min(1).max(160), date: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional() }) }, async ({ title, date }) => {
+    if (!title.trim()) throw new Error("El título no puede estar vacío.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    if (!doc) throw new Error("Abre Rumbo una vez para inicializar tus datos antes de crear tareas.");
+    const list = Array.isArray(doc.data.list) ? doc.data.list : [];
+    const item = { id: crypto.randomUUID(), t: title.trim(), date: date || new Date().toISOString().slice(0, 10), time: null, reminder: false, done: false };
+    await writeDoc(env, token, doc, { ...doc.data, list: [...list, item], _u: Date.now() });
+    return { content: [{ type: "text", text: `Tarea creada: ${item.t} (${item.date}).` }] };
+  });
+  server.registerTool("update_task_status", { description: "Marca una tarea del usuario autenticado como completada o pendiente. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ taskId: z.string().min(1).max(128), done: z.boolean() }) }, async ({ taskId, done }) => {
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    if (!doc) throw new Error("No hay tareas en Rumbo.");
+    const list = Array.isArray(doc.data.list) ? doc.data.list : [];
+    const task = list.find((t: any) => t.id === taskId);
+    if (!task) throw new Error("No se encontró esa tarea en tu cuenta.");
+    task.done = done;
+    await writeDoc(env, token, doc, { ...doc.data, list, _u: Date.now() });
+    return { content: [{ type: "text", text: `Tarea actualizada: ${task.t}.` }] };
+  });
+  return server;
+}
+const mcpHandler = createMcpHandler((ctx) => createServer(ctx?.requestInfo ? (globalThis as any).__rumboEnv : (globalThis as any).__rumboEnv), { route: "/mcp", corsOptions: false });
+const provider = new OAuthProvider<Env>({
+  apiRoute: "/mcp",
+  apiHandler: async (request: Request, env: Env, ctx: any) => {
+    if (!ctx.auth?.scope?.includes("mcp:read")) return new Response("Insufficient scope", { status: 403 });
+    if (!ctx.props?.userId || !ctx.props?.refreshToken) return new Response("Unauthorized", { status: 401 });
+    const handler = createMcpHandler(() => createServer(env), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });
+    return handler(request, env, ctx);
+  },
+  defaultHandler: async (request: Request, env: Env) => {
+    const url = new URL(request.url);
+    if (url.pathname === "/authorize") return authorize(request, env);
+    return new Response("Not found", { status: 404 });
+  },
+  authorizeEndpoint: "/authorize",
+  tokenEndpoint: "/oauth/token",
+  scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
+  resourceMetadata: { resource: "https://rumbo-mcp.invalid/mcp", authorization_servers: ["https://rumbo-mcp.invalid"] },
+  requiredScopes: ["mcp:read"],
+  clientIdMetadataDocumentEnabled: true,
+});
+export default provider;

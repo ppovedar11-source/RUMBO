@@ -4,7 +4,7 @@ This is the separate MCP integration. The in-app assistant API is deployed indep
 
 ## Current status
 
-- Source and Cloudflare configuration are prepared in `feat/zero-cost-assistant-mcp`; this MCP Worker has **not** been deployed.
+- Source and Cloudflare configuration are now in `main`; this MCP Worker has **not** been deployed. The in-app assistant is published separately.
 - Worker name: `rumbo-mcp`.
 - Intended origin: `https://rumbo-mcp.rummbo-app.workers.dev`.
 - KV namespace binding `OAUTH_KV` is configured with the existing `RUMBO_MCP_KV` namespace.

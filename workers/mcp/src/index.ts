@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
+import { env as workerEnv } from "cloudflare:workers";
 
 interface Env {
   OAUTH_KV: KVNamespace;
@@ -104,7 +105,7 @@ async function writeDoc(env: Env, token: string, doc: any, data: any) {
   if (!res.ok) throw new Error("Firestore no ha permitido guardar el cambio.");
   return res.json();
 }
-function createServer(env: Env) {
+function createServer(env: Env, scopes: string[]) {
   const auth = getMcpAuthContext()?.props as AuthProps | undefined;
   if (!auth?.userId || !auth.refreshToken) throw new Error("Sesión MCP no válida.");
   const server = new McpServer({ name: "rumbo", version: "0.1.0" });
@@ -120,6 +121,7 @@ function createServer(env: Env) {
     return { content: [{ type: "text", text: JSON.stringify(doc?.data.list || []) }] };
   });
   server.registerTool("create_task", { description: "Crea una tarea en la cuenta Rumbo del usuario autenticado. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ title: z.string().min(1).max(160), date: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional() }) }, async ({ title, date }) => {
+    if (!scopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
     if (!title.trim()) throw new Error("El título no puede estar vacío.");
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");
@@ -148,7 +150,7 @@ const provider = new OAuthProvider<Env>({
   apiHandler: async (request: Request, env: Env, ctx: any) => {
     if (!ctx.auth?.scope?.includes("mcp:read")) return new Response("Insufficient scope", { status: 403 });
     if (!ctx.props?.userId || !ctx.props?.refreshToken) return new Response("Unauthorized", { status: 401 });
-    const handler = createMcpHandler(() => createServer(env), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });
+    const handler = createMcpHandler(() => createServer(env, ctx.auth.scope), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });
     return handler(request, env, ctx);
   },
   defaultHandler: async (request: Request, env: Env) => {
@@ -159,7 +161,7 @@ const provider = new OAuthProvider<Env>({
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
-  resourceMetadata: { resource: "https://rumbo-mcp.invalid/mcp", authorization_servers: ["https://rumbo-mcp.invalid"] },
+  resourceMetadata: { resource: workerEnv.MCP_RESOURCE_URL, authorization_servers: [new URL(workerEnv.MCP_RESOURCE_URL).origin] },
   requiredScopes: ["mcp:read"],
   clientIdMetadataDocumentEnabled: true,
 });

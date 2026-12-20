@@ -67,7 +67,11 @@ export default {
       return json({ error: "La sesión ha caducado. Vuelve a iniciar sesión." }, 401, env.ALLOWED_ORIGIN);
     }
     let body: any;
-    try { body = await request.json(); } catch { return json({ error: "Formato de petición no válido." }, 400, env.ALLOWED_ORIGIN); }
+    try {
+      const rawBody = await request.text();
+      if (rawBody.length > 8000) return json({ error: "La petición es demasiado grande." }, 413, env.ALLOWED_ORIGIN);
+      body = JSON.parse(rawBody);
+    } catch { return json({ error: "Formato de petición no válido." }, 400, env.ALLOWED_ORIGIN); }
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
     if (!message) return json({ error: "Escribe qué necesitas organizar." }, 400, env.ALLOWED_ORIGIN);
     try {

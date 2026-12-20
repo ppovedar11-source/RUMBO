@@ -161,7 +161,7 @@ const provider = new OAuthProvider<Env>({
     if (!ctx.auth?.scope?.includes("mcp:read")) return new Response("Insufficient scope", { status: 403 });
     if (!ctx.props?.userId || !ctx.props?.refreshToken) return new Response("Unauthorized", { status: 401 });
     const handler = createMcpHandler(() => createServer(env, ctx.auth.scope), { route: "/mcp", corsOptions: false, authContext: { props: ctx.props } });
-    return handler(request, env, ctx);
+    return handler.fetch(request);
   },
   defaultHandler: async (request: Request, env: Env) => {
     const url = new URL(request.url);

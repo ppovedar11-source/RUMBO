@@ -1,0 +1,12 @@
+name = "rumbo-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "c7ad081d54c7473cabd6f3c79d485d12"
+
+[vars]
+FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
+FIREBASE_API_KEY = "AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg"

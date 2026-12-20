@@ -1,4 +1,18 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Agenda mensual: conserva la identidad visual de Rumbo */
+.agenda-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px;align-items:start}
+.agenda-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.agenda-weekday{text-align:center;color:var(--ink3);font-size:11px;font-weight:600;padding:4px 0}
+.agenda-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-height:70px;padding:9px 3px 6px;border:1px solid transparent;border-radius:10px;background:var(--surface2);color:var(--ink);font-variant-numeric:tabular-nums}
+.agenda-day:hover{border-color:var(--line2)}.agenda-day.out{opacity:.38;background:transparent}
+.agenda-day.today{border-color:var(--accent)}.agenda-day.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.agenda-day .num{font-weight:600}.agenda-day .count{font-size:10px;line-height:1.2;color:var(--ink2);white-space:nowrap}
+.agenda-day .count b{display:inline-block;width:5px;height:5px;margin:0 1px;border-radius:50%;background:var(--accent)}
+.agenda-task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.agenda-task:last-child{border-bottom:0}.agenda-task .task-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.agenda-task.done .task-name{text-decoration:line-through;color:var(--ink3)}
+.agenda-date-title{font:600 16px var(--fd)}
+@media(max-width:760px){.agenda-layout{grid-template-columns:1fr}.agenda-day{min-height:54px;padding:7px 2px 4px}.agenda-calendar{gap:4px}}
+</style>
 <title>Rumbo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Panel personal para desarrollar tu proceso: seguimiento de hábitos con rachas y mapa de calor, objetivos con hitos, diario con estado de ánimo, temporizador de enfoque, rueda de la vida y estadísticas. Parecido a una app de hábitos o un bullet journal digital. Interfaz clara con modo claro y oscuro.">
@@ -264,8 +278,8 @@ const S={};KEYS.forEach(k=>{S[k]={...DEF[k](),...(lsGet(k)||{})}});
 if(!S.meta.focusCfg)S.meta.focusCfg={focus:25,short:5,long:15};
 const DB={ref:null,state:'connecting',sync:'local'};
 const dbT={},dbW={};
-const ui={tab:'hoy',date:TODAY(),jdate:TODAY(),jmode:'diario',week:mondayOf(TODAY()),gf:'activos',pseg:'resumen',q:'',confirm:null};
-const TABS=[['hoy','Hoy','today'],['habitos','Hábitos','habits'],['objetivos','Objetivos','goals'],['diario','Diario','journal'],['enfoque','Enfoque','focus'],['progreso','Progreso','progress']];
+const ui={tab:'hoy',date:TODAY(),calMonth:TODAY().slice(0,7),jdate:TODAY(),jmode:'diario',week:mondayOf(TODAY()),gf:'activos',pseg:'resumen',q:'',confirm:null};
+const TABS=[['hoy','Hoy','today'],['agenda','Agenda','journal'],['habitos','Hábitos','habits'],['objetivos','Objetivos','goals'],['diario','Diario','journal'],['enfoque','Enfoque','focus'],['progreso','Progreso','progress']];
 let lastLevel=0,rt=0;
 function queueDb(k){if(!DB.ref)return;clearTimeout(dbT[k]);DB.sync='saving';dbT[k]=setTimeout(()=>flushDb(k),600)}
 async function flushDb(k){if(dbW[k]){dbT[k]=setTimeout(()=>flushDb(k),400);return}dbW[k]=true;try{await DB.ref(k).set(JSON.parse(JSON.stringify(S[k])));DB.sync='ok'}catch(e){DB.sync='err'}dbW[k]=false;chromeSoft()}
@@ -529,6 +543,9 @@ const A={
 closeModal:(d,el,e)=>{if(el.classList.contains('ov')&&e.target!==el)return;closeModal()},
 go:d=>{location.hash=d.t},
 goDate:d=>{if(d.d<=TODAY()){ui.date=d.d;render()}},
+calPick:d=>{ui.date=d.d;render()},
+calNav:d=>{const p=ui.calMonth.split('-').map(Number),x=new Date(p[0],p[1]-1+Number(d.n),1);ui.calMonth=dk(x).slice(0,7);render()},
+calToday:()=>{ui.date=TODAY();ui.calMonth=TODAY().slice(0,7);render()},
 toggleHabit:d=>{const h=S.habits.list.find(x=>x.id===d.id);if(!h)return;const l=S.habits.log[d.d]||(S.habits.log[d.d]=[]);const i=l.indexOf(h.id);if(i>=0)l.splice(i,1);else{l.push(h.id);if(d.d<h.created)h.created=d.d}if(!l.length)delete S.habits.log[d.d];
  save('habits');render();if(i<0){const r=ratioOn(d.d);if(r.s>1&&r.d===r.s){confetti();toast('Día completo. Buen trabajo.')}}},
 setMood:(d)=>{const e=entry(ui.date);e[d.f]=e[d.f]===+d.v?0:+d.v;save('journal');render()},
@@ -590,7 +607,26 @@ import:el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=(
 let jt=0;function jSaveSoon(){const s=$('#jstat');if(s)s.textContent='Guardando…';clearTimeout(jt);jt=setTimeout(()=>{save('journal');const s=$('#jstat');if(s)s.textContent='Guardado'},600)}
 const tip=$('#tip');
 /* ---------- render ---------- */
-const VIEWS={hoy:viewToday,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress};
+const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress};
+function viewAgenda(){
+ const p=ui.calMonth.split('-').map(Number),yy=p[0],mm=p[1],first=new Date(yy,mm-1,1);
+ const monthName=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(first);
+ const start=new Date(yy,mm-1,1-((first.getDay()+6)%7));
+ const days=Array.from({length:42},(_,i)=>{const x=new Date(start);x.setDate(start.getDate()+i);return dk(x)});
+ const counts={};S.tasks.list.forEach(t=>{if(t.date)counts[t.date]=(counts[t.date]||0)+1});
+ const cells=days.map(k=>{
+  const inMonth=k.slice(0,7)===ui.calMonth,n=counts[k]||0;
+  const done=S.tasks.list.filter(t=>t.date===k&&t.done).length;
+  return '<button class="agenda-day '+(inMonth?'':'out')+(k===TODAY()?' today':'')+(k===ui.date?' selected':'')+'" data-act="calPick" data-d="'+k+'" aria-label="'+esc(fmt(k,{weekday:'long',day:'numeric',month:'long'}))+'"><span class="num">'+pd(k).getDate()+'</span>'+(n?'<span class="count"><b></b>'+n+' '+(n===1?'tarea':'tareas')+(done===n?' · ✓':'')+'</span>':'<span class="count">&nbsp;</span>')+'</button>';
+ }).join('');
+ const tasks=S.tasks.list.filter(t=>t.date===ui.date).sort((a,b)=>Number(a.done)-Number(b.done));
+ const pending=tasks.filter(t=>!t.done).length;
+ const weekdays=['L','M','X','J','V','S','D'].map(x=>'<div class="agenda-weekday">'+x+'</div>').join('');
+ const rows=tasks.length?tasks.map(t=>'<div class="agenda-task '+(t.done?'done':'')+'"><button class="chk '+(t.done?'on':'')+'" data-act="toggleTask" data-id="'+t.id+'" aria-label="'+(t.done?'Reabrir':'Completar')+' tarea"></button><span class="task-name">'+esc(t.t)+'</span><button class="ib" data-act="delTask" data-id="'+t.id+'" aria-label="Eliminar tarea">'+ico('trash')+'</button></div>').join(''):'<div class="empty">No hay tareas para este día. Añade la primera y organiza tu jornada.</div>';
+ return '<div class="head"><div><div class="label">Organiza tu tiempo</div><h1>Agenda</h1></div><button class="btn sm" data-act="calToday">Hoy</button></div>'+
+ '<div class="agenda-layout"><section class="card stack"><div class="row between"><button class="ib" data-act="calNav" data-n="-1" aria-label="Mes anterior">'+ico('cl')+'</button><h2 style="text-transform:capitalize">'+esc(monthName)+'</h2><button class="ib" data-act="calNav" data-n="1" aria-label="Mes siguiente">'+ico('cr')+'</button></div><div class="agenda-calendar">'+weekdays+cells+'</div><div class="row wrap small muted"><span><b style="color:var(--accent)">●</b> Día seleccionado</span><span>·</span><span>Los puntos indican tareas programadas</span></div></section>'+
+ '<section class="card stack"><div><div class="label">Plan del día</div><div class="agenda-date-title">'+esc(cap(fmt(ui.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})))+'</div><div class="small muted">'+pending+' pendientes · '+tasks.length+' en total</div></div><form data-submit="task" class="row"><input id="task-in" type="text" maxlength="120" placeholder="Añadir una tarea…" aria-label="Nueva tarea" required style="min-width:0;flex:1"><button class="btn pri" type="submit">'+ico('plus')+' Añadir</button></form><div>'+rows+'</div></section></div>';
+}
 function welcome(){const c=DB.state==='connecting';return`<div class="wel"><svg viewBox="0 0 40 40" width="56" height="56"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M20 7l5 13-5 13-5-13z" fill="var(--accent)"/></svg><div><h1>Bienvenido a Rumbo</h1><p class="muted" style="margin-top:8px">Hábitos, objetivos, diario, enfoque y balance de vida en un solo lugar. Tú pones el rumbo, aquí llevas la cuenta.</p></div>
 <div class="field" style="width:100%;text-align:left"><label for="w-name">¿Cómo te llamas?</label><input type="text" id="w-name" maxlength="40" value="${esc(S.meta.name)}" placeholder="Tu nombre"></div>
 <div class="stack" style="width:100%"><button class="btn pri" data-act="startDemo" ${c?'disabled':''}>${ico('spark')} Explorar con datos de ejemplo</button><button class="btn" data-act="startBlank" ${c?'disabled':''}>Empezar en blanco</button><label class="btn ghost" style="cursor:pointer">Importar una copia<input type="file" accept="application/json,.json" data-change="import" hidden></label></div>${c?'<div class="small muted">Conectando con tu espacio…</div>':''}</div>`}

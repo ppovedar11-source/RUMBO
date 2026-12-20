@@ -1,4 +1,4 @@
-import OAuthProvider from "@cloudflare/workers-oauth-provider";
+import OAuthProvider, { AuthorizationError } from "@cloudflare/workers-oauth-provider";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -25,7 +25,14 @@ function html(body: string, status = 200, headers?: HeadersInit) {
 async function authorize(request: Request, env: Env) {
   const oauth = env.OAUTH_PROVIDER;
   if (request.method === "GET") {
-    const authRequest = await oauth.parseAuthRequest(request);
+    let authRequest: any;
+    try {
+      authRequest = await oauth.parseAuthRequest(request);
+    } catch (error) {
+      if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
+      if (error instanceof AuthorizationError) return html("La solicitud de autorización no es válida.", 400);
+      return html("No se ha podido verificar la aplicación que solicita acceso.", 400);
+    }
     const details = await oauth.describeConsent(authRequest);
     const consent = await oauth.beginConsent(authRequest);
     const title = String(details.clientName || "un cliente MCP").replace(/[&<>"']/g, "");

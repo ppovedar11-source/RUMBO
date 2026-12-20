@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#257de0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Agenda mensual: conserva la identidad visual de Rumbo */
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#257de0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Agenda mensual: conserva la identidad visual de Rumbo */
 .agenda-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px;align-items:start}
 .agenda-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .agenda-weekday{text-align:center;color:var(--ink3);font-size:11px;font-weight:600;padding:4px 0}
@@ -15,7 +15,21 @@
 @media(max-width:760px){.agenda-week{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.agenda-layout{grid-template-columns:1fr}.agenda-day{min-height:54px;padding:7px 2px 4px}.agenda-calendar{gap:4px}}
 </style>
-<title>Rumbo</title>
+<title>Rumbo | Organiza tus días y avanza hacia tus objetivos</title>
+<meta name="description" content="Organiza tus tareas, planifica tu semana y construye hábitos con Rumbo. Tu espacio personal para avanzar hacia tus objetivos, día a día.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://rummbo.web.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Rumbo">
+<meta property="og:title" content="Rumbo | Menos caos. Más dirección.">
+<meta property="og:description" content="Organiza tus tareas, planifica tu semana y construye hábitos. Empieza gratis con Rumbo.">
+<meta property="og:url" content="https://rummbo.web.app/">
+<meta property="og:image" content="https://rummbo.web.app/icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rumbo | Menos caos. Más dirección.">
+<meta name="twitter:description" content="Organiza tus tareas, planifica tu semana y construye hábitos con Rumbo.">
+<meta name="twitter:image" content="https://rummbo.web.app/icon.svg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Panel personal para desarrollar tu proceso: seguimiento de hábitos con rachas y mapa de calor, objetivos con hitos, diario con estado de ánimo, temporizador de enfoque, rueda de la vida y estadísticas. Parecido a una app de hábitos o un bullet journal digital. Interfaz clara con modo claro y oscuro.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -223,6 +237,72 @@ body.rumbo-locked #app,body.rumbo-locked #modal,body.rumbo-locked #toasts,body.r
 #rumbo-auth .auth-foot{font-size:12px;color:var(--ink3,#7b8794);margin-top:18px;text-align:center}
 
 </style>
+<style>
+/* Landing pública: misma identidad visual de la aplicación */
+#rumbo-landing{display:none;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--fb)}
+body.rumbo-locked #rumbo-landing{display:block}
+#rumbo-landing *{box-sizing:border-box}
+#rumbo-landing .lp-wrap{width:min(1120px,calc(100% - 40px));margin:0 auto}
+#rumbo-landing .lp-nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#rumbo-landing .lp-brand{display:flex;align-items:center;gap:10px;font:700 23px var(--fd);color:var(--ink);text-decoration:none}
+#rumbo-landing .lp-brand svg{width:32px;height:32px}
+#rumbo-landing .lp-nav-actions{display:flex;gap:10px;align-items:center}
+#rumbo-landing .lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 17px;border-radius:11px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:600 14px var(--fb);text-decoration:none;cursor:pointer;transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+#rumbo-landing .lp-btn:hover{transform:translateY(-1px);border-color:var(--accent)}
+#rumbo-landing .lp-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#rumbo-landing .lp-btn.primary:hover{filter:brightness(1.06)}
+#rumbo-landing .lp-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);align-items:center;gap:54px;padding:66px 0 74px}
+#rumbo-landing .lp-kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;background:var(--surface);padding:6px 11px;color:var(--ink2);font-size:12px;font-weight:600;margin-bottom:20px}
+#rumbo-landing .lp-kicker i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+#rumbo-landing h1{font:700 clamp(42px,6.2vw,70px)/.99 var(--fd);letter-spacing:-.055em;max-width:640px;margin:0 0 22px}
+#rumbo-landing h1 span{color:var(--accent)}
+#rumbo-landing .lp-lead{font-size:clamp(16px,2vw,19px);line-height:1.65;color:var(--ink2);max-width:530px}
+#rumbo-landing .lp-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:27px}
+#rumbo-landing .lp-note{font-size:12px;color:var(--ink3);margin-top:14px}
+#rumbo-landing .lp-preview{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 22px 65px rgba(17,26,35,.09);transform:rotate(1deg)}
+#rumbo-landing .lp-preview-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#rumbo-landing .lp-preview-title{font:700 22px var(--fd)}
+#rumbo-landing .lp-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:16px 0 20px}
+#rumbo-landing .lp-week span{border-radius:9px;background:var(--surface2);padding:9px 2px;text-align:center;color:var(--ink3);font-size:10px}
+#rumbo-landing .lp-week b{display:block;color:var(--ink);font-size:13px;margin-top:5px}
+#rumbo-landing .lp-week .active{background:var(--accent-soft);color:var(--accent)}
+#rumbo-landing .lp-week .active b{color:var(--accent)}
+#rumbo-landing .lp-task{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0;font-size:13px}
+#rumbo-landing .lp-check{width:20px;height:20px;border:1.5px solid var(--line2);border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+#rumbo-landing .lp-check.done{background:var(--accent);border-color:var(--accent)}
+#rumbo-landing .lp-task small{display:block;color:var(--ink3);font-size:11px;margin-top:2px}
+#rumbo-landing .lp-task .lp-time{margin-left:auto;color:var(--ink3);font:11px var(--fm)}
+#rumbo-landing .lp-section{padding:62px 0}
+#rumbo-landing .lp-section.alt{background:var(--surface)}
+#rumbo-landing .lp-section-head{text-align:center;max-width:650px;margin:0 auto 30px}
+#rumbo-landing .lp-section h2{font:700 clamp(27px,4vw,39px)/1.1 var(--fd);letter-spacing:-.035em;margin:0 0 12px}
+#rumbo-landing .lp-section-head p{color:var(--ink2);font-size:15px;line-height:1.6}
+#rumbo-landing .lp-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#rumbo-landing .lp-feature{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:22px;min-height:180px}
+#rumbo-landing .lp-section.alt .lp-feature{background:var(--surface2)}
+#rumbo-landing .lp-feature-icon{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:18px;margin-bottom:15px}
+#rumbo-landing .lp-feature h3{font:700 17px var(--fd);margin:0 0 7px}
+#rumbo-landing .lp-feature p{color:var(--ink2);font-size:13px;line-height:1.6}
+#rumbo-landing .lp-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#rumbo-landing .lp-step{padding:18px 0;border-top:2px solid var(--accent)}
+#rumbo-landing .lp-step b{font:700 13px var(--fm);color:var(--accent)}
+#rumbo-landing .lp-step h3{font:700 19px var(--fd);margin:10px 0 6px}
+#rumbo-landing .lp-step p{font-size:13px;line-height:1.6;color:var(--ink2)}
+#rumbo-landing .lp-cta{padding:52px 24px;text-align:center;background:var(--accent-soft);border:1px solid #cfe2fa;border-radius:20px;margin:58px auto}
+#rumbo-landing .lp-cta h2{font:700 clamp(28px,4vw,40px)/1.1 var(--fd);margin:0 0 10px}
+#rumbo-landing .lp-cta p{color:var(--ink2);margin:0 auto 20px;max-width:520px;line-height:1.6}
+#rumbo-landing .lp-faq{max-width:760px;margin:0 auto}
+#rumbo-landing .lp-faq details{border-top:1px solid var(--line);padding:17px 0}
+#rumbo-landing .lp-faq details:last-child{border-bottom:1px solid var(--line)}
+#rumbo-landing .lp-faq summary{font-weight:600;color:var(--ink);cursor:pointer}
+#rumbo-landing .lp-faq p{color:var(--ink2);font-size:14px;line-height:1.65;margin-top:10px}
+#rumbo-landing .lp-footer{padding:25px 0 34px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--ink3);font-size:12px}
+#rumbo-landing .lp-footer a{color:inherit;text-decoration:none}
+#rumbo-landing .lp-footer a:hover{color:var(--accent)}
+@media(max-width:800px){#rumbo-landing .lp-hero{grid-template-columns:1fr;gap:35px;padding:42px 0 55px}#rumbo-landing .lp-preview{max-width:540px;width:100%;margin:auto}#rumbo-landing .lp-features{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#rumbo-landing .lp-wrap{width:min(100% - 28px,1120px)}#rumbo-landing .lp-nav{height:66px}#rumbo-landing .lp-brand{font-size:20px}#rumbo-landing .lp-nav .lp-btn{min-height:38px;padding:8px 11px;font-size:12px}#rumbo-landing .lp-nav .secondary{display:none}#rumbo-landing .lp-hero{padding:38px 0 48px}#rumbo-landing h1{font-size:clamp(42px,13vw,58px)}#rumbo-landing .lp-preview{padding:16px}#rumbo-landing .lp-features,#rumbo-landing .lp-steps{grid-template-columns:1fr}#rumbo-landing .lp-section{padding:46px 0}#rumbo-landing .lp-cta{margin:38px auto;padding:36px 18px}#rumbo-landing .lp-footer{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){#rumbo-landing .lp-btn{transition:none}}
+</style>
 </head>
 <body class="rumbo-locked">
 <div class="app" id="app">
@@ -234,6 +314,87 @@ body.rumbo-locked #app,body.rumbo-locked #modal,body.rumbo-locked #toasts,body.r
 </div>
 <nav class="dock" id="dock" aria-label="Secciones"></nav>
 <div id="modal" hidden></div><div id="toasts" aria-live="polite"></div><canvas id="fx"></canvas><div id="tip" class="tip" hidden></div>
+<section id="rumbo-landing" aria-label="Presentación de Rumbo">
+ <div class="lp-wrap">
+  <header class="lp-nav">
+   <a class="lp-brand" href="/" aria-label="Rumbo, inicio">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M20 7l5 13-5 13-5-13z" fill="var(--accent)"/></svg>
+    Rumbo
+   </a>
+   <div class="lp-nav-actions">
+    <button class="lp-btn secondary" type="button" data-rumbo-auth="login">Iniciar sesión</button>
+    <button class="lp-btn primary" type="button" data-rumbo-auth="register">Crear cuenta gratis</button>
+   </div>
+  </header>
+  <main>
+   <section class="lp-hero">
+    <div>
+     <div class="lp-kicker"><i></i> Tu espacio para avanzar</div>
+     <h1>Menos caos.<br><span>Más dirección.</span></h1>
+     <p class="lp-lead">Organiza tus tareas, planifica tu semana y construye hábitos que te acerquen a tus objetivos. Un día cada vez.</p>
+     <div class="lp-hero-actions">
+      <button class="lp-btn primary" type="button" data-rumbo-auth="register">Empieza gratis <span aria-hidden="true">→</span></button>
+      <a class="lp-btn" href="#como-funciona">Descubre cómo funciona</a>
+     </div>
+     <p class="lp-note">Gratis para empezar · Tus datos vinculados a tu cuenta</p>
+    </div>
+    <div class="lp-preview" aria-label="Ejemplo ilustrativo de planificación semanal">
+     <div class="lp-preview-top"><div><div class="lp-preview-title">Tu semana</div><div class="small muted">Un plan claro para avanzar</div></div><span class="chip acc">Esta semana</span></div>
+     <div class="lp-week">
+      <span>L<b>15</b></span><span>M<b>16</b></span><span class="active">X<b>17</b></span><span>J<b>18</b></span><span>V<b>19</b></span><span>S<b>20</b></span><span>D<b>21</b></span>
+     </div>
+     <div class="row between" style="margin-bottom:5px"><strong style="font:700 15px var(--fd)">Tus prioridades</strong><span class="small muted">Ejemplo</span></div>
+     <div class="lp-task"><span class="lp-check done">✓</span><span class="grow">Preparar la semana<small>Planificación</small></span><span class="lp-time">09:00</span></div>
+     <div class="lp-task"><span class="lp-check"></span><span class="grow">Estudiar un tema<small>Objetivo personal</small></span><span class="lp-time">11:30</span></div>
+     <div class="lp-task"><span class="lp-check"></span><span class="grow">Salir a caminar<small>Hábito</small></span><span class="lp-time">18:00</span></div>
+    </div>
+   </section>
+  </main>
+ </div>
+ <section class="lp-section alt" id="que-es-rumbo">
+  <div class="lp-wrap">
+   <div class="lp-section-head"><h2>Todo empieza por tener un rumbo.</h2><p>Menos cosas dando vueltas en tu cabeza. Más claridad para decidir qué toca hacer y dar el siguiente paso.</p></div>
+   <div class="lp-features">
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">✓</div><h3>Organiza tus tareas</h3><p>Apunta lo importante, asigna fechas y consulta lo que tienes pendiente.</p></article>
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">▦</div><h3>Planifica tu semana</h3><p>Visualiza tus días en la agenda y distribuye mejor tu tiempo.</p></article>
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">↗</div><h3>Construye hábitos</h3><p>Haz seguimiento de tus rutinas y observa tus rachas y constancia.</p></article>
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">◎</div><h3>Persigue tus objetivos</h3><p>Divide tus metas en pasos y registra cómo vas avanzando.</p></article>
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">◷</div><h3>Encuentra tu enfoque</h3><p>Reserva momentos para concentrarte y registrar tus sesiones.</p></article>
+    <article class="lp-feature"><div class="lp-feature-icon" aria-hidden="true">⌁</div><h3>Revisa tu progreso</h3><p>Consulta tus estadísticas y aprende de lo que funciona para ti.</p></article>
+   </div>
+  </div>
+ </section>
+ <section class="lp-section" id="como-funciona">
+  <div class="lp-wrap">
+   <div class="lp-section-head"><h2>Empieza por algo pequeño.</h2><p>No necesitas cambiarlo todo de golpe. Empieza con un plan sencillo y ve construyendo tu camino.</p></div>
+   <div class="lp-steps">
+    <article class="lp-step"><b>01 / ORGANIZA</b><h3>Vacía tu cabeza</h3><p>Apunta tus tareas y elige qué es importante para hoy.</p></article>
+    <article class="lp-step"><b>02 / PLANIFICA</b><h3>Da forma a tu semana</h3><p>Reparte tus tareas y reserva tiempo para tus hábitos y objetivos.</p></article>
+    <article class="lp-step"><b>03 / AVANZA</b><h3>Un día cada vez</h3><p>Completa pequeños pasos, revisa tu progreso y ajusta el rumbo.</p></article>
+   </div>
+  </div>
+ </section>
+ <section class="lp-section alt" id="preguntas">
+  <div class="lp-wrap">
+   <div class="lp-section-head"><h2>Preguntas frecuentes</h2><p>Lo básico antes de empezar.</p></div>
+   <div class="lp-faq">
+    <details><summary>¿Rumbo es gratis?</summary><p>Sí. Puedes crear una cuenta y empezar a utilizar las herramientas disponibles sin pagar.</p></details>
+    <details><summary>¿Puedo utilizar Rumbo desde el móvil?</summary><p>Sí. La interfaz se adapta a móviles y ordenadores. También puedes instalar la aplicación desde navegadores compatibles.</p></details>
+    <details><summary>¿Se guarda mi progreso?</summary><p>Rumbo utiliza tu cuenta para guardar tus datos. Inicia sesión con la misma cuenta cuando quieras volver a consultarlos desde otro dispositivo.</p></details>
+    <details><summary>¿Cómo empiezo?</summary><p>Crea una cuenta gratuita, elige si quieres empezar en blanco o explorar los datos de ejemplo y añade tu primera tarea o hábito.</p></details>
+   </div>
+  </div>
+ </section>
+ <div class="lp-wrap">
+  <section class="lp-cta">
+   <h2>Tu siguiente paso empieza hoy.</h2>
+   <p>Organiza lo que tienes por delante y empieza a avanzar hacia lo que quieres conseguir.</p>
+   <button class="lp-btn primary" type="button" data-rumbo-auth="register">Crear mi cuenta gratis <span aria-hidden="true">→</span></button>
+  </section>
+  <footer class="lp-footer"><span>© <span id="rumbo-year">2026</span> Rumbo. Menos caos. Más dirección.</span><span>Hecho para avanzar, un día cada vez.</span></footer>
+ </div>
+</section>
+
 <script>
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -718,6 +879,17 @@ function authError(error){
  };
  return messages[code]||'No se ha podido completar la operación. Revisa los datos e inténtalo de nuevo.';
 }
+function showLanding(){
+ document.body.classList.add('rumbo-locked');
+ if(authBox){authBox.remove();authBox=null}
+ const landing=document.getElementById('rumbo-landing');
+ if(landing){
+  const year=landing.querySelector('#rumbo-year');if(year)year.textContent=String(new Date().getFullYear());
+  landing.querySelectorAll('[data-rumbo-auth]').forEach(button=>{
+   button.onclick=()=>{authMode=button.dataset.rumboAuth==='login'?'login':'register';showAuth()};
+  });
+ }
+}
 function showAuth(){
  document.body.classList.add('rumbo-locked');
  if(!authBox){authBox=document.createElement('section');authBox.id='rumbo-auth';document.body.appendChild(authBox)}
@@ -747,7 +919,7 @@ window.rumboUnlock=()=>{document.body.classList.remove('rumbo-locked');if(authBo
 onAuthStateChanged(auth,user=>{
  window.rumboAuthStateKnown=true;window.rumboPendingUser=user;
  if(user){if(window.rumboAuthChanged)window.rumboAuthChanged(user)}
- else{showAuth();if(window.rumboAuthChanged)window.rumboAuthChanged(null)}
+ else{showLanding();if(window.rumboAuthChanged)window.rumboAuthChanged(null)}
 });
 </script>
 

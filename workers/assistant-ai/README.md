@@ -9,7 +9,7 @@ Separate, read-only AI API for the in-app Rumbo assistant. This Worker is intent
 - Endpoint: `POST /api/assistant`
 - Allowed browser origin: `https://rummbo.web.app`
 - AI binding: Cloudflare Workers AI, model `@cf/zai-org/glm-4.7-flash`
-- The in-app page is in the feature branch and is not yet published to Firebase Hosting.
+- The in-app page is published at `https://rummbo.web.app/assistant.html`; the main Rumbo app includes an «Asistente» shortcut.
 
 The deployed Worker is a self-contained JavaScript module uploaded through the Cloudflare API. Keep its behavior aligned with `src/index.ts` when changing the source.
 

@@ -175,7 +175,7 @@ const provider = new OAuthProvider<Env>({
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
-  resourceMetadata: { resource: "https://REPLACE_WITH_ACCOUNT.rumbo-mcp.workers.dev/mcp", authorization_servers: ["https://REPLACE_WITH_ACCOUNT.rumbo-mcp.workers.dev"] },
+  resourceMetadata: { resource: "https://rumbo-mcp.REPLACE_WITH_SUBDOMAIN.workers.dev/mcp", authorization_servers: ["https://rumbo-mcp.REPLACE_WITH_SUBDOMAIN.workers.dev"] },
   requiredScopes: ["mcp:read"],
   clientIdMetadataDocumentEnabled: true,
 });

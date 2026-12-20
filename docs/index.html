@@ -174,6 +174,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .wd span{font-size:11px;color:var(--ink3)}.wd em{font-style:normal;font-weight:600}
 .wd i{width:6px;height:28px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
 .wd i u{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.wd .wk-tasks{font-size:9px;line-height:1.1;color:var(--ink2);min-height:10px;white-space:nowrap}
+.wd .wk-tasks b{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--accent);margin-right:2px;vertical-align:middle}
 .badge{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .badge .bi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--line);color:var(--ink3);flex:none}
 .badge.got .bi{background:var(--accent);color:var(--accent-ink)}
@@ -362,10 +364,10 @@ function viewToday(){
  const hr=new Date().getHours(),gr=hr<6?'Buenas noches':hr<13?'Buenos días':hr<21?'Buenas tardes':'Buenas noches';
  const goals=S.goals.list.filter(g=>g.status==='active').sort((a,b)=>(a.deadline||'9')<(b.deadline||'9')?-1:1).slice(0,3);
  const c=2*Math.PI*52;const mon=mondayOf(d);
- const week=[...Array(7)].map((_,i)=>{const k=addD(mon,i),r=ratioOn(k),fut=k>td;return`<button class="wd ${k===d?'on':''}" data-act="goDate" data-d="${k}" ${fut?'disabled style="opacity:.45"':''} aria-label="${esc(dow(k))}"><span>${DOWL[pd(k).getDay()]}</span><i><u style="height:${r.s?r.d/r.s*100:0}%"></u></i><em class="mono small">${pd(k).getDate()}</em></button>`}).join('');
+ const week=[...Array(7)].map((_,i)=>{const k=addD(mon,i),r=ratioOn(k),n=S.tasks.list.filter(t=>t.date===k).length;return`<button class="wd ${k===d?'on':''}" data-act="goDate" data-d="${k}" aria-label="${esc(dow(k))}, ${n} tareas"><span>${DOWL[pd(k).getDay()]}</span><i><u style="height:${r.s?r.d/r.s*100:0}%"></u></i><em class="mono small">${pd(k).getDate()}</em><small class="wk-tasks">${n?'<b></b>'+n+' '+(n===1?'tarea':'tareas'):'&nbsp;'}</small></button>`}).join('');
  return`${S.meta.demo?`<div class="banner"><span>Estás viendo datos de ejemplo.</span><button class="btn sm" data-act="wipe">Vaciar y empezar de cero</button></div>`:''}
-<div class="head"><div><div class="label">${esc(dow(d))}${isT?'':' · día anterior'}</div><h1>${isT?gr:'Repaso'}${S.meta.name?', '+esc(S.meta.name):''}</h1></div>
-<div class="row"><button class="ib" data-act="goDate" data-d="${addD(d,-1)}" aria-label="Día anterior">${ico('cl')}</button>${isT?'':`<button class="btn sm" data-act="goDate" data-d="${td}">Hoy</button>`}<button class="ib" data-act="goDate" data-d="${addD(d,1)}" ${isT?'disabled':''} aria-label="Día siguiente">${ico('cr')}</button></div></div>
+<div class="head"><div><div class="label">${esc(dow(d))}${isT?' · Hoy':d>td?' · Próximo':''}</div><h1>${isT?gr:d>td?'Plan del día':'Repaso'}${S.meta.name?', '+esc(S.meta.name):''}</h1></div>
+<div class="row"><button class="ib" data-act="goDate" data-d="${addD(d,-1)}" aria-label="Día anterior">${ico('cl')}</button>${isT?'':`<button class="btn sm" data-act="goDate" data-d="${td}">Hoy</button>`}<button class="ib" data-act="goDate" data-d="${addD(d,1)}" aria-label="Día siguiente">${ico('cr')}</button></div></div>
 <div class="stack">
 <div class="grid3">
 <div class="card row" style="gap:18px"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${pct/100*c} ${c}"/></svg><div class="c"><div><div class="big">${pct}<small style="font-size:16px">%</small></div></div></div></div>
@@ -542,7 +544,7 @@ function twoStep(key,el,fn){if(ui.confirm===key){ui.confirm=null;fn();return}ui.
 const A={
 closeModal:(d,el,e)=>{if(el.classList.contains('ov')&&e.target!==el)return;closeModal()},
 go:d=>{location.hash=d.t},
-goDate:d=>{if(d.d<=TODAY()){ui.date=d.d;render()}},
+goDate:d=>{ui.date=d.d;render()},
 calPick:d=>{ui.date=d.d;render()},
 calNav:d=>{const p=ui.calMonth.split('-').map(Number),x=new Date(p[0],p[1]-1+Number(d.n),1);ui.calMonth=dk(x).slice(0,7);render()},
 calToday:()=>{ui.date=TODAY();ui.calMonth=TODAY().slice(0,7);render()},

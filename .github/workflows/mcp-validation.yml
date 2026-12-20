@@ -4,7 +4,7 @@ on:
     paths:
       - "workers/mcp/**"
       - "workers/assistant-ai/**"
-      - "docs/assistant.html"
+      - "docs/assistant.html"\n      - "docs/offices.html"
       - "docs/index.html"
   workflow_dispatch:
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - name: Syntax-check embedded Rumbo assistant
         run: |
           node -e 'const fs=require("node:fs"); const html=fs.readFileSync("../../docs/assistant.html","utf8"); const match=html.match(/<script type="module">([\s\S]*?)<\/script>/); if(!match) throw new Error("Assistant module script not found"); fs.writeFileSync("/tmp/rumbo-assistant.mjs",match[1]);'
-          node --check /tmp/rumbo-assistant.mjs
+          node --check /tmp/rumbo-assistant.mjs\n          const offices = fs.readFileSync("../../docs/offices.html","utf8"); const officeMatch = offices.match(/<script type="module">([\\s\\S]*?)<\\/script>/); if(!officeMatch) throw new Error("Offices module script not found"); fs.writeFileSync("/tmp/rumbo-offices.mjs",officeMatch[1]);\n          node --check /tmp/rumbo-offices.mjs
       - run: npm install
       - name: Audit MCP dependencies
         run: npm audit --audit-level=high

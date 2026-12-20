@@ -18,6 +18,35 @@ function json(data: unknown, status: number, origin: string) {
     "x-content-type-options": "nosniff",
   } });
 }
+async function readTextLimited(request: Request, maxBytes: number): Promise<string> {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > maxBytes) throw new Error("BODY_TOO_LARGE");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
 function decodeValue(v: any): any {
   if (!v) return null;
   if ("stringValue" in v) return v.stringValue;
@@ -49,8 +78,7 @@ export default {
       "vary": "Origin",
     } });
     if (new URL(request.url).pathname !== "/api/assistant" || request.method !== "POST") return json({ error: "Not found" }, 404, env.ALLOWED_ORIGIN);
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > 8000) return json({ error: "La petición es demasiado grande." }, 413, env.ALLOWED_ORIGIN);
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return json({ error: "Formato de petición no válido." }, 415, env.ALLOWED_ORIGIN);
     const bearer = request.headers.get("Authorization") || "";
     const token = bearer.startsWith("Bearer ") ? bearer.slice(7) : "";
     if (!token || token.length > 5000) return json({ error: "Inicia sesión en Rumbo para continuar." }, 401, env.ALLOWED_ORIGIN);
@@ -68,10 +96,12 @@ export default {
     }
     let body: any;
     try {
-      const rawBody = await request.text();
-      if (rawBody.length > 8000) return json({ error: "La petición es demasiado grande." }, 413, env.ALLOWED_ORIGIN);
+      const rawBody = await readTextLimited(request, 8000);
       body = JSON.parse(rawBody);
-    } catch { return json({ error: "Formato de petición no válido." }, 400, env.ALLOWED_ORIGIN); }
+    } catch (error) {
+      if (String(error).includes("BODY_TOO_LARGE")) return json({ error: "La petición es demasiado grande." }, 413, env.ALLOWED_ORIGIN);
+      return json({ error: "Formato de petición no válido." }, 400, env.ALLOWED_ORIGIN);
+    }
     const message = typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
     if (!message) return json({ error: "Escribe qué necesitas organizar." }, 400, env.ALLOWED_ORIGIN);
     try {

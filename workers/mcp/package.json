@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "latest",
-    "@modelcontextprotocol/server": "2.3.1",
+    "@modelcontextprotocol/server": "2.4.0",
     "agents": "latest",
     "jose": "^6.1.0",
     "zod": "^4.1.0"

@@ -1,6 +1,6 @@
 # Rumbo MCP server (Cloudflare Workers)
 
-This is the separate ChatGPT/MCP integration. It uses OAuth 2.1, Firebase Authentication and Firestore's REST API. It does not use OpenAI API and has no model-token cost.
+This is the separate ChatGPT/MCP integration. The in-app AI assistant is implemented independently in `workers/assistant-ai/`. It uses OAuth 2.1, Firebase Authentication and Firestore's REST API. It does not use OpenAI API and has no model-token cost.
 
 ## Important status
 

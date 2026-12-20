@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rummbo.web.app/sitemap.xml

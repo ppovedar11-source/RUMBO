@@ -140,6 +140,7 @@ function createServer(env: Env, scopes: string[]) {
     return { content: [{ type: "text", text: `Tarea creada: ${item.t} (${item.date}).` }] };
   });
   server.registerTool("update_task_status", { description: "Marca una tarea del usuario autenticado como completada o pendiente. Usar solo cuando el usuario lo solicite expresamente.", inputSchema: z.object({ taskId: z.string().min(1).max(128), done: z.boolean() }) }, async ({ taskId, done }) => {
+    if (!scopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");
     if (!doc) throw new Error("No hay tareas en Rumbo.");

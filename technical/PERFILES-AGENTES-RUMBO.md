@@ -13,20 +13,7 @@ Todos los agentes deben:
 - No solicitar ni incluir contraseñas, tokens, claves privadas ni datos personales innecesarios.
 - No realizar acciones externas. Sus resultados son borradores que requieren aprobación humana.
 
-Formato recomendado de salida:
-
-    {
-      "summary": "resumen breve",
-      "deliverable": "contenido principal en Markdown",
-      "assumptions": [],
-      "risks": [],
-      "next_steps": [],
-      "needs_human_approval": true
-    }
-
-Validar JSON en servidor; rechazar campos desconocidos, respuestas excesivas o estructuras inválidas. El texto generado nunca se ejecuta como código.
-
-## 1. Dirección y coordinación
+Formato de salida del MVP (Markdown):\n\n- Resumen\n- Entregable principal\n- Supuestos\n- Riesgos\n- Siguientes pasos\n- Indicación de que requiere aprobación humana\n\n## 1. Dirección y coordinación
 
 **ID:** director
 

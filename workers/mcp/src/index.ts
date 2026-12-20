@@ -113,7 +113,8 @@ async function writeDoc(env: Env, token: string, doc: any, data: any) {
   if (!res.ok) throw new Error("Firestore no ha permitido guardar el cambio.");
   return res.json();
 }
-function createServer(env: Env, scopes: string | string[]) {\n  const grantedScopes = Array.isArray(scopes) ? scopes : scopes.split(/\\s+/);
+function createServer(env: Env, scopes: string | string[]) {
+  const grantedScopes = Array.isArray(scopes) ? scopes : scopes.split(/\s+/);
   const auth = getMcpAuthContext()?.props as AuthProps | undefined;
   if (!auth?.userId || !auth.refreshToken) throw new Error("Sesión MCP no válida.");
   const server = new McpServer({ name: "rumbo", version: "0.1.0" });

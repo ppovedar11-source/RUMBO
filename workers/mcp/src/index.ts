@@ -72,7 +72,13 @@ async function authorize(request: Request, env: Env) {
     const title = String(details.clientName || "un cliente MCP").replace(/[&<>"']/g, "");
     const clientOrigin = details.clientDomain ? String(details.clientDomain).replace(/[&<>"']/g, "") : "Dominio del cliente no verificado";
     const redirectHost = String(details.redirectHost || "destino no disponible").replace(/[&<>"']/g, "");
-    return html(`<h1>Conectar Rumbo</h1><p><strong>${title}</strong> (${clientOrigin}) solicita acceso a tus datos.</p><p>Los permisos se entregarán a: <strong>${redirectHost}</strong>.</p>${details.redirectIsLoopback ? "<p><strong>Atención:</strong> el acceso se enviará a una aplicación en tu propio dispositivo. Continúa solo si acabas de iniciar la conexión desde ella.</p>" : ""}<form method="post" action="/authorize"><input type="hidden" name="handle" value="${escapeHtml(String(consent.handle))}"><label><input type="checkbox" name="scope" value="mcp:read" checked> Consultar mis tareas y objetivos</label><br><label><input type="checkbox" name="scope" value="mcp:write"> Crear tareas y actualizar su estado</label><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
+    const requestedScopes = Array.isArray(details.scope) ? details.scope.map(String).filter((scope: string) => ["mcp:read", "mcp:write", "offline_access"].includes(scope)) : ["mcp:read"];
+    const scopeChoices = requestedScopes.map((scope: string) => {
+      const description = scope === "mcp:read" ? "Consultar mis tareas y objetivos" : scope === "mcp:write" ? "Crear tareas y actualizar su estado" : "Mantener la conexión mediante tokens de renovación";
+      const checked = scope === "mcp:write" ? "" : " checked";
+      return '<label><input type="checkbox" name="scope" value="' + escapeHtml(scope) + '"' + checked + '> ' + description + '</label><br>';
+    }).join("");
+    return html(\`<h1>Conectar Rumbo</h1><p><strong>\${title}</strong> (\${clientOrigin}) solicita acceso a tus datos.</p><p>Los permisos se entregarán a: <strong>\${redirectHost}</strong>.</p>\${details.redirectIsLoopback ? "<p><strong>Atención:</strong> el acceso se enviará a una aplicación en tu propio dispositivo. Continúa solo si acabas de iniciar la conexión desde ella.</p>" : ""}<form method="post" action="/authorize"><input type="hidden" name="handle" value="\${escapeHtml(String(consent.handle))}">\${scopeChoices}<p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Correo de tu cuenta Rumbo<br><input id="email" type="email" autocomplete="username" required style="width:100%;padding:10px"></label></p><p><label>Contraseña<br><input id="password" type="password" autocomplete="current-password" required style="width:100%;padding:10px"></label></p><button id="allow" type="button">Iniciar sesión y autorizar</button> <button type="submit" name="deny" value="1">Denegar</button><p id="status" role="status"></p></form><script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,setPersistence,inMemoryPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const app=initializeApp({apiKey:"${env.FIREBASE_API_KEY}",authDomain:"${env.FIREBASE_PROJECT_ID}.firebaseapp.com",projectId:"${env.FIREBASE_PROJECT_ID}"});
@@ -115,14 +121,14 @@ document.getElementById("allow").addEventListener("click",async()=>{
     const refreshedIdToken = await firebaseToken(env, refreshToken);
     const { payload: refreshedPayload } = await jwtVerify(refreshedIdToken, FIREBASE_KEYS, { audience: env.FIREBASE_PROJECT_ID, issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}` });
     if (refreshedPayload.sub !== payload.sub) return html("La sesión de renovación no pertenece a la misma cuenta.", 401);
-    const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write");
+    const selected = form.getAll("scope").map(String).filter(s => s === "mcp:read" || s === "mcp:write" || s === "offline_access");
     if (!selected.includes("mcp:read")) return html("Debes autorizar al menos el acceso de lectura.", 400);
     const approved = await oauth.approveConsent(oauthRequest, handle, { scope: selected });
     const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
       userId: payload.sub,
       metadata: { email: typeof payload.email === "string" ? payload.email : "" },
-      scope: selected,
+      scope: approved.request.scope,
       props: { userId: payload.sub, email: typeof payload.email === "string" ? payload.email : undefined, refreshToken } satisfies AuthProps,
     });
     approved.headers.set("Location", redirectTo);

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v10";
+const CACHE_NAME = "rumbo-shell-v11";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -11,8 +11,8 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./motion.css",
-  "./motion.js",
+  "./motion.css?v=20261221-2",
+  "./motion.js?v=20261221-2",
   "./pwa-install.js"
 ];
 
@@ -92,18 +92,18 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Network-first for same-origin assets: never pin an old JS/CSS release
+  // while online. Keep a cached copy only as an offline fallback.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    if (cached) return cached;
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: "no-store" });
       if (response && response.ok && response.type === "basic") {
         await cache.put(request, response.clone());
       }
       return response;
     } catch {
-      return Response.error();
+      return (await cache.match(request)) || Response.error();
     }
   })());
 });

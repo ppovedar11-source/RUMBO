@@ -38,6 +38,22 @@ jobs:
           node --check docs/sw.js
           node --check docs/pwa-install.js
           node --check docs/motion.js
+      - name: Syntax-check inline JavaScript in the app shell
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('docs/index.html', 'utf8');
+          const matches = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let count = 0;
+          for (const [, attrs, source] of matches) {
+            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["']application\\/(ld\\+json|json)["']/i.test(attrs) || !source.trim()) continue;
+            const file = `/tmp/rumbo-inline-${count++}.js`;
+            fs.writeFileSync(file, source);
+            require('node:child_process').execFileSync(process.execPath, ['--check', file], {stdio:'inherit'});
+          }
+          if (!count) throw new Error('No inline app scripts found to validate');
+          console.log(`Validated ${count} inline script(s)`);
+          NODE
       - name: Validate manifest and referenced assets
         run: |
           node --input-type=module <<'NODE'

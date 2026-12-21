@@ -306,7 +306,7 @@ body.rumbo-locked #rumbo-landing{display:block}
 @media(max-width:560px){#rumbo-landing .lp-wrap{width:min(100% - 28px,1120px)}#rumbo-landing .lp-nav{height:66px}#rumbo-landing .lp-brand{font-size:20px}#rumbo-landing .lp-nav .lp-btn{min-height:38px;padding:8px 11px;font-size:12px}#rumbo-landing .lp-nav .secondary{display:none}#rumbo-landing .lp-hero{padding:14px 0 28px}#rumbo-landing h1{font-size:clamp(42px,13vw,58px)}#rumbo-landing .lp-preview{padding:16px}#rumbo-landing .lp-features,#rumbo-landing .lp-steps{grid-template-columns:1fr}#rumbo-landing .lp-section{padding:46px 0}#rumbo-landing .lp-cta{margin:38px auto;padding:36px 18px}#rumbo-landing .lp-footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){#rumbo-landing .lp-btn{transition:none}}
 </style>
-<meta name="rumbo-release" content="2026.12.21.2"><link rel="stylesheet" href="./motion.css?v=20261221-2"></head>
+<meta name="rumbo-release" content="2026.12.21.3"><link rel="stylesheet" href="./motion.css?v=20261221-3"></head>
 <body class="rumbo-locked">
 <div class="app" id="app">
  <aside class="rail" id="rail"></aside>
@@ -422,6 +422,8 @@ goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx=
 journal:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M8 7h8M8 11h6"/>',
 focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
 progress:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+stats:'<path d="M3 3v18h18"/><path d="M7 14v4M12 9v9M17 5v13"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
 gear:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',flame:'<path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
@@ -448,7 +450,7 @@ if(!S.meta.focusCfg)S.meta.focusCfg={focus:25,short:5,long:15};
 const DB={ref:null,state:'connecting',sync:'local'};
 const dbT={},dbW={};
 const ui={tab:'hoy',date:TODAY(),calMonth:TODAY().slice(0,7),agendaMode:'month',mt:null,jdate:TODAY(),jmode:'diario',week:mondayOf(TODAY()),gf:'activos',pseg:'resumen',q:'',confirm:null};
-const TABS=[['hoy','Hoy','today'],['agenda','Agenda','journal'],['habitos','Hábitos','habits'],['objetivos','Objetivos','goals'],['diario','Diario','journal'],['enfoque','Enfoque','focus'],['progreso','Progreso','progress']];
+const TABS=[['hoy','Hoy','today'],['agenda','Organización','journal'],['habitos','Hábitos','habits'],['objetivos','Objetivos','goals'],['estadisticas','Estadísticas','stats'],['social','Social','users'],['enfoque','Enfoque','focus'],['diario','Diario','journal']];
 let lastLevel=0,rt=0;
 function queueDb(k){if(!DB.ref)return;clearTimeout(dbT[k]);DB.sync='saving';dbT[k]=setTimeout(()=>flushDb(k),600)}
 async function flushDb(k){if(dbW[k]){dbT[k]=setTimeout(()=>flushDb(k),400);return}dbW[k]=true;try{await DB.ref(k).set(JSON.parse(JSON.stringify(S[k])));DB.sync='ok'}catch(e){DB.sync='err'}dbW[k]=false;chromeSoft()}
@@ -716,6 +718,7 @@ editTask:d=>taskModal(S.tasks.list.find(t=>t.id===d.id)),
 saveTask:()=>{const t=S.tasks.list.find(x=>x.id===ui.mt);if(!t)return;t.t=$('#et-name').value.trim();t.date=$('#et-date').value;t.time=$('#et-time').value||null;t.reminder=$('#et-reminder').checked&&!!t.time;t.remindedAt=null;if(!t.t){toast('Escribe una tarea');return}save('tasks');closeModal();render()},
 closeModal:(d,el,e)=>{if(el.classList.contains('ov')&&e.target!==el)return;closeModal()},
 go:d=>{location.hash=d.t},
+socialRoadmap:()=>openModal('<div class="row between"><h2>Social, con seguridad</h2><button class="ib" data-act="closeModal">'+ico('x')+'</button></div><p class="muted">La primera versión incluirá perfiles opcionales, invitaciones por código, solicitudes aceptadas, retos y estadísticas semanales compartidas con consentimiento.</p><p class="small muted">No activaremos un ranking hasta validar el aislamiento entre cuentas y la retirada del consentimiento. Tus datos privados no se publicarán.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="closeModal">Entendido</button></div>'),
 goDate:d=>{ui.date=d.d;render()},
 calPick:d=>{ui.date=d.d;render()},
 calNav:d=>{const p=ui.calMonth.split('-').map(Number),x=new Date(p[0],p[1]-1+Number(d.n),1);ui.calMonth=dk(x).slice(0,7);render()},
@@ -841,7 +844,46 @@ function viewToday(){
  </section>${base}`;
 }
 
-const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress};
+
+function viewStatistics(){
+ const weeks=weekSeries(8),weekDays=[...Array(7)].map((_,i)=>addD(TODAY(),i-6));
+ const rates=weekdayRates(),habits=S.habits.list.filter(h=>!h.archived),activeGoals=S.goals.list.filter(g=>g.status==='active');
+ const totalSessions=S.focus.sessions.length,focusWeek=sum(weekDays.map(focusMin));
+ const taskDays=[...Array(14)].map((_,i)=>{const k=addD(TODAY(),i-13),all=S.tasks.list.filter(t=>t.date===k);return{k,n:all.length,d:all.filter(t=>t.done).length}});
+ const taskTotal=taskDays.reduce((a,x)=>a+x.n,0),taskDone=taskDays.reduce((a,x)=>a+x.d,0);
+ const completedGoals=S.goals.list.filter(g=>g.status==='done').length;
+ const avg=weeks.filter(w=>w.has).length?Math.round(sum(weeks.filter(w=>w.has).map(w=>w.v))/weeks.filter(w=>w.has).length):0;
+ const bar=(value,max)=>Math.max(value>0?5:0,Math.round(value/Math.max(1,max)*100));
+ return `<div class="head"><div><div class="label">Tu evolución, con datos reales</div><h1>Estadísticas</h1><p class="muted">Entiende tus hábitos, tu concentración y el progreso que estás construyendo.</p></div><div class="row wrap" style="justify-content:flex-end;gap:8px"><span class="chip">Últimas 8 semanas</span><button class="btn sm" data-act="go" data-t="progreso">Rueda de la vida y logros</button></div></div>
+ <div class="rumbo-stat-kpis">
+  <article class="rumbo-stat-kpi"><span>Constancia media</span><strong>${avg}<small>%</small></strong><i>Semanas con registros</i></article>
+  <article class="rumbo-stat-kpi"><span>Enfoque esta semana</span><strong>${Math.floor(focusWeek/60)}<small> h ${focusWeek%60} min</small></strong><i>${totalSessions} sesiones en total</i></article>
+  <article class="rumbo-stat-kpi"><span>Tareas completadas</span><strong>${taskDone}<small> / ${taskTotal}</small></strong><i>Últimos 14 días</i></article>
+  <article class="rumbo-stat-kpi"><span>Objetivos logrados</span><strong>${completedGoals}</strong><i>${activeGoals.length} actualmente activos</i></article>
+ </div>
+ <div class="rumbo-stat-layout">
+  <section class="card rumbo-stat-panel"><div class="row between"><div><div class="label">CONSTANCIA</div><h2>Tu ritmo semanal</h2></div><span class="chip">8 semanas</span></div>
+   <div class="rumbo-bars rumbo-week-bars">${weeks.map(w=>`<div class="rumbo-bar-col" title="${fmt(w.k,{day:'numeric',month:'short'})}: ${w.has?w.v+'%':'Sin datos'}"><div class="rumbo-bar-value">${w.has?w.v+'%':'–'}</div><div class="rumbo-bar-track"><i style="height:${w.has?Math.max(4,w.v):0}%"></i></div><small>${fmt(w.k,{day:'numeric',month:'short'})}</small></div>`).join('')}</div>
+   <p class="small muted">Media diaria de hábitos programados que has completado. Los días sin registros no cuentan como cero.</p>
+  </section>
+  <section class="card rumbo-stat-panel"><div class="label">HÁBITOS</div><h2>Constancia por día</h2><div class="rumbo-rate-list">${rates.map(x=>`<div class="rumbo-rate-row"><span>${DOWORD[x.w]}</span><div class="rumbo-rate-track"><i style="width:${x.has?x.v:0}%"></i></div><b>${x.has?x.v+'%':'–'}</b></div>`).join('')}</div><p class="small muted">Últimos 90 días registrados.</p></section>
+  <section class="card rumbo-stat-panel"><div class="label">PRODUCTIVIDAD</div><h2>Tareas · últimos 14 días</h2><div class="rumbo-task-summary"><strong>${taskTotal?Math.round(taskDone/taskTotal*100):0}%</strong><span>completadas</span></div><div class="rumbo-bars rumbo-task-bars">${taskDays.map(x=>`<div class="rumbo-bar-col" title="${fmt(x.k,{day:'numeric',month:'short'})}: ${x.d}/${x.n}"><div class="rumbo-bar-value">${x.n?x.d+'/'+x.n:'–'}</div><div class="rumbo-bar-track"><i style="height:${x.n?bar(x.d,x.n):0}%"></i></div><small>${DOWL[pd(x.k).getDay()]}</small></div>`).join('')}</div><p class="small muted">Solo se cuentan las tareas que tienen fecha asignada.</p></section>
+  <section class="card rumbo-stat-panel"><div class="label">OBJETIVOS</div><h2>Lo que tienes en marcha</h2>${activeGoals.length?`<div class="rumbo-goal-stats">${activeGoals.slice(0,6).map(g=>`<div><div class="row between"><b>${esc(g.title)}</b><span class="mono">${goalPct(g)}%</span></div><div class="rumbo-rate-track"><i style="width:${goalPct(g)}%"></i></div></div>`).join('')}</div>`:'<div class="empty">Aún no tienes objetivos activos. Cuando añadas uno, aparecerá aquí.</div>'}<p class="small muted">${habits.length} hábitos activos · ${S.goals.list.length} objetivos en total.</p></section>
+ </div>`;
+}
+function viewSocial(){
+ return `<div class="head"><div><div class="label">Crecer acompañado</div><h1>Social</h1><p class="muted">La constancia también se contagia. Comparte avances solo si te apetece.</p></div><span class="chip">Próximamente</span></div>
+ <section class="rumbo-social-hero"><div class="rumbo-social-orb">✦</div><div class="rumbo-social-copy"><span>RUMBO · EN COMUNIDAD</span><h2>Avanzar juntos se siente diferente.</h2><p>Invita a tus amigos, proponed retos y celebraos por cada pequeño paso.</p></div></section>
+ <div class="rumbo-social-grid">
+  <article class="card rumbo-social-card"><div class="rumbo-social-icon">♧</div><h2>Amigos</h2><p>Añade personas mediante invitaciones privadas y acepta cada solicitud antes de conectar.</p><span class="chip">Invitaciones seguras</span></article>
+  <article class="card rumbo-social-card"><div class="rumbo-social-icon">✦</div><h2>Retos semanales</h2><p>Proponed objetivos compartidos y animaos sin convertir el desarrollo personal en una obligación.</p><span class="chip">A vuestro ritmo</span></article>
+  <article class="card rumbo-social-card"><div class="rumbo-social-icon">↗</div><h2>Ranking entre amigos</h2><p>Una clasificación semanal voluntaria basada únicamente en estadísticas que cada persona decida compartir.</p><span class="chip">Participación opcional</span></article>
+ </div>
+ <section class="rumbo-privacy-note"><div class="rumbo-privacy-symbol">♧</div><div><strong>Tu privacidad va primero</strong><p>El diario, las tareas, los hábitos concretos y los nombres de tus objetivos seguirán siendo privados. Social permanecerá desactivado hasta que existan invitaciones reales, controles de consentimiento y pruebas de seguridad.</p></div></section>
+ <div class="rumbo-social-footer"><span class="small muted">Estamos preparando la primera versión. Aquí no mostramos amigos ni rankings ficticios.</span><button class="btn" data-act="socialRoadmap">Ver cómo funcionará</button></div>`;
+}
+
+const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress,estadisticas:viewStatistics,social:viewSocial};
 function taskModal(t){if(!t)return;ui.mt=t.id;openModal(`<div class="row between"><h2>Editar tarea</h2><button class="ib" data-act="closeModal" aria-label="Cerrar">${ico('x')}</button></div><div class="field"><label for="et-name">Tarea</label><input id="et-name" type="text" maxlength="120" value="${esc(t.t)}"></div><div class="grid2"><div class="field"><label for="et-date">Fecha</label><input id="et-date" type="date" value="${esc(t.date||TODAY())}"></div><div class="field"><label for="et-time">Hora</label><input id="et-time" type="time" value="${esc(t.time||'')}"></div></div><label class="small"><input id="et-reminder" type="checkbox" ${t.reminder?'checked':''}> Avisarme a esa hora (requiere permiso)</label><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="saveTask">Guardar</button></div>`) }
 function viewAgenda(){
  if(ui.agendaMode==='week')return viewAgendaWeek();
@@ -988,5 +1030,5 @@ onAuthStateChanged(auth,user=>{
 </script>
 
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
-<script src="./motion.js?v=20261221-2" defer></script>
+<script src="./motion.js?v=20261221-3" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>

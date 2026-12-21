@@ -20,6 +20,9 @@ on:
       - "docs/sw.js"
       - "docs/pwa-install.js"
       - "docs/icon*.svg"
+      - "docs/icon-*.png"
+      - "docs/motion.css"
+      - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
       - ".github/workflows/pwa-validation.yml"
 jobs:
@@ -34,6 +37,7 @@ jobs:
         run: |
           node --check docs/sw.js
           node --check docs/pwa-install.js
+          node --check docs/motion.js
       - name: Validate manifest and referenced assets
         run: |
           node --input-type=module <<'NODE'

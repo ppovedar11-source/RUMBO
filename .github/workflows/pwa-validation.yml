@@ -1,0 +1,49 @@
+name: Validate Rumbo PWA
+on:
+  pull_request:
+    paths:
+      - "docs/index.html"
+      - "docs/manifest.webmanifest"
+      - "docs/sw.js"
+      - "docs/pwa-install.js"
+      - "docs/icon*.svg"
+      - ".github/workflows/pwa-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/index.html"
+      - "docs/manifest.webmanifest"
+      - "docs/sw.js"
+      - "docs/pwa-install.js"
+      - "docs/icon*.svg"
+      - ".github/workflows/pwa-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check docs/sw.js
+          node --check docs/pwa-install.js
+      - name: Validate manifest and referenced assets
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const manifest = JSON.parse(fs.readFileSync('docs/manifest.webmanifest', 'utf8'));
+          if (manifest.name !== 'Rumbo' || manifest.display !== 'standalone') throw new Error('Manifest metadata invalid');
+          for (const icon of manifest.icons ?? []) {
+            const path = 'docs/' + icon.src.replace(/^\.\//, '');
+            if (!fs.existsSync(path)) throw new Error('Missing manifest icon: ' + path);
+          }
+          for (const path of ['docs/sw.js', 'docs/pwa-install.js', 'docs/index.html']) {
+            if (!fs.existsSync(path)) throw new Error('Missing PWA file: ' + path);
+          }
+          const html = fs.readFileSync('docs/index.html', 'utf8');
+          if (!html.includes('manifest.webmanifest')) throw new Error('Manifest link missing from index.html');
+          if (!html.includes('pwa-install.js')) throw new Error('Install helper missing from index.html');
+          console.log('Rumbo PWA static checks passed');
+          NODE

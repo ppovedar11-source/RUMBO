@@ -1,54 +1,125 @@
-/* Rumbo · movimiento sutil y accesible */
-#view .card,
-#view .agenda-day,
-#view .btn,
-#view .nb,
-#view .dock button,
-#view .chip,
-#view .ib {
-  transition: transform .22s cubic-bezier(.2,.7,.2,1), box-shadow .22s ease,
-    border-color .22s ease, background-color .22s ease, color .22s ease;
+/* Rumbo · Bold Motion System v2
+   Una interfaz con más carácter, energía y profundidad sin sacrificar legibilidad. */
+:root {
+  --bg:#f4f1ff;
+  --surface:#ffffff;
+  --surface2:#f0edff;
+  --ink:#17152d;
+  --ink2:#5e5a78;
+  --ink3:#85809e;
+  --line:#e1dcf5;
+  --line2:#c9c1e8;
+  --accent:#6946f5;
+  --accent-ink:#ffffff;
+  --accent-soft:#e9e3ff;
+  --good:#087f5b;
+  --good-soft:#d9f7e9;
+  --warn:#a85c00;
+  --warn-soft:#fff0d6;
+  --bad:#c72e58;
+  --bad-soft:#ffe1e9;
+  --s1:#6946f5;--s2:#ff6b4a;--s3:#00a884;--s4:#f3b51b;
+  --s5:#e94f9a;--s6:#65a30d;--s7:#3388ff;--s8:#b04be8;
+  --h0:#e9e5f6;--h1:#d2c7ff;--h2:#aa95ff;--h3:#8064ff;--h4:#5634dc;
+  --shadow:0 2px 6px rgba(48,32,110,.06),0 18px 42px -24px rgba(63,42,150,.28);
 }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  #view .card:not(.flat):hover { transform: translateY(-2px); }
-  #view .btn:hover, #view .ib:hover { transform: translateY(-1px); }
-  #view .agenda-day:hover { transform: translateY(-2px); }
+:root[data-theme="dark"] {
+  --bg:#100e1d;--surface:#1a1730;--surface2:#24203d;
+  --ink:#f5f1ff;--ink2:#c0b9dc;--ink3:#9189b0;
+  --line:#302a4e;--line2:#443b68;
+  --accent:#a18aff;--accent-ink:#17102e;--accent-soft:#30264f;
+  --good:#5be0ad;--good-soft:#153d35;
+  --warn:#ffc66d;--warn-soft:#443018;
+  --bad:#ff819e;--bad-soft:#481d31;
+  --s1:#a18aff;--s2:#ff8a70;--s3:#43d6b0;--s4:#ffd166;
+  --s5:#ff7fba;--s6:#a6d96a;--s7:#71b4ff;--s8:#d18aff;
+  --h0:#292443;--h1:#473778;--h2:#654db0;--h3:#8569df;--h4:#b19aff;
+  --shadow:0 2px 8px rgba(0,0,0,.24),0 22px 48px -24px rgba(0,0,0,.65);
 }
-#view .rumbo-enter {
-  animation: rumbo-enter .42s cubic-bezier(.2,.75,.25,1) both;
-  animation-delay: var(--rumbo-delay, 0ms);
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#100e1d;--surface:#1a1730;--surface2:#24203d;
+    --ink:#f5f1ff;--ink2:#c0b9dc;--ink3:#9189b0;
+    --line:#302a4e;--line2:#443b68;
+    --accent:#a18aff;--accent-ink:#17102e;--accent-soft:#30264f;
+    --good:#5be0ad;--good-soft:#153d35;--warn:#ffc66d;--warn-soft:#443018;
+    --bad:#ff819e;--bad-soft:#481d31;
+    --s1:#a18aff;--s2:#ff8a70;--s3:#43d6b0;--s4:#ffd166;
+    --s5:#ff7fba;--s6:#a6d96a;--s7:#71b4ff;--s8:#d18aff;
+    --h0:#292443;--h1:#473778;--h2:#654db0;--h3:#8569df;--h4:#b19aff;
+    --shadow:0 2px 8px rgba(0,0,0,.24),0 22px 48px -24px rgba(0,0,0,.65);
+  }
 }
-@keyframes rumbo-enter {
-  from { opacity:0; transform:translateY(12px) scale(.99); }
+body { background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 34%),var(--bg); }
+.app { gap:30px; }
+.rail { gap:9px; }
+.brand { font-size:25px; letter-spacing:-.04em; }
+.nb { border-radius:13px; padding:12px 13px; transition:transform .24s cubic-bezier(.2,.8,.2,1),background .2s,color .2s; }
+.nb:hover { transform:translateX(4px); }
+.nb.on { background:linear-gradient(115deg,var(--accent-soft),var(--surface)); box-shadow:inset 3px 0 var(--accent),var(--shadow); }
+#view .card { border-radius:21px; padding:20px; box-shadow:var(--shadow); }
+#view .card.flat { box-shadow:none; border-color:color-mix(in srgb,var(--accent) 12%,var(--line)); }
+#view .head { margin-bottom:22px; }
+#view h1 { letter-spacing:-.045em; }
+#view h2 { letter-spacing:-.025em; }
+#view .btn { border-radius:13px; min-height:42px; transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .2s,filter .2s; }
+#view .btn.pri { box-shadow:0 7px 18px -9px var(--accent); }
+#view .btn.pri:hover { transform:translateY(-3px) scale(1.025); box-shadow:0 12px 25px -10px var(--accent); }
+#view .btn:not(.pri):hover { transform:translateY(-2px); }
+#view .chip { border-radius:999px; padding:4px 11px; }
+#view .tabs { border-radius:14px; padding:5px; }
+#view .tabs button { border-radius:10px; }
+#view .tabs button.on { background:var(--accent); color:#fff; box-shadow:0 5px 15px -8px var(--accent); }
+#view .chk { width:29px;height:29px;border-radius:10px;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s; }
+#view .chk.on { box-shadow:0 4px 12px -5px var(--c,var(--accent)); }
+#view .chk:active { transform:scale(.82) rotate(-8deg); }
+#view .dot { width:22px;height:22px;border-radius:7px;transition:transform .18s,box-shadow .18s; }
+#view .dot.on { box-shadow:0 3px 9px -4px var(--c); }
+#view .ring { filter:drop-shadow(0 8px 12px color-mix(in srgb,var(--accent) 15%,transparent)); }
+#view .bar i,#view .xpbar i { border-radius:999px; }
+#view .agenda-day,#view .wd { border-radius:13px; transition:transform .2s,box-shadow .2s,border-color .2s; }
+#view .agenda-day:hover,#view .wd:hover { transform:translateY(-3px) scale(1.025); box-shadow:var(--shadow); }
+#view .agenda-day.selected { box-shadow:inset 0 0 0 1px var(--accent),0 7px 18px -14px var(--accent); }
+#view .hrow { padding:13px 7px; }
+#view .badge { border-radius:16px; }
+#view .banner { border-radius:16px; }
+#view .big { letter-spacing:-.055em; }
+#view .rumbo-enter { animation:rumbo-bold-enter .68s cubic-bezier(.16,1,.3,1) both; animation-delay:var(--rumbo-delay,0ms); }
+@keyframes rumbo-bold-enter {
+  0% { opacity:0; transform:translateY(28px) scale(.94) rotateX(5deg); filter:blur(5px); }
+  65% { opacity:1; transform:translateY(-4px) scale(1.012); filter:blur(0); }
+  100% { opacity:1; transform:translateY(0) scale(1); filter:none; }
+}
+#view .card:not(.flat) { animation:rumbo-card-arrive .55s cubic-bezier(.16,1,.3,1) both; }
+@keyframes rumbo-card-arrive {
+  from { opacity:.4; transform:translateY(16px) scale(.975); }
   to { opacity:1; transform:translateY(0) scale(1); }
 }
 .rumbo-guide {
-  position:relative; display:flex; align-items:flex-start; gap:12px;
-  margin:0 0 16px; padding:14px 16px;
-  border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));
-  border-radius:14px;
-  background:linear-gradient(115deg,var(--accent-soft),var(--surface) 78%);
-  color:var(--ink); box-shadow:0 8px 24px -20px rgba(20,65,120,.35);
-  animation:rumbo-enter .36s ease both;
+  border-radius:18px; padding:17px 18px;
+  background:linear-gradient(118deg,var(--accent-soft),var(--surface) 72%);
+  border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));
+  box-shadow:0 12px 30px -22px var(--accent);
 }
-.rumbo-guide__mark {
-  display:grid; place-items:center; flex:none; width:30px; height:30px;
-  border-radius:10px; background:var(--accent); color:#fff; font-size:17px;
+.rumbo-guide__mark { width:38px;height:38px;border-radius:13px;box-shadow:0 7px 15px -8px var(--accent); }
+.rumbo-guide__title { font-size:15px; }
+.toast { border-radius:14px; padding:12px 18px; box-shadow:0 12px 30px rgba(20,12,55,.24); }
+#toasts .toast { animation:rumbo-toast-pop .38s cubic-bezier(.16,1,.3,1) both; }
+@keyframes rumbo-toast-pop { from{opacity:0;transform:translateY(18px) scale(.88)} to{opacity:1;transform:translateY(0) scale(1)} }
+#view .card:hover { border-color:color-mix(in srgb,var(--accent) 28%,var(--line)); }
+#view .stat .big { font-size:clamp(30px,4vw,38px); }
+#view .empty { border-radius:17px; }
+@media (max-width:860px) {
+  .dock { background:color-mix(in srgb,var(--surface) 92%,transparent); backdrop-filter:blur(18px); border-radius:18px 18px 0 0; box-shadow:0 -8px 30px -25px var(--ink); }
+  .dock button { padding:8px 0; transition:transform .2s,color .2s; }
+  .dock button.on { transform:translateY(-3px); }
+  #view .card { padding:17px; }
 }
-.rumbo-guide__copy { min-width:0; flex:1; }
-.rumbo-guide__title { display:block; margin:0 0 3px; font:700 14px/1.35 var(--fd); }
-.rumbo-guide__text { display:block; color:var(--ink2); font-size:12px; line-height:1.55; }
-.rumbo-guide__dismiss {
-  flex:none; border:0; border-radius:8px; padding:5px 8px;
-  background:transparent; color:var(--ink3); font:600 11px var(--fb); cursor:pointer;
-}
-.rumbo-guide__dismiss:hover { background:var(--surface); color:var(--ink); }
-@media (max-width:520px) {
-  .rumbo-guide { padding:12px; gap:9px; }
-  .rumbo-guide__dismiss { padding:5px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #view .card:not(.flat):hover { transform:translateY(-5px) scale(1.008); box-shadow:0 20px 46px -26px color-mix(in srgb,var(--accent) 38%,transparent); }
+  #view .ib:hover { transform:rotate(-7deg) scale(1.1); }
 }
 @media (prefers-reduced-motion:reduce) {
-  #view .card, #view .agenda-day, #view .btn, #view .nb, #view .dock button,
-  #view .chip, #view .ib { transition:none !important; }
-  #view .rumbo-enter, .rumbo-guide { animation:none !important; }
+  #view .rumbo-enter,#view .card:not(.flat),#toasts .toast { animation:none !important; }
+  #view .card,#view .agenda-day,#view .wd,#view .btn,#view .ib,#view .chk,#view .dot,.nb,.dock button { transition:none !important; }
 }

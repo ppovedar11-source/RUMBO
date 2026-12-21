@@ -528,41 +528,42 @@ const hcol=h=>`var(--s${(h.color||0)+1})`;
 const PRM=()=>PROMPTS[Math.floor((Date.now()/864e5))%PROMPTS.length];
 function habitRow(h,d){const on=isDone(h,d),st=streak(h);return`<div class="hrow"><button class="chk ${on?'on':''}" style="--c:${hcol(h)}" data-act="toggleHabit" data-id="${h.id}" data-d="${d}" aria-pressed="${on}" aria-label="${esc(h.name)}">${ico('habits')}</button><div class="grow"><div class="${on?'tdone':''}" style="font-weight:500">${esc(h.name)}</div>${h.cue?`<div class="small muted">${esc(h.cue)}</div>`:''}</div>${st>1?`<span class="chip warn">${ico('flame')}<span class="mono">${st}</span></span>`:''}</div>`}
 function viewTodayBase(){
- const d=ui.date,td=TODAY(),isT=d===td;const hs=relevant(d);const done=hs.filter(h=>isDone(h,d)).length;const pct=hs.length?Math.round(done/hs.length*100):0;
- const en=S.journal.entries[d]||{};const tasks=S.tasks.list.filter(t=>t.date===d);const carry=isT?S.tasks.list.filter(t=>t.date<td&&!t.done):[];
+ const d=ui.date,td=TODAY(),isT=d===td,hs=relevant(d),done=hs.filter(h=>isDone(h,d)).length,pct=hs.length?Math.round(done/hs.length*100):0;
+ const tasks=S.tasks.list.filter(t=>t.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||'')),pending=tasks.filter(t=>!t.done).length;
+ const carry=isT?S.tasks.list.filter(t=>t.date<td&&!t.done):[],en=S.journal.entries[d]||{};
  const hr=new Date().getHours(),gr=hr<6?'Buenas noches':hr<13?'Buenos días':hr<21?'Buenas tardes':'Buenas noches';
  const goals=S.goals.list.filter(g=>g.status==='active').sort((a,b)=>(a.deadline||'9')<(b.deadline||'9')?-1:1).slice(0,3);
- const mon=mondayOf(d);
- const week=[...Array(7)].map((_,i)=>{const k=addD(mon,i),r=ratioOn(k),n=S.tasks.list.filter(t=>t.date===k).length;return`<button class="wd ${k===d?'on':''}" data-act="goDate" data-d="${k}" aria-label="${esc(dow(k))}, ${n} tareas"><span>${DOWL[pd(k).getDay()]}</span><i><u style="height:${r.s?r.d/r.s*100:0}%"></u></i><em class="mono small">${pd(k).getDate()}</em><small class="wk-tasks">${n?'<b></b>'+n+' '+(n===1?'tarea':'tareas'):'&nbsp;'}</small></button>`}).join('');
+ const mon=mondayOf(d),week=[...Array(7)].map((_,i)=>{const k=addD(mon,i),r=ratioOn(k),n=S.tasks.list.filter(t=>t.date===k).length;return`<button class="wd ${k===d?'on':''}" data-act="goDate" data-d="${k}" aria-label="${esc(dow(k))}, ${n} tareas"><span>${DOWL[pd(k).getDay()]}</span><i><u style="height:${r.s?r.d/r.s*100:0}%"></u></i><em class="mono small">${pd(k).getDate()}</em></button>`}).join('');
  const focusToday=focusMin(d),sessionsToday=S.focus.sessions.filter(s=>s.date===d).length;
- return`${S.meta.demo?`<div class="banner"><span>Estás viendo datos de ejemplo.</span><button class="btn sm" data-act="wipe">Vaciar y empezar de cero</button></div>`:''}
- <div class="head rumbo-today-head"><div><div class="label">${esc(dow(d))}${isT?' · Hoy':d>td?' · Próximo':''}</div><h1>${isT?gr:d>td?'Plan del día':'Repaso'}${S.meta.name?', '+esc(S.meta.name):''}</h1><p class="muted rumbo-today-subtitle">${isT?'Un día cada vez. Elige lo importante y avanza a tu ritmo.':'Tu planificación para este día.'}</p></div>
- <div class="row rumbo-date-nav"><button class="ib" data-act="goDate" data-d="${addD(d,-1)}" aria-label="Día anterior">${ico('cl')}</button>${isT?'':`<button class="btn sm" data-act="goDate" data-d="${td}">Hoy</button>`}<button class="ib" data-act="goDate" data-d="${addD(d,1)}" aria-label="Día siguiente">${ico('cr')}</button></div></div>
- <details class="card rumbo-today-details rumbo-week-details"><summary>Ver mi semana</summary><div class="row between" style="margin:12px 0 8px"><h2>Semana del ${esc(fmt(mon,{day:'numeric',month:'short'}))} al ${esc(fmt(addD(mon,6),{day:'numeric',month:'short'}))}</h2><span class="small muted">Selecciona un día</span></div><div class="weekstrip">${week}</div></details>
- <details class="card rumbo-today-details rumbo-week-details"><summary>Mis objetivos en el radar</summary><div class="rumbo-today-goals">${goals.length?goals.map(g=>{const p=goalPct(g),dl=g.deadline?diff(g.deadline,td):null;return`<div style="margin-bottom:12px"><div class="row between"><span style="font-weight:500">${esc(g.title)}</span><span class="mono small">${p}%</span></div><div class="bar" style="margin:6px 0 4px;--c:var(--s${AREA(g.area).c+1})"><i style="width:${p}%"></i></div><div class="small muted">${dl===null?'Sin fecha':dl<0?'Vencido hace '+(-dl)+' d':'Quedan '+dl+' días'}</div></div>`}).join(''):`<div class="empty">Define un objetivo con hitos.<br><button class="btn pri sm" style="margin-top:10px" data-act="newGoal">${ico('plus')} Nuevo objetivo</button></div>`}</div><button class="btn ghost sm" data-act="go" data-t="objetivos">Ver todos los objetivos</button></details>
+ return `${S.meta.demo?`<div class="banner"><span>Estás viendo datos de ejemplo.</span><button class="btn sm" data-act="wipe">Vaciar y empezar de cero</button></div>`:''}
+ <header class="rumbo-today-hero">
+  <div class="rumbo-today-heading"><div class="label">${esc(dow(d))}${isT?' · HOY':d>td?' · PRÓXIMO':''}</div><h1>${isT?gr:d>td?'Plan del día':'Repaso'}${S.meta.name?', '+esc(S.meta.name):''}</h1><p>${isT?'Tu día, con intención. Elige lo importante y empieza por un paso.':'Tu planificación para este día.'}</p></div>
+  <div class="rumbo-date-nav"><button class="ib" data-act="goDate" data-d="${addD(d,-1)}" aria-label="Día anterior">${ico('cl')}</button>${isT?'':`<button class="btn sm" data-act="goDate" data-d="${td}">Hoy</button>`}<button class="ib" data-act="goDate" data-d="${addD(d,1)}" aria-label="Día siguiente">${ico('cr')}</button></div>
+ </header>
+ <section class="rumbo-today-metrics" aria-label="Resumen del día">
+  <div class="rumbo-today-metric"><span class="rumbo-metric-symbol">✳</span><div><strong>${done}<small> / ${hs.length}</small></strong><span>Hábitos hechos</span></div><b class="rumbo-metric-pct">${pct}%</b></div>
+  <div class="rumbo-today-metric"><span class="rumbo-metric-symbol">✓</span><div><strong>${tasks.length-pending}<small> / ${tasks.length}</small></strong><span>Prioridades listas</span></div></div>
+  <div class="rumbo-today-metric"><span class="rumbo-metric-symbol">◷</span><div><strong>${focusToday}<small> min</small></strong><span>${sessionsToday} sesiones de enfoque</span></div></div>
+  <button class="btn pri rumbo-today-focus" data-act="go" data-t="enfoque">${ico('play')} Empezar enfoque</button>
+ </section>
  <div class="rumbo-today-layout">
-  <section class="card rumbo-today-main"><div class="row between rumbo-today-section-head"><div><div class="label">PASO A PASO</div><h2>Hábitos de hoy</h2></div><button class="btn ghost sm" data-act="go" data-t="habitos">Gestionar</button></div>
-   ${hs.length?hs.map(h=>habitRow(h,d)).join(''):`<div class="empty">No tienes hábitos para este día.<br><button class="btn pri sm" style="margin-top:10px" data-act="newHabit">${ico('plus')} Crear hábito</button></div>`}
+  <section class="card rumbo-today-main"><div class="row between rumbo-today-section-head"><div><div class="label">CONSTANCIA DIARIA</div><h2>Hábitos de hoy</h2></div><span class="chip acc">${done}/${hs.length}</span></div>
+   <div class="rumbo-today-habit-list">${hs.length?hs.map(h=>habitRow(h,d)).join(''):`<div class="empty">Todavía no tienes hábitos para este día.<br><button class="btn pri sm" style="margin-top:10px" data-act="newHabit">${ico('plus')} Crear hábito</button></div>`}</div>
+   <button class="btn ghost sm rumbo-today-manage" data-act="go" data-t="habitos">Gestionar hábitos ${ico('cr')}</button>
   </section>
   <div class="stack rumbo-today-side">
-   <section class="card"><div class="row between rumbo-today-section-head"><div><div class="label">LO IMPORTANTE</div><h2>Prioridades</h2></div><span class="chip">${tasks.filter(t=>!t.done).length} pendientes</span></div>
-    ${tasks.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(t=>`<div class="hrow"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}">${ico('habits')}</button><span class="grow ${t.done?'tdone':''}">${t.time?`<span class="task-time">${esc(t.time)} · </span>`:''}${esc(t.t)}</span><button class="ib" data-act="editTask" data-id="${t.id}" aria-label="Editar">${ico('edit')}</button><button class="ib" data-act="delTask" data-id="${t.id}" aria-label="Eliminar">${ico('x')}</button></div>`).join('')}
-    ${carry.length?`<div class="small muted" style="margin:10px 0 2px">Pendiente de días anteriores</div>${carry.map(t=>`<div class="hrow"><span class="grow">${esc(t.t)}</span><button class="btn sm" data-act="moveTask" data-id="${t.id}" data-d="${d}">Mover a hoy</button></div>`).join('')}`:''}
-    <form data-submit="task" class="row rumbo-today-add-task"><input type="text" id="task-in" placeholder="Añadir prioridad…" maxlength="120" aria-label="Nueva prioridad" required><button class="btn pri" aria-label="Añadir">${ico('plus')}</button></form>
+   <section class="card rumbo-today-priorities"><div class="row between rumbo-today-section-head"><div><div class="label">ENFOQUE DEL DÍA</div><h2>Prioridades</h2></div><span class="chip ${pending?'warn':'good'}">${pending} pendientes</span></div>
+    ${tasks.length?tasks.map(t=>`<div class="hrow"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}">${ico('habits')}</button><span class="grow ${t.done?'tdone':''}">${t.time?`<span class="task-time">${esc(t.time)} · </span>`:''}${esc(t.t)}</span><button class="ib" data-act="editTask" data-id="${t.id}" aria-label="Editar">${ico('edit')}</button><button class="ib" data-act="delTask" data-id="${t.id}" aria-label="Eliminar">${ico('x')}</button></div>`).join(''):`<div class="rumbo-today-empty">Tu lista está despejada. Añade una prioridad para empezar.</div>`}
+    ${carry.length?`<div class="small muted" style="margin:10px 0 2px">Pendiente de días anteriores</div>${carry.map(t=>`<div class="hrow"><span class="grow">${esc(t.t)}</span><button class="btn sm" data-act="moveTask" data-id="${t.id}" data-d="${d}">Pasar a hoy</button></div>`).join('')}`:''}
+    <form data-submit="task" class="row rumbo-today-add-task"><input type="text" id="task-in" placeholder="Añadir una prioridad…" maxlength="120" aria-label="Nueva prioridad" required><button class="btn pri" aria-label="Añadir">${ico('plus')}</button></form>
     <div class="task-form-extra rumbo-task-extra"><label>Hora <input type="time" name="task-time"></label><label><input type="checkbox" name="task-reminder"> Avisarme</label></div>
    </section>
-   <details class="card rumbo-today-details"><summary>¿Cómo estás hoy?</summary><div class="rumbo-checkin-content"><div><div class="small muted" style="margin-bottom:7px">Ánimo${en.mood?' · '+MOODS[en.mood-1]:''}</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.mood===n?'on':''}" data-act="setMood" data-f="mood" data-v="${n}" title="${MOODS[n-1]}" aria-pressed="${en.mood===n}">${n}</button>`).join('')}</div></div><div><div class="small muted" style="margin-bottom:7px">Energía</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.energy===n?'on':''}" data-act="setMood" data-f="energy" data-v="${n}" aria-pressed="${en.energy===n}">${n}</button>`).join('')}</div></div></div></details>
+   <details class="card rumbo-today-details"><summary>Mi semana</summary><p class="small muted" style="margin:10px 0">Semana del ${esc(fmt(mon,{day:'numeric',month:'short'}))} al ${esc(fmt(addD(mon,6),{day:'numeric',month:'short'}))}</p><div class="weekstrip">${week}</div></details>
+   <details class="card rumbo-today-details"><summary>Objetivos en marcha (${goals.length})</summary><div class="rumbo-today-goals">${goals.length?goals.map(g=>{const p=goalPct(g),dl=g.deadline?diff(g.deadline,td):null;return`<div style="margin:12px 0"><div class="row between"><span style="font-weight:500">${esc(g.title)}</span><span class="mono small">${p}%</span></div><div class="bar" style="margin:6px 0 4px;--c:var(--s${AREA(g.area).c+1})"><i style="width:${p}%"></i></div><div class="small muted">${dl===null?'Sin fecha':dl<0?'Vencido hace '+(-dl)+' d':'Quedan '+dl+' días'}</div></div>`}).join(''):'<div class="empty">Añade un objetivo para verlo aquí.</div>'}</div><button class="btn ghost sm" data-act="go" data-t="objetivos">Ver objetivos</button></details>
+   <details class="card rumbo-today-details"><summary>¿Cómo estás hoy?</summary><div class="rumbo-checkin-content" style="margin-top:12px"><div><div class="small muted" style="margin-bottom:7px">Ánimo ${en.mood?'· '+MOODS[en.mood-1]:''}</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.mood===n?'on':''}" data-act="setMood" data-f="mood" data-v="${n}" title="${MOODS[n-1]}" aria-pressed="${en.mood===n}">${n}</button>`).join('')}</div></div><div><div class="small muted" style="margin-bottom:7px">Energía</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.energy===n?'on':''}" data-act="setMood" data-f="energy" data-v="${n}" aria-pressed="${en.energy===n}">${n}</button>`).join('')}</div></div></div></details>
   </div>
  </div>
- <section class="rumbo-today-summary" aria-label="Resumen del día">
-  <div class="rumbo-today-progress"><span class="rumbo-today-progress-ring" style="--today-pct:${pct}%"><b>${pct}<small>%</small></b></span><div><strong>${done} de ${hs.length} hábitos</strong><span>completados hoy</span></div></div>
-  <div class="rumbo-today-divider"></div>
-  <div class="rumbo-today-stat"><span class="rumbo-today-stat-icon">✓</span><div><strong>${tasks.filter(t=>t.done).length}/${tasks.length}</strong><span>prioridades resueltas</span></div></div>
-  <div class="rumbo-today-stat"><span class="rumbo-today-stat-icon">◷</span><div><strong>${focusToday} min</strong><span>${sessionsToday} sesiones de enfoque</span></div></div>
-  <button class="btn pri rumbo-today-focus" data-act="go" data-t="enfoque">${ico('play')} Enfocarme</button>
- </section>
- <details class="card rumbo-today-details"><summary>Una pregunta para reflexionar</summary><p class="rumbo-today-question">${esc(PRM())}</p><button class="btn ghost sm" data-act="go" data-t="diario">Abrir diario</button></details>
- `;
+ <details class="card rumbo-today-details rumbo-today-reflection"><summary>Una pregunta para reflexionar</summary><p class="rumbo-today-question">${esc(PRM())}</p><button class="btn ghost sm" data-act="go" data-t="diario">Abrir diario</button></details>`;
 }
 
 function habitCard(h){const st=streak(h),b=bestStreak(h),r=rate(h,30),td=TODAY();
@@ -797,65 +798,7 @@ let jt=0;function jSaveSoon(){const s=$('#jstat');if(s)s.textContent='Guardando�
 const tip=$('#tip');
 /* ---------- render ---------- */
 
-function viewToday(){
- const base=viewTodayBase();
- const today=TODAY(),habits=relevant(today),done=habits.filter(h=>isDone(h,today)).length;
- const tasks=S.tasks.list.filter(t=>t.date===today),tasksDone=tasks.filter(t=>t.done).length;
- const activeGoals=S.goals.list.filter(g=>g.status==='active');
- const weekDays=[...Array(7)].map((_,i)=>addD(today,-6+i));
- const series=weekDays.map(k=>{const r=ratioOn(k);return r.s?Math.round(r.d/r.s*100):0});
- const points=series.map((v,i)=>({x:28+i*84,y:112-v*.82}));
- const line=points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
- const area=line+' L '+points[6].x+' 126 L '+points[0].x+' 126 Z';
- const labels=weekDays.map(k=>DOWL[pd(k).getDay()]).join('');
- const totalFocus=sum(weekDays.map(focusMin));
- const level=levelInfo();
- const greeting=(new Date().getHours()<12?'Buenos días':new Date().getHours()<20?'Buenas tardes':'Buenas noches');
- return `
- <section class="rumbo-dashboard-intro">
-  <div class="rumbo-dashboard-copy">
-   <div class="rumbo-eyebrow"><span class="rumbo-live-dot"></span> TU ESPACIO DE CRECIMIENTO</div>
-   <h1>${greeting}${S.meta.name?', '+esc(S.meta.name):''}</h1>
-   <p>Un paso cada día. Mira lo que estás construyendo y elige tu siguiente avance.</p>
-   <div class="rumbo-intro-actions">
-    <button class="rumbo-hero-action" data-act="go" data-t="habitos">Revisar mis hábitos <span>↗</span></button>
-    <span class="rumbo-level-pill">Nivel ${level.lv} · ${esc(level.title)}</span>
-   </div>
-  </div>
-  <div class="rumbo-orbit" aria-hidden="true"><div class="rumbo-orbit-core">R</div><i></i><b></b><em></em></div>
-  <div class="rumbo-hero-glow"></div>
- </section>
- <section class="rumbo-kpi-grid" aria-label="Resumen de hoy">
-  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Hábitos completados</span><span class="rumbo-kpi-icon">✳</span></div><div class="rumbo-kpi-value">${done}<small> / ${habits.length}</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-track"><i style="width:${habits.length?done/habits.length*100:0}%"></i></span><b>${habits.length?Math.round(done/habits.length*100):0}%</b></div></article>
-  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Prioridades resueltas</span><span class="rumbo-kpi-icon coral">✓</span></div><div class="rumbo-kpi-value">${tasksDone}<small> / ${tasks.length}</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">${tasks.length-tasksDone} pendientes hoy</span></div></article>
-  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Tiempo de enfoque</span><span class="rumbo-kpi-icon mint">◷</span></div><div class="rumbo-kpi-value">${totalFocus}<small> min</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">Esta última semana</span></div></article>
-  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Objetivos activos</span><span class="rumbo-kpi-icon gold">◎</span></div><div class="rumbo-kpi-value">${activeGoals.length}<small> en marcha</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">Cada hito cuenta</span></div></article>
- </section>
- <section class="rumbo-insight-grid">
-  <article class="rumbo-panel rumbo-chart-panel">
-   <div class="rumbo-panel-heading"><div><span class="rumbo-panel-kicker">CONSTANCIA</span><h2>Tu ritmo esta semana</h2><p>Porcentaje de hábitos realizados cada día.</p></div><span class="rumbo-period">7 DÍAS</span></div>
-   <div class="rumbo-chart-wrap">
-    <svg viewBox="0 0 560 150" role="img" aria-label="Evolución diaria del cumplimiento de hábitos durante los últimos siete días" preserveAspectRatio="none">
-     <defs><linearGradient id="rumbo-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#527cff" stop-opacity=".28"/><stop offset="1" stop-color="#527cff" stop-opacity="0"/></linearGradient></defs>
-     <path class="rumbo-chart-gridline" d="M20 30H548 M20 72H548 M20 114H548"/>
-     <path d="${area}" fill="url(#rumbo-chart-fill)"/>
-     <path d="${line}" class="rumbo-chart-line"/>
-     ${points.map((p,i)=>'<circle class="rumbo-chart-point" cx="'+p.x+'" cy="'+p.y+'" r="4"><title>'+labels[i]+': '+series[i]+'%</title></circle>').join('')}
-    </svg>
-    <div class="rumbo-chart-labels">${weekDays.map(k=>'<span>'+DOWL[pd(k).getDay()]+'</span>').join('')}</div>
-   </div>
-   <div class="rumbo-chart-summary"><strong>${Math.round(series.reduce((a,b)=>a+b,0)/7)}%</strong><span>media diaria de hábitos completados</span><span class="rumbo-chart-caption">Los días sin hábitos aparecen como 0.</span></div>
-  </article>
-  <article class="rumbo-panel rumbo-level-panel">
-   <div class="rumbo-panel-heading"><div><span class="rumbo-panel-kicker">TU EVOLUCIÓN</span><h2>Experiencia acumulada</h2><p>Tu constancia suma, incluso en los días pequeños.</p></div></div>
-   <div class="rumbo-level-number"><span>${level.lv}</span><div><b>${esc(level.title)}</b><small>${level.xp.toLocaleString('es-ES')} puntos de experiencia</small></div></div>
-   <div class="rumbo-level-track"><i style="width:${level.pct}%"></i></div>
-   <div class="rumbo-level-meta"><span>Nivel ${level.lv}</span><span>${level.pct}% hacia el siguiente</span></div>
-   <div class="rumbo-level-message">No necesitas hacerlo perfecto. Solo seguir volviendo.</div>
-  </article>
- </section>${base}`;
-}
-
+function viewToday(){return viewTodayBase();}
 
 function viewStatistics(){
  const weeks=weekSeries(8),weekDays=[...Array(7)].map((_,i)=>addD(TODAY(),i-6));
@@ -1044,3 +987,23 @@ onAuthStateChanged(auth,user=>{
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
 <script src="./motion.js?v=20261221-4" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>
+
+/* Rumbo Today refresh · compact, action-first layout */
+.rumbo-today-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 14px;padding:22px 24px;border-radius:20px;background:linear-gradient(112deg,#183d83 0%,#285fc4 58%,#568bf2 100%);color:#fff;box-shadow:0 16px 34px -23px rgba(38,91,190,.65)}
+.rumbo-today-heading .label{color:#dce8ff}.rumbo-today-heading h1{margin:5px 0 4px;color:#fff;font-size:clamp(25px,3vw,34px);letter-spacing:-.04em}.rumbo-today-heading p{color:#e0eaff;font-size:13px}
+.rumbo-today-hero .rumbo-date-nav{display:flex;align-items:center;gap:4px}.rumbo-today-hero .ib{color:#fff}.rumbo-today-hero .ib:hover{background:#ffffff20;color:#fff}.rumbo-today-hero .btn{background:#ffffff18;color:#fff;border-color:#ffffff45}
+.rumbo-today-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-bottom:14px}
+.rumbo-today-metric{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.rumbo-metric-symbol{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:17px}
+.rumbo-today-metric strong{display:block;font:700 21px/1.1 var(--fd);font-variant-numeric:tabular-nums}.rumbo-today-metric strong small{font-size:12px;color:var(--ink3)}.rumbo-today-metric div>span{display:block;color:var(--ink2);font-size:10px;font-weight:600}.rumbo-metric-pct{margin-left:auto;color:var(--good);font-size:12px}
+.rumbo-today-focus{align-self:stretch;white-space:nowrap;padding-inline:16px}
+.rumbo-today-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
+.rumbo-today-main,.rumbo-today-priorities{padding:16px 18px}.rumbo-today-section-head{margin-bottom:8px}.rumbo-today-section-head h2{font-size:17px}.rumbo-today-habit-list .hrow{padding:8px 2px;gap:10px}.rumbo-today-habit-list .chk{width:24px;height:24px}.rumbo-today-manage{margin-top:8px;padding-left:0}
+.rumbo-today-add-task{margin-top:12px;gap:7px}.rumbo-today-add-task input{min-width:0;flex:1}.rumbo-today-add-task .btn{min-width:42px;padding-inline:10px}
+.rumbo-task-extra{margin-top:7px;font-size:11px}.rumbo-task-extra label{font-size:11px}
+.rumbo-today-details{padding:13px 16px;border-radius:14px;box-shadow:none!important}.rumbo-today-details summary{cursor:pointer;font-weight:650;color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.rumbo-today-details summary::-webkit-details-marker{display:none}.rumbo-today-details summary:after{content:"＋";color:var(--accent);font-size:17px}.rumbo-today-details[open] summary:after{content:"−"}
+.rumbo-today-side{gap:10px}.rumbo-today-empty{padding:14px 4px;color:var(--ink2);font-size:12px}.rumbo-today-reflection{margin-top:12px}.rumbo-today-question{margin:12px 0;color:var(--ink2)}
+@media(max-width:980px){.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rumbo-today-focus{min-height:48px}.rumbo-today-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:680px){.rumbo-today-hero{align-items:flex-start;padding:17px 16px;margin-bottom:10px}.rumbo-today-heading h1{font-size:27px}.rumbo-today-heading p{font-size:12px;max-width:250px}.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}.rumbo-today-metric{padding:10px;gap:7px}.rumbo-metric-symbol{width:29px;height:29px;font-size:14px}.rumbo-today-metric strong{font-size:18px}.rumbo-today-focus{grid-column:1/-1;min-height:42px}.rumbo-today-layout{grid-template-columns:1fr;gap:10px}.rumbo-today-main,.rumbo-today-priorities{padding:14px}.rumbo-today-side{gap:9px}.rumbo-today-reflection{margin-top:9px}}
+@media(min-width:1200px) and (min-height:760px){.rumbo-today-hero{padding-block:18px}.rumbo-today-main,.rumbo-today-priorities{padding-block:14px}.rumbo-today-habit-list .hrow{padding-block:6px}}
+@media(prefers-reduced-motion:reduce){.rumbo-today-hero,.rumbo-today-metric{transition:none!important}}

@@ -306,7 +306,29 @@ body.rumbo-locked #rumbo-landing{display:block}
 @media(max-width:560px){#rumbo-landing .lp-wrap{width:min(100% - 28px,1120px)}#rumbo-landing .lp-nav{height:66px}#rumbo-landing .lp-brand{font-size:20px}#rumbo-landing .lp-nav .lp-btn{min-height:38px;padding:8px 11px;font-size:12px}#rumbo-landing .lp-nav .secondary{display:none}#rumbo-landing .lp-hero{padding:14px 0 28px}#rumbo-landing h1{font-size:clamp(42px,13vw,58px)}#rumbo-landing .lp-preview{padding:16px}#rumbo-landing .lp-features,#rumbo-landing .lp-steps{grid-template-columns:1fr}#rumbo-landing .lp-section{padding:46px 0}#rumbo-landing .lp-cta{margin:38px auto;padding:36px 18px}#rumbo-landing .lp-footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){#rumbo-landing .lp-btn{transition:none}}
 </style>
-<meta name="rumbo-release" content="2026.12.21.3"><link rel="stylesheet" href="./motion.css?v=20261221-5"></head>
+<meta name="rumbo-release" content="2026.12.21.3"><link rel="stylesheet" href="./motion.css?v=20261221-5"><style>
+/* Rumbo Today refresh · compact, action-first layout */
+.rumbo-today-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 14px;padding:22px 24px;border-radius:20px;background:linear-gradient(112deg,#183d83 0%,#285fc4 58%,#568bf2 100%);color:#fff;box-shadow:0 16px 34px -23px rgba(38,91,190,.65)}
+.rumbo-today-heading .label{color:#dce8ff}.rumbo-today-heading h1{margin:5px 0 4px;color:#fff;font-size:clamp(25px,3vw,34px);letter-spacing:-.04em}.rumbo-today-heading p{color:#e0eaff;font-size:13px}
+.rumbo-today-hero .rumbo-date-nav{display:flex;align-items:center;gap:4px}.rumbo-today-hero .ib{color:#fff}.rumbo-today-hero .ib:hover{background:#ffffff20;color:#fff}.rumbo-today-hero .btn{background:#ffffff18;color:#fff;border-color:#ffffff45}
+.rumbo-today-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-bottom:14px}
+.rumbo-today-metric{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.rumbo-metric-symbol{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:17px}
+.rumbo-today-metric strong{display:block;font:700 21px/1.1 var(--fd);font-variant-numeric:tabular-nums}.rumbo-today-metric strong small{font-size:12px;color:var(--ink3)}.rumbo-today-metric div>span{display:block;color:var(--ink2);font-size:10px;font-weight:600}.rumbo-metric-pct{margin-left:auto;color:var(--good);font-size:12px}
+.rumbo-today-focus{align-self:stretch;white-space:nowrap;padding-inline:16px}
+.rumbo-today-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
+.rumbo-today-main,.rumbo-today-priorities{padding:16px 18px}.rumbo-today-section-head{margin-bottom:8px}.rumbo-today-section-head h2{font-size:17px}.rumbo-today-habit-list .hrow{padding:8px 2px;gap:10px}.rumbo-today-habit-list .chk{width:24px;height:24px}.rumbo-today-manage{margin-top:8px;padding-left:0}
+.rumbo-today-add-task{margin-top:12px;gap:7px}.rumbo-today-add-task input{min-width:0;flex:1}.rumbo-today-add-task .btn{min-width:42px;padding-inline:10px}
+.rumbo-task-extra{margin-top:7px;font-size:11px}.rumbo-task-extra label{font-size:11px}
+.rumbo-today-details{padding:13px 16px;border-radius:14px;box-shadow:none!important}.rumbo-today-details summary{cursor:pointer;font-weight:650;color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.rumbo-today-details summary::-webkit-details-marker{display:none}.rumbo-today-details summary:after{content:"＋";color:var(--accent);font-size:17px}.rumbo-today-details[open] summary:after{content:"−"}
+.rumbo-today-side{gap:10px}.rumbo-today-empty{padding:14px 4px;color:var(--ink2);font-size:12px}.rumbo-today-reflection{margin-top:12px}.rumbo-today-question{margin:12px 0;color:var(--ink2)}
+@media(max-width:980px){.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rumbo-today-focus{min-height:48px}.rumbo-today-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:680px){.rumbo-today-hero{align-items:flex-start;padding:17px 16px;margin-bottom:10px}.rumbo-today-heading h1{font-size:27px}.rumbo-today-heading p{font-size:12px;max-width:250px}.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}.rumbo-today-metric{padding:10px;gap:7px}.rumbo-metric-symbol{width:29px;height:29px;font-size:14px}.rumbo-today-metric strong{font-size:18px}.rumbo-today-focus{grid-column:1/-1;min-height:42px}.rumbo-today-layout{grid-template-columns:1fr;gap:10px}.rumbo-today-main,.rumbo-today-priorities{padding:14px}.rumbo-today-side{gap:9px}.rumbo-today-reflection{margin-top:9px}}
+@media(min-width:1200px) and (min-height:760px){.rumbo-today-hero{padding-block:18px}.rumbo-today-main,.rumbo-today-priorities{padding-block:14px}.rumbo-today-habit-list .hrow{padding-block:6px}}
+@media(prefers-reduced-motion:reduce){.rumbo-today-hero,.rumbo-today-metric{transition:none!important}}
+
+</style>
+</head>
 <body class="rumbo-locked">
 <div class="app" id="app">
  <aside class="rail" id="rail"></aside>
@@ -985,25 +1007,6 @@ onAuthStateChanged(auth,user=>{
 </script>
 
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
-<script src="./motion.js?v=20261221-4" defer></script>
+<script src="./motion.js?v=20261222-1" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>
 
-/* Rumbo Today refresh · compact, action-first layout */
-.rumbo-today-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 14px;padding:22px 24px;border-radius:20px;background:linear-gradient(112deg,#183d83 0%,#285fc4 58%,#568bf2 100%);color:#fff;box-shadow:0 16px 34px -23px rgba(38,91,190,.65)}
-.rumbo-today-heading .label{color:#dce8ff}.rumbo-today-heading h1{margin:5px 0 4px;color:#fff;font-size:clamp(25px,3vw,34px);letter-spacing:-.04em}.rumbo-today-heading p{color:#e0eaff;font-size:13px}
-.rumbo-today-hero .rumbo-date-nav{display:flex;align-items:center;gap:4px}.rumbo-today-hero .ib{color:#fff}.rumbo-today-hero .ib:hover{background:#ffffff20;color:#fff}.rumbo-today-hero .btn{background:#ffffff18;color:#fff;border-color:#ffffff45}
-.rumbo-today-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-bottom:14px}
-.rumbo-today-metric{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
-.rumbo-metric-symbol{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:17px}
-.rumbo-today-metric strong{display:block;font:700 21px/1.1 var(--fd);font-variant-numeric:tabular-nums}.rumbo-today-metric strong small{font-size:12px;color:var(--ink3)}.rumbo-today-metric div>span{display:block;color:var(--ink2);font-size:10px;font-weight:600}.rumbo-metric-pct{margin-left:auto;color:var(--good);font-size:12px}
-.rumbo-today-focus{align-self:stretch;white-space:nowrap;padding-inline:16px}
-.rumbo-today-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
-.rumbo-today-main,.rumbo-today-priorities{padding:16px 18px}.rumbo-today-section-head{margin-bottom:8px}.rumbo-today-section-head h2{font-size:17px}.rumbo-today-habit-list .hrow{padding:8px 2px;gap:10px}.rumbo-today-habit-list .chk{width:24px;height:24px}.rumbo-today-manage{margin-top:8px;padding-left:0}
-.rumbo-today-add-task{margin-top:12px;gap:7px}.rumbo-today-add-task input{min-width:0;flex:1}.rumbo-today-add-task .btn{min-width:42px;padding-inline:10px}
-.rumbo-task-extra{margin-top:7px;font-size:11px}.rumbo-task-extra label{font-size:11px}
-.rumbo-today-details{padding:13px 16px;border-radius:14px;box-shadow:none!important}.rumbo-today-details summary{cursor:pointer;font-weight:650;color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.rumbo-today-details summary::-webkit-details-marker{display:none}.rumbo-today-details summary:after{content:"＋";color:var(--accent);font-size:17px}.rumbo-today-details[open] summary:after{content:"−"}
-.rumbo-today-side{gap:10px}.rumbo-today-empty{padding:14px 4px;color:var(--ink2);font-size:12px}.rumbo-today-reflection{margin-top:12px}.rumbo-today-question{margin:12px 0;color:var(--ink2)}
-@media(max-width:980px){.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rumbo-today-focus{min-height:48px}.rumbo-today-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:680px){.rumbo-today-hero{align-items:flex-start;padding:17px 16px;margin-bottom:10px}.rumbo-today-heading h1{font-size:27px}.rumbo-today-heading p{font-size:12px;max-width:250px}.rumbo-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}.rumbo-today-metric{padding:10px;gap:7px}.rumbo-metric-symbol{width:29px;height:29px;font-size:14px}.rumbo-today-metric strong{font-size:18px}.rumbo-today-focus{grid-column:1/-1;min-height:42px}.rumbo-today-layout{grid-template-columns:1fr;gap:10px}.rumbo-today-main,.rumbo-today-priorities{padding:14px}.rumbo-today-side{gap:9px}.rumbo-today-reflection{margin-top:9px}}
-@media(min-width:1200px) and (min-height:760px){.rumbo-today-hero{padding-block:18px}.rumbo-today-main,.rumbo-today-priorities{padding-block:14px}.rumbo-today-habit-list .hrow{padding-block:6px}}
-@media(prefers-reduced-motion:reduce){.rumbo-today-hero,.rumbo-today-metric{transition:none!important}}

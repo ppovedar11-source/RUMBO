@@ -503,3 +503,9 @@ body:not(.welcome){background:radial-gradient(ellipse at 82% 0%,rgba(72,125,255,
 @media(max-width:1050px){.rumbo-stat-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.rumbo-stat-layout{grid-template-columns:1fr}.rumbo-social-orb{right:-20px;opacity:.5}}
 @media(max-width:600px){.rumbo-stat-kpis{gap:9px}.rumbo-stat-kpi{padding:13px}.rumbo-stat-kpi>strong{font-size:25px}.rumbo-social-grid{grid-template-columns:1fr}.rumbo-social-hero{min-height:190px;padding:22px}.rumbo-social-orb{right:-54px;width:120px;height:120px}.rumbo-social-copy{max-width:85%}.rumbo-social-footer{align-items:flex-start;flex-direction:column}.rumbo-week-bars .rumbo-bar-col small{font-size:8px}}
+
+@media(max-width:860px){
+ .dock{justify-content:flex-start;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+ .dock::-webkit-scrollbar{display:none}
+ .dock button{flex:0 0 76px;min-width:76px}
+}

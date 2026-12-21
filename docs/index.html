@@ -525,7 +525,7 @@ function heat(weeks){const td=TODAY();const st=mondayOf(addD(td,-7*(weeks-1)));l
 const hcol=h=>`var(--s${(h.color||0)+1})`;
 const PRM=()=>PROMPTS[Math.floor((Date.now()/864e5))%PROMPTS.length];
 function habitRow(h,d){const on=isDone(h,d),st=streak(h);return`<div class="hrow"><button class="chk ${on?'on':''}" style="--c:${hcol(h)}" data-act="toggleHabit" data-id="${h.id}" data-d="${d}" aria-pressed="${on}" aria-label="${esc(h.name)}">${ico('habits')}</button><div class="grow"><div class="${on?'tdone':''}" style="font-weight:500">${esc(h.name)}</div>${h.cue?`<div class="small muted">${esc(h.cue)}</div>`:''}</div>${st>1?`<span class="chip warn">${ico('flame')}<span class="mono">${st}</span></span>`:''}</div>`}
-function viewToday(){
+function viewTodayBase(){
  const d=ui.date,td=TODAY(),isT=d===td;const hs=relevant(d);const done=hs.filter(h=>isDone(h,d)).length;const pct=hs.length?Math.round(done/hs.length*100):0;
  const en=S.journal.entries[d]||{};const tasks=S.tasks.list.filter(t=>t.date===d);const carry=isT?S.tasks.list.filter(t=>t.date<td&&!t.done):[];
  const hr=new Date().getHours(),gr=hr<6?'Buenas noches':hr<13?'Buenos días':hr<21?'Buenas tardes':'Buenas noches';
@@ -781,6 +781,66 @@ import:el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=(
 let jt=0;function jSaveSoon(){const s=$('#jstat');if(s)s.textContent='Guardando…';clearTimeout(jt);jt=setTimeout(()=>{save('journal');const s=$('#jstat');if(s)s.textContent='Guardado'},600)}
 const tip=$('#tip');
 /* ---------- render ---------- */
+
+function viewToday(){
+ const base=viewTodayBase();
+ const today=TODAY(),habits=relevant(today),done=habits.filter(h=>isDone(h,today)).length;
+ const tasks=S.tasks.list.filter(t=>t.date===today),tasksDone=tasks.filter(t=>t.done).length;
+ const activeGoals=S.goals.list.filter(g=>g.status==='active');
+ const weekDays=[...Array(7)].map((_,i)=>addD(today,-6+i));
+ const series=weekDays.map(k=>{const r=ratioOn(k);return r.s?Math.round(r.d/r.s*100):0});
+ const points=series.map((v,i)=>({x:28+i*84,y:112-v*.82}));
+ const line=points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
+ const area=line+' L '+points[6].x+' 126 L '+points[0].x+' 126 Z';
+ const labels=weekDays.map(k=>DOWL[pd(k).getDay()]).join('');
+ const totalFocus=sum(weekDays.map(focusMin));
+ const level=levelInfo();
+ const greeting=(new Date().getHours()<12?'Buenos días':new Date().getHours()<20?'Buenas tardes':'Buenas noches');
+ return `
+ <section class="rumbo-dashboard-intro">
+  <div class="rumbo-dashboard-copy">
+   <div class="rumbo-eyebrow"><span class="rumbo-live-dot"></span> TU ESPACIO DE CRECIMIENTO</div>
+   <h1>${greeting}${S.meta.name?', '+esc(S.meta.name):''}</h1>
+   <p>Un paso cada día. Mira lo que estás construyendo y elige tu siguiente avance.</p>
+   <div class="rumbo-intro-actions">
+    <button class="rumbo-hero-action" data-act="go" data-t="habitos">Revisar mis hábitos <span>↗</span></button>
+    <span class="rumbo-level-pill">Nivel ${level.lv} · ${esc(level.title)}</span>
+   </div>
+  </div>
+  <div class="rumbo-orbit" aria-hidden="true"><div class="rumbo-orbit-core">R</div><i></i><b></b><em></em></div>
+  <div class="rumbo-hero-glow"></div>
+ </section>
+ <section class="rumbo-kpi-grid" aria-label="Resumen de hoy">
+  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Hábitos completados</span><span class="rumbo-kpi-icon">✳</span></div><div class="rumbo-kpi-value">${done}<small> / ${habits.length}</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-track"><i style="width:${habits.length?done/habits.length*100:0}%"></i></span><b>${habits.length?Math.round(done/habits.length*100):0}%</b></div></article>
+  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Prioridades resueltas</span><span class="rumbo-kpi-icon coral">✓</span></div><div class="rumbo-kpi-value">${tasksDone}<small> / ${tasks.length}</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">${tasks.length-tasksDone} pendientes hoy</span></div></article>
+  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Tiempo de enfoque</span><span class="rumbo-kpi-icon mint">◷</span></div><div class="rumbo-kpi-value">${totalFocus}<small> min</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">Esta última semana</span></div></article>
+  <article class="rumbo-kpi"><div class="rumbo-kpi-top"><span>Objetivos activos</span><span class="rumbo-kpi-icon gold">◎</span></div><div class="rumbo-kpi-value">${activeGoals.length}<small> en marcha</small></div><div class="rumbo-kpi-foot"><span class="rumbo-kpi-note">Cada hito cuenta</span></div></article>
+ </section>
+ <section class="rumbo-insight-grid">
+  <article class="rumbo-panel rumbo-chart-panel">
+   <div class="rumbo-panel-heading"><div><span class="rumbo-panel-kicker">CONSTANCIA</span><h2>Tu ritmo esta semana</h2><p>Porcentaje de hábitos realizados cada día.</p></div><span class="rumbo-period">7 DÍAS</span></div>
+   <div class="rumbo-chart-wrap">
+    <svg viewBox="0 0 560 150" role="img" aria-label="Evolución diaria del cumplimiento de hábitos durante los últimos siete días" preserveAspectRatio="none">
+     <defs><linearGradient id="rumbo-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#527cff" stop-opacity=".28"/><stop offset="1" stop-color="#527cff" stop-opacity="0"/></linearGradient></defs>
+     <path class="rumbo-chart-gridline" d="M20 30H548 M20 72H548 M20 114H548"/>
+     <path d="${area}" fill="url(#rumbo-chart-fill)"/>
+     <path d="${line}" class="rumbo-chart-line"/>
+     ${points.map((p,i)=>'<circle class="rumbo-chart-point" cx="'+p.x+'" cy="'+p.y+'" r="4"><title>'+labels[i]+': '+series[i]+'%</title></circle>').join('')}
+    </svg>
+    <div class="rumbo-chart-labels">${weekDays.map(k=>'<span>'+DOWL[pd(k).getDay()]+'</span>').join('')}</div>
+   </div>
+   <div class="rumbo-chart-summary"><strong>${Math.round(series.reduce((a,b)=>a+b,0)/7)}%</strong><span>media diaria de hábitos completados</span><span class="rumbo-chart-caption">Los días sin hábitos aparecen como 0.</span></div>
+  </article>
+  <article class="rumbo-panel rumbo-level-panel">
+   <div class="rumbo-panel-heading"><div><span class="rumbo-panel-kicker">TU EVOLUCIÓN</span><h2>Experiencia acumulada</h2><p>Tu constancia suma, incluso en los días pequeños.</p></div></div>
+   <div class="rumbo-level-number"><span>${level.lv}</span><div><b>${esc(level.title)}</b><small>${level.xp.toLocaleString('es-ES')} puntos de experiencia</small></div></div>
+   <div class="rumbo-level-track"><i style="width:${level.pct}%"></i></div>
+   <div class="rumbo-level-meta"><span>Nivel ${level.lv}</span><span>${level.pct}% hacia el siguiente</span></div>
+   <div class="rumbo-level-message">No necesitas hacerlo perfecto. Solo seguir volviendo.</div>
+  </article>
+ </section>${base}`;
+}
+
 const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress};
 function taskModal(t){if(!t)return;ui.mt=t.id;openModal(`<div class="row between"><h2>Editar tarea</h2><button class="ib" data-act="closeModal" aria-label="Cerrar">${ico('x')}</button></div><div class="field"><label for="et-name">Tarea</label><input id="et-name" type="text" maxlength="120" value="${esc(t.t)}"></div><div class="grid2"><div class="field"><label for="et-date">Fecha</label><input id="et-date" type="date" value="${esc(t.date||TODAY())}"></div><div class="field"><label for="et-time">Hora</label><input id="et-time" type="time" value="${esc(t.time||'')}"></div></div><label class="small"><input id="et-reminder" type="checkbox" ${t.reminder?'checked':''}> Avisarme a esa hora (requiere permiso)</label><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="saveTask">Guardar</button></div>`) }
 function viewAgenda(){

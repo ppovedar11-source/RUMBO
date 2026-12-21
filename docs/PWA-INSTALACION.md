@@ -21,9 +21,11 @@ La instalación manual de iOS no utiliza el evento `beforeinstallprompt` de Chro
 En Chrome, Edge y otros navegadores compatibles, utiliza el icono de instalación de la barra de direcciones o el menú del navegador.
 
 ## Qué funciona sin conexión
-El Service Worker conserva una copia del shell básico y de los recursos estáticos que se hayan descargado. Las rutas que no estén en caché muestran una pantalla de desconexión.
+El Service Worker conserva una copia del shell básico, los recursos estáticos y los módulos Firebase SDK fijados que se hayan descargado previamente. Las rutas que no estén en caché muestran una pantalla de desconexión.
 
-**No se debe prometer funcionamiento completo offline.** El inicio de sesión, Firestore, sincronización entre dispositivos, llamadas a IA y otros servicios remotos necesitan conexión. La caché local no sustituye una base de datos offline ni garantiza que los cambios se sincronicen.
+**No se debe prometer funcionamiento completo offline.** El inicio de sesión, las lecturas/escrituras de Firestore, sincronización entre dispositivos, llamadas a IA y otros servicios remotos necesitan conexión. La caché del SDK permite cargar el código de la aplicación sin red, pero no sustituye una base de datos offline ni garantiza que los cambios se sincronicen.
+
+El Service Worker solo almacena módulos bajo el host y la versión exactos de Firebase SDK usados por Rumbo; no almacena tráfico de terceros arbitrario.
 
 ## Validación antes de publicar
 - [ ] Manifest accesible y JSON válido.
@@ -32,7 +34,7 @@ El Service Worker conserva una copia del shell básico y de los recursos estáti
 - [ ] Añadir a pantalla de inicio comprobado en iPhone/Safari real.
 - [ ] Instalación de escritorio comprobada.
 - [ ] Service Worker: instalación, actualización, activación y limpieza de caché propia.
-- [ ] Modo avión: shell básico, páginas no cacheadas y mensajes de desconexión.
+- [ ] Modo avión: shell básico, módulos descargados previamente y mensajes de desconexión.
 - [ ] Firebase Auth/Firestore recuperan correctamente al volver la conexión.
 - [ ] No se borran cachés ajenas a Rumbo.
 

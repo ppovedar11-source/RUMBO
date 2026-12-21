@@ -36,7 +36,7 @@
     close.addEventListener("click",()=>{set(localStorage,key,"1");guide.remove()});
     guide.append(mark,copy,close);view.prepend(guide);
   }
-  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const markup=view.innerHTML;if(markup!==lastMarkup){lastMarkup=markup;animateView()}})}
+  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const markup=[...view.children].filter(el=>!el.classList.contains("rumbo-guide")).map(el=>el.outerHTML).join("");if(markup!==lastMarkup){lastMarkup=markup;animateView()}})}
   new MutationObserver(schedule).observe(view,{childList:true,subtree:false});
   window.addEventListener("hashchange",()=>{lastMarkup="";schedule()});
   document.addEventListener("click",e=>{

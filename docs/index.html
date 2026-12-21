@@ -926,4 +926,4 @@ onAuthStateChanged(auth,user=>{
 </script>
 
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Rumbo offline:',e)));</script>
-</body></html>
+<script src="./pwa-install.js" defer></script></body></html>

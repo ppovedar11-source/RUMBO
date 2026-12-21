@@ -306,7 +306,7 @@ body.rumbo-locked #rumbo-landing{display:block}
 @media(max-width:560px){#rumbo-landing .lp-wrap{width:min(100% - 28px,1120px)}#rumbo-landing .lp-nav{height:66px}#rumbo-landing .lp-brand{font-size:20px}#rumbo-landing .lp-nav .lp-btn{min-height:38px;padding:8px 11px;font-size:12px}#rumbo-landing .lp-nav .secondary{display:none}#rumbo-landing .lp-hero{padding:14px 0 28px}#rumbo-landing h1{font-size:clamp(42px,13vw,58px)}#rumbo-landing .lp-preview{padding:16px}#rumbo-landing .lp-features,#rumbo-landing .lp-steps{grid-template-columns:1fr}#rumbo-landing .lp-section{padding:46px 0}#rumbo-landing .lp-cta{margin:38px auto;padding:36px 18px}#rumbo-landing .lp-footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){#rumbo-landing .lp-btn{transition:none}}
 </style>
-<link rel="stylesheet" href="./motion.css"></head>
+<meta name="rumbo-release" content="2026.12.21.2"><link rel="stylesheet" href="./motion.css?v=20261221-2"></head>
 <body class="rumbo-locked">
 <div class="app" id="app">
  <aside class="rail" id="rail"></aside>
@@ -988,5 +988,5 @@ onAuthStateChanged(auth,user=>{
 </script>
 
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
-<script src="./motion.js" defer></script>
+<script src="./motion.js?v=20261221-2" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>

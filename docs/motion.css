@@ -1,0 +1,54 @@
+/* Rumbo · movimiento sutil y accesible */
+#view .card,
+#view .agenda-day,
+#view .btn,
+#view .nb,
+#view .dock button,
+#view .chip,
+#view .ib {
+  transition: transform .22s cubic-bezier(.2,.7,.2,1), box-shadow .22s ease,
+    border-color .22s ease, background-color .22s ease, color .22s ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #view .card:not(.flat):hover { transform: translateY(-2px); }
+  #view .btn:hover, #view .ib:hover { transform: translateY(-1px); }
+  #view .agenda-day:hover { transform: translateY(-2px); }
+}
+#view .rumbo-enter {
+  animation: rumbo-enter .42s cubic-bezier(.2,.75,.25,1) both;
+  animation-delay: var(--rumbo-delay, 0ms);
+}
+@keyframes rumbo-enter {
+  from { opacity:0; transform:translateY(12px) scale(.99); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+.rumbo-guide {
+  position:relative; display:flex; align-items:flex-start; gap:12px;
+  margin:0 0 16px; padding:14px 16px;
+  border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));
+  border-radius:14px;
+  background:linear-gradient(115deg,var(--accent-soft),var(--surface) 78%);
+  color:var(--ink); box-shadow:0 8px 24px -20px rgba(20,65,120,.35);
+  animation:rumbo-enter .36s ease both;
+}
+.rumbo-guide__mark {
+  display:grid; place-items:center; flex:none; width:30px; height:30px;
+  border-radius:10px; background:var(--accent); color:#fff; font-size:17px;
+}
+.rumbo-guide__copy { min-width:0; flex:1; }
+.rumbo-guide__title { display:block; margin:0 0 3px; font:700 14px/1.35 var(--fd); }
+.rumbo-guide__text { display:block; color:var(--ink2); font-size:12px; line-height:1.55; }
+.rumbo-guide__dismiss {
+  flex:none; border:0; border-radius:8px; padding:5px 8px;
+  background:transparent; color:var(--ink3); font:600 11px var(--fb); cursor:pointer;
+}
+.rumbo-guide__dismiss:hover { background:var(--surface); color:var(--ink); }
+@media (max-width:520px) {
+  .rumbo-guide { padding:12px; gap:9px; }
+  .rumbo-guide__dismiss { padding:5px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #view .card, #view .agenda-day, #view .btn, #view .nb, #view .dock button,
+  #view .chip, #view .ib { transition:none !important; }
+  #view .rumbo-enter, .rumbo-guide { animation:none !important; }
+}

@@ -7,6 +7,9 @@ on:
       - "docs/sw.js"
       - "docs/pwa-install.js"
       - "docs/icon*.svg"
+      - "docs/icon-*.png"
+      - "docs/motion.css"
+      - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
       - ".github/workflows/pwa-validation.yml"
   push:
@@ -46,12 +49,20 @@ jobs:
             const path = 'docs/' + icon.src.replace(/^\.\//, '');
             if (!fs.existsSync(path)) throw new Error('Missing manifest icon: ' + path);
           }
-          for (const path of ['docs/sw.js', 'docs/pwa-install.js', 'docs/index.html', 'docs/PWA-INSTALACION.md']) {
+          for (const path of ['docs/sw.js', 'docs/pwa-install.js', 'docs/motion.js', 'docs/motion.css', 'docs/index.html', 'docs/PWA-INSTALACION.md', 'docs/icon-180.png', 'docs/icon-192.png', 'docs/icon-512.png']) {
             if (!fs.existsSync(path)) throw new Error('Missing PWA file: ' + path);
           }
           const html = fs.readFileSync('docs/index.html', 'utf8');
           if (!html.includes('manifest.webmanifest')) throw new Error('Manifest link missing from index.html');
           if (!html.includes('pwa-install.js')) throw new Error('Install helper missing from index.html');
+          if (!html.includes('motion.css') || !html.includes('motion.js')) throw new Error('Motion experience assets missing from index.html');
+          if (!html.includes('apple-touch-icon') || !html.includes('icon-180.png')) throw new Error('Apple touch icon missing');
+          for (const [path, size] of [['docs/icon-180.png', 180], ['docs/icon-192.png', 192], ['docs/icon-512.png', 512]]) {
+            const png = fs.readFileSync(path);
+            if (png.toString('hex', 0, 8) !== '89504e470d0a1a0a' || png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) {
+              throw new Error('Invalid PNG dimensions or signature: ' + path);
+            }
+          }
           const sw = fs.readFileSync('docs/sw.js', 'utf8');
           if (!sw.includes('www.gstatic.com') || !sw.includes('/firebasejs/13.5.1/')) {
             throw new Error('Pinned Firebase SDK offline cache allowlist missing');

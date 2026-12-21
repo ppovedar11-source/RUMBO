@@ -29,7 +29,8 @@ El Service Worker solo almacena módulos bajo el host y la versión exactos de F
 
 ## Validación antes de publicar
 - [ ] Manifest accesible y JSON válido.
-- [ ] Icono normal y maskable reconocidos por Chromium.
+- [x] Iconos PNG de 180×180, 192×192 y 512×512 incluidos; icono SVG maskable conservado.
+- [ ] Iconos reconocidos por Chromium en dispositivos físicos.
 - [ ] Instalación comprobada en Android/Chrome real.
 - [ ] Añadir a pantalla de inicio comprobado en iPhone/Safari real.
 - [ ] Instalación de escritorio comprobada.
@@ -39,6 +40,6 @@ El Service Worker solo almacena módulos bajo el host y la versión exactos de F
 - [ ] No se borran cachés ajenas a Rumbo.
 
 ## Limitaciones conocidas de esta iteración
-- Los iconos del manifest son SVG. Para máxima compatibilidad con dispositivos y especialmente con la pantalla de inicio de iOS, conviene añadir PNG de 180×180, 192×192 y 512×512, y declarar el `apple-touch-icon` PNG.
+- Se incluyen PNG de 180×180 para `apple-touch-icon`, 192×192 y 512×512 para el manifest; el SVG maskable se conserva como alternativa. La compatibilidad final debe comprobarse en dispositivos reales.
 - La compatibilidad real debe verificarse en dispositivos físicos; las comprobaciones estáticas de CI no sustituyen esa prueba.
 - Esta entrega no es una app nativa publicada en Google Play o App Store.

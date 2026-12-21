@@ -883,7 +883,7 @@ function viewSocial(){
  <div class="rumbo-social-footer"><span class="small muted">Estamos preparando la primera versión. Aquí no mostramos amigos ni rankings ficticios.</span><button class="btn" data-act="socialRoadmap">Ver cómo funcionará</button></div>`;
 }
 
-const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,estadisticas:viewStatistics,social:viewSocial};
+const VIEWS={hoy:viewToday,agenda:viewAgenda,habitos:viewHabits,objetivos:viewGoals,diario:viewJournal,enfoque:viewFocus,progreso:viewProgress,estadisticas:viewStatistics,social:viewSocial};
 function taskModal(t){if(!t)return;ui.mt=t.id;openModal(`<div class="row between"><h2>Editar tarea</h2><button class="ib" data-act="closeModal" aria-label="Cerrar">${ico('x')}</button></div><div class="field"><label for="et-name">Tarea</label><input id="et-name" type="text" maxlength="120" value="${esc(t.t)}"></div><div class="grid2"><div class="field"><label for="et-date">Fecha</label><input id="et-date" type="date" value="${esc(t.date||TODAY())}"></div><div class="field"><label for="et-time">Hora</label><input id="et-time" type="time" value="${esc(t.time||'')}"></div></div><label class="small"><input id="et-reminder" type="checkbox" ${t.reminder?'checked':''}> Avisarme a esa hora (requiere permiso)</label><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="saveTask">Guardar</button></div>`) }
 function viewAgenda(){
  if(ui.agendaMode==='week')return viewAgendaWeek();

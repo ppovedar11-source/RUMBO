@@ -868,7 +868,7 @@ function welcome(){const c=DB.state==='connecting';return`<div class="wel"><svg 
 <div class="field" style="width:100%;text-align:left"><label for="w-name">¿Cómo te llamas?</label><input type="text" id="w-name" maxlength="40" value="${esc(S.meta.name)}" placeholder="Tu nombre"></div>
 <div class="stack" style="width:100%"><button class="btn pri" data-act="startDemo" ${c?'disabled':''}>${ico('spark')} Explorar con datos de ejemplo</button><button class="btn" data-act="startBlank" ${c?'disabled':''}>Empezar en blanco</button><label class="btn ghost" style="cursor:pointer">Importar una copia<input type="file" accept="application/json,.json" data-change="import" hidden></label></div>${c?'<div class="small muted">Conectando con tu espacio…</div>':''}</div>`}
 function render(){tip.hidden=true;const ok=S.meta.onboarded;document.body.classList.toggle('welcome',!ok);
- $('#view').innerHTML=ok?(VIEWS[ui.tab]||viewToday)():welcome();chrome();
+ const page=ok?(VIEWS[ui.tab]||viewToday)():welcome();$('#view').innerHTML=ok&&ui.tab!=='hoy'?`<div class="rumbo-section-banner"><span>RUMBO · DESARROLLO PERSONAL</span><strong>Tu progreso se construye paso a paso.</strong><i>EXPLORA TU EVOLUCIÓN</i></div>${page}`:page;chrome();
  if(ui.refocus){const f=$('#'+ui.refocus);f&&f.focus();ui.refocus=null}}
 function chrome(){const nav=TABS.map(([id,n,i])=>`<button class="nb ${ui.tab===id?'on':''}" data-act="go" data-t="${id}" aria-current="${ui.tab===id}">${ico(i)}<span>${n}</span></button>`).join('');
  const logo=`<svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M20 7l5 13-5 13-5-13z" fill="var(--accent)"/></svg>`;
@@ -987,6 +987,6 @@ onAuthStateChanged(auth,user=>{
 });
 </script>
 
-<script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Rumbo offline:',e)));</script>
+<script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
 <script src="./motion.js" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>

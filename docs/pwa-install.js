@@ -7,6 +7,8 @@
     (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
   let installPrompt = window.rumboInstallPrompt || null;
   let panel;
+  const DISMISSED_KEY = "rumbo-pwa-install-dismissed-v1";
+  const wasDismissed = () => { try { return window.localStorage.getItem(DISMISSED_KEY) === "1"; } catch { return false; } };
 
   const removePanel = () => {
     if (panel) panel.remove();
@@ -14,7 +16,7 @@
   };
 
   const showPanel = () => {
-    if (panel || (!installPrompt && !isIOS)) return;
+    if (panel || wasDismissed() || (!installPrompt && !isIOS)) return;
 
     panel = document.createElement("aside");
     panel.setAttribute("aria-label", "Instalar Rumbo");
@@ -72,7 +74,10 @@
       action.remove();
     });
 
-    close.addEventListener("click", removePanel);
+    close.addEventListener("click", () => {
+      try { window.localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* Storage may be unavailable in private browsing. */ }
+      removePanel();
+    });
     panel.append(message, action, close);
     document.body.appendChild(panel);
   };

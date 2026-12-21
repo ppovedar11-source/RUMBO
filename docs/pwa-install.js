@@ -66,6 +66,7 @@
         } finally {
           installPrompt = null;
           window.rumboInstallPrompt = null;
+          removePanel();
         }
         return;
       }

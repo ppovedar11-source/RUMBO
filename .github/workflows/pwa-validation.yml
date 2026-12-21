@@ -47,7 +47,7 @@ jobs:
           let count = 0;
           for (const [, attrs, source] of matches) {
             if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["']application\/(ld\+json|json)["']/i.test(attrs) || !source.trim()) continue;
-            const file = `/tmp/rumbo-inline-${count++}.js`;
+            const file = `/tmp/rumbo-inline-${count++}.mjs`;
             fs.writeFileSync(file, source);
             require('node:child_process').execFileSync(process.execPath, ['--check', file], {stdio:'inherit'});
           }

@@ -12,6 +12,7 @@ permissions:
   pull-requests: write
 
 jobs:
+  # Isolated Firebase preview channel; never deploys to live.
   preview:
     runs-on: ubuntu-latest
     steps:

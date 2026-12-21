@@ -509,3 +509,56 @@ body:not(.welcome){background:radial-gradient(ellipse at 82% 0%,rgba(72,125,255,
  .dock::-webkit-scrollbar{display:none}
  .dock button{flex:0 0 76px;min-width:76px}
 }
+
+
+/* Rumbo · Hoy: menos paneles, más claridad */
+.rumbo-today-head{align-items:flex-end;margin-bottom:16px}
+.rumbo-today-head h1{margin-bottom:3px}
+.rumbo-today-subtitle{margin:0;color:var(--ink3);font-size:13px}
+.rumbo-date-nav{gap:6px;flex-shrink:0}
+.rumbo-today-summary{display:flex;align-items:center;gap:22px;padding:15px 19px;margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(110deg,var(--surface),var(--surface2));box-shadow:var(--shadow)}
+.rumbo-today-progress{display:flex;align-items:center;gap:12px;min-width:170px}
+.rumbo-today-progress-ring{--today-pct:0%;display:grid;place-items:center;position:relative;width:49px;height:49px;flex:0 0 49px;border-radius:50%;background:conic-gradient(var(--accent) var(--today-pct),var(--line) 0)}
+.rumbo-today-progress-ring:before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
+.rumbo-today-progress-ring b{position:relative;font-size:13px;color:var(--ink)}
+.rumbo-today-progress-ring small{font-size:9px}
+.rumbo-today-progress>div,.rumbo-today-stat>div{display:grid;gap:3px}
+.rumbo-today-progress strong,.rumbo-today-stat strong{font-size:14px;font-weight:750;color:var(--ink)}
+.rumbo-today-progress>div>span,.rumbo-today-stat>div>span{font-size:11px;color:var(--ink3)}
+.rumbo-today-divider{width:1px;height:34px;background:var(--line)}
+.rumbo-today-stat{display:flex;align-items:center;gap:10px;min-width:130px}
+.rumbo-today-stat-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-weight:800}
+.rumbo-today-focus{margin-left:auto;white-space:nowrap}
+.rumbo-today-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);align-items:start;gap:15px}
+.rumbo-today-main,.rumbo-today-side>.card{min-width:0}
+.rumbo-today-section-head{margin-bottom:8px}
+.rumbo-today-section-head h2{margin:3px 0 0;font-size:18px}
+.rumbo-today-add-task{margin-top:11px}
+.rumbo-today-add-task input{min-width:0}
+.rumbo-task-extra{margin-top:8px}
+.rumbo-today-details{padding:0;overflow:hidden}
+.rumbo-today-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:13px 17px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:var(--ink2)}
+.rumbo-today-details>summary::-webkit-details-marker{display:none}
+.rumbo-today-details>summary:after{content:"＋";color:var(--ink3);font-size:17px;font-weight:400}
+.rumbo-today-details[open]>summary:after{content:"−"}
+.rumbo-checkin-content{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 17px 17px}
+.rumbo-today-goals{padding:16px 17px 5px}
+.rumbo-today-details>button{margin:0 17px 15px}
+.rumbo-week-details{margin-top:12px}
+.rumbo-week-details .weekstrip{padding:0 16px 16px}
+.rumbo-week-details h2{font-size:15px;margin:0}
+.rumbo-today-question{padding:0 17px;margin:0 0 12px;font:500 17px/1.45 var(--fd);color:var(--ink)}
+@media(max-width:900px){.rumbo-today-layout{grid-template-columns:1fr}.rumbo-today-side{display:grid;grid-template-columns:1fr 1fr;align-items:start}.rumbo-today-side>.card:first-child{grid-row:span 2}}
+@media(max-width:620px){
+ .rumbo-today-summary{gap:12px;flex-wrap:wrap;padding:13px}
+ .rumbo-today-progress{min-width:calc(50% - 8px)}
+ .rumbo-today-divider{display:none}
+ .rumbo-today-stat{min-width:calc(50% - 8px)}
+ .rumbo-today-focus{width:100%;margin:2px 0 0}
+ .rumbo-today-side{display:flex}
+ .rumbo-today-head{align-items:flex-start}
+ .rumbo-today-head h1{font-size:26px}
+ .rumbo-today-subtitle{max-width:250px}
+ .rumbo-checkin-content{grid-template-columns:1fr}
+ .rumbo-today-details>summary{min-height:46px}
+}

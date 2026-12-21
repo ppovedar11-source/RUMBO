@@ -562,3 +562,23 @@ body:not(.welcome){background:radial-gradient(ellipse at 82% 0%,rgba(72,125,255,
  .rumbo-checkin-content{grid-template-columns:1fr}
  .rumbo-today-details>summary{min-height:46px}
 }
+
+
+/* Hoy · jerarquía revisada: semana, acciones, resumen */
+.rumbo-today-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"priority habits";align-items:start}
+.rumbo-today-main{grid-area:habits}
+.rumbo-today-side{display:contents}
+.rumbo-today-side>section:first-child{grid-area:priority}
+.rumbo-today-side>.rumbo-today-details{grid-column:1/-1}
+.rumbo-today-summary{margin-top:15px;opacity:.94}
+.rumbo-week-details{margin:0 0 12px}
+.rumbo-week-details>summary{min-height:42px}
+@media(max-width:900px){
+ .rumbo-today-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"priority" "habits"}
+ .rumbo-today-side>.rumbo-today-details{grid-column:1}
+ .rumbo-today-main{grid-column:1}
+}
+@media(max-width:620px){
+ .rumbo-today-summary{margin-top:12px}
+ .rumbo-today-layout{gap:11px}
+}

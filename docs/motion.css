@@ -118,3 +118,130 @@ body { background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--acce
   #view .rumbo-enter,#view .card:not(.flat),#toasts .toast { animation:none !important; }
   #view .card,#view .agenda-day,#view .wd,#view .btn,#view .ib,#view .chk,#view .dot,.nb,.dock button { transition:none !important; }
 }
+
+
+/* Rumbo · Kinetic identity v3 — movimiento visible, útil y con recompensa */
+:root {
+  --bg:#f6f2ff !important;
+  --surface:#fff !important;
+  --surface2:#eee8ff !important;
+  --ink:#1d1238 !important;
+  --ink2:#66577f !important;
+  --ink3:#9386aa !important;
+  --line:#e1d7f5 !important;
+  --line2:#c9b8ec !important;
+  --accent:#7544ff !important;
+  --accent-ink:#fff !important;
+  --accent-soft:#e9ddff !important;
+  --good:#087f65 !important;
+  --good-soft:#d5faec !important;
+  --s1:#7544ff !important; --s2:#ff684d !important; --s3:#00b894 !important;
+  --s4:#f5b52e !important; --s5:#ed4f9d !important; --s6:#8abf35 !important;
+  --s7:#338cff !important; --s8:#b14be8 !important;
+  --shadow:0 3px 8px rgba(67,35,135,.08),0 22px 55px -28px rgba(75,40,160,.38) !important;
+}
+:root[data-theme="dark"] {
+  --bg:#100b20 !important; --surface:#1b1430 !important; --surface2:#281d43 !important;
+  --ink:#f7f1ff !important; --ink2:#c7b9df !important; --ink3:#9585b3 !important;
+  --line:#392b55 !important; --line2:#574174 !important;
+  --accent:#b18aff !important; --accent-ink:#1a1030 !important; --accent-soft:#382653 !important;
+  --good:#55e0b0 !important; --good-soft:#153c34 !important;
+  --s1:#b18aff !important; --s2:#ff9078 !important; --s3:#4de0bd !important;
+  --s4:#ffd36c !important; --s5:#ff83bd !important; --s6:#b3df72 !important;
+  --s7:#7db9ff !important; --s8:#d49aff !important;
+  --shadow:0 4px 12px rgba(0,0,0,.28),0 24px 58px -26px rgba(0,0,0,.72) !important;
+}
+@media (prefers-color-scheme:dark) {
+ :root:not([data-theme="light"]) {
+  --bg:#100b20 !important;--surface:#1b1430 !important;--surface2:#281d43 !important;
+  --ink:#f7f1ff !important;--ink2:#c7b9df !important;--ink3:#9585b3 !important;
+  --line:#392b55 !important;--line2:#574174 !important;
+  --accent:#b18aff !important;--accent-ink:#1a1030 !important;--accent-soft:#382653 !important;
+  --good:#55e0b0 !important;--good-soft:#153c34 !important;
+  --s1:#b18aff !important;--s2:#ff9078 !important;--s3:#4de0bd !important;
+  --s4:#ffd36c !important;--s5:#ff83bd !important;--s6:#b3df72 !important;
+  --s7:#7db9ff !important;--s8:#d49aff !important;
+  --shadow:0 4px 12px rgba(0,0,0,.28),0 24px 58px -26px rgba(0,0,0,.72) !important;
+ }
+}
+body:not(.welcome) {
+ background:
+  radial-gradient(ellipse at 4% 2%,rgba(117,68,255,.17),transparent 31%),
+  radial-gradient(ellipse at 96% 28%,rgba(237,79,157,.09),transparent 28%),
+  var(--bg) !important;
+}
+#view { perspective:1100px; }
+#view > .rumbo-guide { animation:rumbo-guide-arrive .8s cubic-bezier(.16,1,.3,1) both; }
+#view .rumbo-enter {
+ animation:rumbo-card-arrive .82s cubic-bezier(.16,1,.3,1) both;
+ animation-delay:var(--rumbo-delay,0ms);
+ transform-origin:50% 80%;
+}
+@keyframes rumbo-card-arrive {
+ 0% { opacity:0; transform:translate3d(0,42px,0) scale(.91) rotateX(8deg); filter:blur(7px); }
+ 68% { opacity:1; transform:translate3d(0,-7px,0) scale(1.018) rotateX(0); filter:blur(0); }
+ 100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:none; }
+}
+@keyframes rumbo-guide-arrive {
+ 0% {opacity:0;transform:translateY(-22px) scale(.94)}
+ 70% {opacity:1;transform:translateY(4px) scale(1.01)}
+ 100% {opacity:1;transform:none}
+}
+#view .card {
+ border-radius:24px !important;
+ box-shadow:0 4px 10px rgba(58,30,120,.05),0 18px 42px -26px rgba(74,38,150,.28) !important;
+ transition:transform .42s cubic-bezier(.2,.9,.2,1),box-shadow .42s,border-color .3s !important;
+}
+#view .card:not(.flat):hover {
+ transform:translateY(-7px) scale(1.012) !important;
+ box-shadow:0 24px 52px -25px rgba(89,48,190,.38) !important;
+}
+#view .btn {
+ border-radius:14px !important; min-height:44px;
+ transition:transform .24s cubic-bezier(.2,.9,.2,1),box-shadow .24s,filter .24s !important;
+}
+#view .btn.pri {
+ background:linear-gradient(115deg,#7544ff,#a34cff 58%,#e14fa7) !important;
+ border-color:transparent !important;
+ box-shadow:0 9px 22px -9px rgba(117,68,255,.75) !important;
+}
+#view .btn.pri:hover { transform:translateY(-4px) scale(1.035) !important;filter:saturate(1.18) brightness(1.06);box-shadow:0 16px 30px -10px rgba(117,68,255,.8) !important; }
+#view .btn:active { transform:translateY(1px) scale(.96) !important; }
+#view .chk,#view .dot {
+ transition:transform .32s cubic-bezier(.16,1,.3,1),background .25s,box-shadow .3s !important;
+}
+#view .chk.on { animation:rumbo-check-pop .52s cubic-bezier(.16,1,.3,1);box-shadow:0 0 0 7px color-mix(in srgb,var(--good) 16%,transparent),0 8px 18px -6px var(--good) !important; }
+#view .dot.on { animation:rumbo-check-pop .48s cubic-bezier(.16,1,.3,1);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 18%,transparent) !important; }
+@keyframes rumbo-check-pop {0%{transform:scale(.55) rotate(-18deg)}55%{transform:scale(1.28) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
+.nb,.dock button {transition:transform .28s cubic-bezier(.16,1,.3,1),background .25s,color .25s,box-shadow .25s !important}
+.nb.on {background:linear-gradient(110deg,var(--accent-soft),var(--surface)) !important;box-shadow:inset 4px 0 var(--accent),0 8px 22px -17px var(--accent) !important}
+.nb.on svg {filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--accent) 45%,transparent))}
+.dock button.on {transform:translateY(-5px) scale(1.08) !important;color:var(--accent) !important}
+.dock button.on svg {filter:drop-shadow(0 4px 6px color-mix(in srgb,var(--accent) 40%,transparent))}
+#view .agenda-day:hover,#view .wd:hover {transform:translateY(-5px) scale(1.06) !important}
+#view .ring {filter:drop-shadow(0 12px 15px color-mix(in srgb,var(--accent) 25%,transparent))}
+#view .bar i,#view .xpbar i {transition:width .8s cubic-bezier(.16,1,.3,1) !important}
+#view .rumbo-guide {border-radius:20px;background:linear-gradient(115deg,var(--accent-soft),var(--surface) 72%);box-shadow:0 14px 34px -20px var(--accent)}
+#view .rumbo-guide__mark {background:linear-gradient(135deg,#7544ff,#ed4f9d);color:white;animation:rumbo-star-turn 4s ease-in-out infinite}
+@keyframes rumbo-star-turn {0%,75%,100%{transform:rotate(0) scale(1)}85%{transform:rotate(22deg) scale(1.14)}}
+#view.rumbo-reward::after {
+ content:"";position:absolute;inset:-12px;pointer-events:none;border-radius:28px;
+ background:radial-gradient(ellipse at 50% 38%,rgba(172,119,255,.20),transparent 55%);
+ animation:rumbo-reward-flash .7s ease-out both;
+}
+#view.rumbo-reward {position:relative}
+@keyframes rumbo-reward-flash {0%{opacity:0;transform:scale(.94)}35%{opacity:1}100%{opacity:0;transform:scale(1.04)}}
+#view .rumbo-guide__dismiss {border-radius:999px;transition:transform .2s,background .2s}
+#view .rumbo-guide__dismiss:hover {transform:scale(1.06)}
+@media(max-width:860px) {
+ body:not(.welcome) {background:radial-gradient(ellipse at 0% 0%,rgba(117,68,255,.18),transparent 45%),var(--bg) !important}
+ #view .card {border-radius:20px !important}
+ .dock {background:color-mix(in srgb,var(--surface) 88%,transparent) !important;backdrop-filter:blur(22px);border-top:1px solid color-mix(in srgb,var(--accent) 18%,var(--line))}
+}
+@media(prefers-reduced-motion:reduce) {
+ #view .rumbo-enter,#view .rumbo-guide__mark,#view .chk.on,#view .dot.on {animation:none !important}
+ #view .card,#view .btn,#view .chk,#view .dot,.nb,.dock button {transition:none !important}
+}
+
+#view .rumbo-tap {animation:rumbo-tap-impact .46s cubic-bezier(.16,1,.3,1) both}
+@keyframes rumbo-tap-impact {0%{transform:scale(1)}38%{transform:scale(.88) rotate(-3deg)}72%{transform:scale(1.13) rotate(2deg)}100%{transform:scale(1) rotate(0)}}

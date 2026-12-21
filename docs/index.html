@@ -854,7 +854,7 @@ function viewStatistics(){
  const completedGoals=S.goals.list.filter(g=>g.status==='done').length;
  const avg=weeks.filter(w=>w.has).length?Math.round(sum(weeks.filter(w=>w.has).map(w=>w.v))/weeks.filter(w=>w.has).length):0;
  const bar=(value,max)=>Math.max(value>0?5:0,Math.round(value/Math.max(1,max)*100));
- return `<div class="head"><div><div class="label">Tu evolución, con datos reales</div><h1>Estadísticas</h1><p class="muted">Entiende tus hábitos, tu concentración y el progreso que estás construyendo.</p></div><span class="chip">Últimas 8 semanas</span></div>
+ return `<div class="head"><div><div class="label">Tu evolución, con datos reales</div><h1>Estadísticas</h1><p class="muted">Entiende tus hábitos, tu concentración y el progreso que estás construyendo.</p></div><div class="row wrap" style="justify-content:flex-end;gap:8px"><span class="chip">Últimas 8 semanas</span><button class="btn sm" data-act="go" data-t="progreso">Rueda de la vida y logros</button></div></div>
  <div class="rumbo-stat-kpis">
   <article class="rumbo-stat-kpi"><span>Constancia media</span><strong>${avg}<small>%</small></strong><i>Semanas con registros</i></article>
   <article class="rumbo-stat-kpi"><span>Enfoque esta semana</span><strong>${Math.floor(focusWeek/60)}<small> h ${focusWeek%60} min</small></strong><i>${totalSessions} sesiones en total</i></article>

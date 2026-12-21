@@ -1,5 +1,7 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v4";
+const CACHE_NAME = "rumbo-shell-v5";
+const FIREBASE_SDK_HOST = "www.gstatic.com";
+const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -34,6 +36,28 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // Cache only the pinned Firebase SDK modules used by Rumbo. This lets
+  // an already-opened app load its shell offline without caching arbitrary
+  // third-party traffic.
+  if (url.hostname === FIREBASE_SDK_HOST && url.pathname.startsWith(FIREBASE_SDK_PATH)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && (response.type === "cors" || response.type === "basic")) {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return Response.error();
+      }
+    })());
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v3";
+const CACHE_NAME = "rumbo-shell-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -38,10 +38,10 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
         if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
           if (url.pathname === "/" || url.pathname.endsWith("/index.html")) {
             await cache.put("./index.html", response.clone());
@@ -49,10 +49,10 @@ self.addEventListener("fetch", event => {
         }
         return response;
       } catch {
-        const exact = await caches.match(request);
+        const exact = await cache.match(request);
         if (exact) return exact;
         if (url.pathname === "/" || url.pathname.endsWith("/index.html")) {
-          return (await caches.match("./index.html")) || Response.error();
+          return (await cache.match("./index.html")) || Response.error();
         }
         return new Response(
           "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Sin conexión · Rumbo</title><body style=\"font:16px system-ui;padding:2rem;max-width:36rem;margin:auto\"><h1>Ahora mismo no hay conexión</h1><p>Vuelve a conectarte a internet para abrir esta sección de Rumbo.</p><a href=\"./\">Volver a Rumbo</a></body></html>",

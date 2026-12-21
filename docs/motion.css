@@ -90,11 +90,6 @@ body { background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--acce
   65% { opacity:1; transform:translateY(-4px) scale(1.012); filter:blur(0); }
   100% { opacity:1; transform:translateY(0) scale(1); filter:none; }
 }
-#view .card:not(.flat) { animation:rumbo-card-arrive .55s cubic-bezier(.16,1,.3,1) both; }
-@keyframes rumbo-card-arrive {
-  from { opacity:.4; transform:translateY(16px) scale(.975); }
-  to { opacity:1; transform:translateY(0) scale(1); }
-}
 .rumbo-guide {
   border-radius:18px; padding:17px 18px;
   background:linear-gradient(118deg,var(--accent-soft),var(--surface) 72%);

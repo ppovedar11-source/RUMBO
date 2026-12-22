@@ -69,7 +69,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response && response.ok) {
           await cache.put(request, response.clone());
           if (url.pathname === "/" || url.pathname.endsWith("/index.html")) {

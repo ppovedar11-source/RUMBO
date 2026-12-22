@@ -327,6 +327,23 @@ body.rumbo-locked #rumbo-landing{display:block}
 @media(min-width:1200px) and (min-height:760px){.rumbo-today-hero{padding-block:18px}.rumbo-today-main,.rumbo-today-priorities{padding-block:14px}.rumbo-today-habit-list .hrow{padding-block:6px}}
 @media(prefers-reduced-motion:reduce){.rumbo-today-hero,.rumbo-today-metric{transition:none!important}}
 
+/* Feedback polish: clarity, AI entry point and time controls */
+.rumbo-today-priorities .rumbo-today-section-head .label{letter-spacing:.11em}
+.rumbo-next-step,.rumbo-ai-entry{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,var(--surface),var(--surface2,var(--surface)));box-shadow:var(--shadow)}
+.rumbo-next-step h2,.rumbo-ai-entry h2{font-size:16px;margin:5px 0}
+.rumbo-next-step p,.rumbo-ai-entry p{margin:5px 0 12px;line-height:1.5}
+.rumbo-ai-entry{display:flex;align-items:flex-start;gap:13px;border-color:color-mix(in srgb,var(--accent) 32%,var(--line));background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 13%,var(--surface)),var(--surface) 72%)}
+.rumbo-ai-mark{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;background:var(--accent-soft);color:var(--accent);font-size:23px}
+.rumbo-ai-copy{min-width:0}.rumbo-ai-copy .btn{margin-top:2px}
+.task-form-extra{gap:12px!important;margin-top:9px!important}
+.task-form-extra label:first-child{gap:9px!important}
+.task-form-extra input[type=time]{appearance:none;-webkit-appearance:none;min-width:142px!important;width:142px!important;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface2,var(--surface));color:var(--ink);font:600 13px var(--fb);font-variant-numeric:tabular-nums;accent-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);transition:border-color .18s,box-shadow .18s}
+.task-form-extra input[type=time]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.task-form-extra label:has(input[type=checkbox]){min-height:38px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface2,var(--surface))}
+.task-form-extra input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+@media(max-width:680px){.rumbo-ai-entry,.rumbo-next-step{padding:14px}.task-form-extra input[type=time]{min-width:132px!important;width:132px!important}}
+
+
 </style>
 </head>
 <body class="rumbo-locked">
@@ -574,13 +591,14 @@ function viewTodayBase(){
    <button class="btn ghost sm rumbo-today-manage" data-act="go" data-t="habitos">Gestionar hábitos ${ico('cr')}</button>
   </section>
   <div class="stack rumbo-today-side">
-   <section class="card rumbo-today-priorities"><div class="row between rumbo-today-section-head"><div><div class="label">ENFOQUE DEL DÍA</div><h2>Prioridades</h2></div><span class="chip ${pending?'warn':'good'}">${pending} pendientes</span></div>
+   <section class="card rumbo-today-priorities"><div class="row between rumbo-today-section-head"><div><div class="label">LO IMPORTANTE</div><h2>Prioridades</h2></div><span class="chip ${pending?'warn':'good'}">${pending} pendientes</span></div>
     ${tasks.length?tasks.map(t=>`<div class="hrow"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}">${ico('habits')}</button><span class="grow ${t.done?'tdone':''}">${t.time?`<span class="task-time">${esc(t.time)} · </span>`:''}${esc(t.t)}</span><button class="ib" data-act="editTask" data-id="${t.id}" aria-label="Editar">${ico('edit')}</button><button class="ib" data-act="delTask" data-id="${t.id}" aria-label="Eliminar">${ico('x')}</button></div>`).join(''):`<div class="rumbo-today-empty">Tu lista está despejada. Añade una prioridad para empezar.</div>`}
     ${carry.length?`<div class="small muted" style="margin:10px 0 2px">Pendiente de días anteriores</div>${carry.map(t=>`<div class="hrow"><span class="grow">${esc(t.t)}</span><button class="btn sm" data-act="moveTask" data-id="${t.id}" data-d="${d}">Pasar a hoy</button></div>`).join('')}`:''}
     <form data-submit="task" class="row rumbo-today-add-task"><input type="text" id="task-in" placeholder="Añadir una prioridad…" maxlength="120" aria-label="Nueva prioridad" required><button class="btn pri" aria-label="Añadir">${ico('plus')}</button></form>
     <div class="task-form-extra rumbo-task-extra"><label>Hora <input type="time" name="task-time"></label><label><input type="checkbox" name="task-reminder"> Avisarme</label></div>
    </section>
-   <details class="card rumbo-today-details"><summary>Mi semana</summary><p class="small muted" style="margin:10px 0">Semana del ${esc(fmt(mon,{day:'numeric',month:'short'}))} al ${esc(fmt(addD(mon,6),{day:'numeric',month:'short'}))}</p><div class="weekstrip">${week}</div></details>
+   <section class="card rumbo-next-step"><div class="label">TU SIGUIENTE PASO</div><h2>${pending?'Empieza por lo importante':'Tienes el camino despejado'}</h2><p class="small muted">${pending?'Completa una prioridad pendiente y libera espacio mental.':'Añade una prioridad o dedica unos minutos a uno de tus hábitos.'}</p><button class="btn ghost sm" data-act="${pending?'toggleTask':'go'}" ${pending?`data-id="${tasks.find(t=>!t.done)?.id||''}"`:'data-t="enfoque"'}>${pending?'Marcar primera prioridad':'Iniciar enfoque'} ${ico('cr')}</button></section>
+   <section class="card rumbo-ai-entry"><div class="rumbo-ai-mark">✦</div><div class="rumbo-ai-copy"><div class="label">ASISTENTE RUMBO</div><h2>Despeja tu mente. Ordena tu día.</h2><p class="small muted">Planifica prioridades, encuentra el siguiente paso y convierte tus ideas en acción.</p><a class="btn pri sm" href="./assistant.html">Hablar con el asistente ${ico('cr')}</a></div></section>
    <details class="card rumbo-today-details"><summary>Objetivos en marcha (${goals.length})</summary><div class="rumbo-today-goals">${goals.length?goals.map(g=>{const p=goalPct(g),dl=g.deadline?diff(g.deadline,td):null;return`<div style="margin:12px 0"><div class="row between"><span style="font-weight:500">${esc(g.title)}</span><span class="mono small">${p}%</span></div><div class="bar" style="margin:6px 0 4px;--c:var(--s${AREA(g.area).c+1})"><i style="width:${p}%"></i></div><div class="small muted">${dl===null?'Sin fecha':dl<0?'Vencido hace '+(-dl)+' d':'Quedan '+dl+' días'}</div></div>`}).join(''):'<div class="empty">Añade un objetivo para verlo aquí.</div>'}</div><button class="btn ghost sm" data-act="go" data-t="objetivos">Ver objetivos</button></details>
    <details class="card rumbo-today-details"><summary>¿Cómo estás hoy?</summary><div class="rumbo-checkin-content" style="margin-top:12px"><div><div class="small muted" style="margin-bottom:7px">Ánimo ${en.mood?'· '+MOODS[en.mood-1]:''}</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.mood===n?'on':''}" data-act="setMood" data-f="mood" data-v="${n}" title="${MOODS[n-1]}" aria-pressed="${en.mood===n}">${n}</button>`).join('')}</div></div><div><div class="small muted" style="margin-bottom:7px">Energía</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.energy===n?'on':''}" data-act="setMood" data-f="energy" data-v="${n}" aria-pressed="${en.energy===n}">${n}</button>`).join('')}</div></div></div></details>
   </div>

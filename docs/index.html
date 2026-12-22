@@ -345,6 +345,18 @@ body.rumbo-locked #rumbo-landing{display:block}
 
 
 </style>
+
+<style id="rumbo-feedback-controls-v2">
+/* Selector horario: controles táctiles claros y coherentes con Rumbo. */
+.task-form-extra{display:flex;align-items:center;gap:12px!important;flex-wrap:wrap;margin-top:10px!important}
+.task-form-extra label{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);color:var(--ink2);font-size:12px;font-weight:600}
+.task-form-extra input[type=time],#et-time{appearance:none;-webkit-appearance:none;min-height:42px;width:132px;padding:8px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);color:var(--ink);font:600 14px var(--fm);font-variant-numeric:tabular-nums;accent-color:var(--accent);box-shadow:inset 0 1px 2px rgba(15,23,42,.04)}
+.task-form-extra input[type=time]:focus-visible,#et-time:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.task-form-extra input[type=checkbox],#et-reminder{width:17px;height:17px;accent-color:var(--accent);margin:0}
+#et-time{width:100%;min-height:46px}
+.rumbo-today-priorities .rumbo-today-section-head h2{letter-spacing:-.02em}
+@media(max-width:520px){.task-form-extra{align-items:stretch}.task-form-extra label{justify-content:space-between;flex:1 1 100%}.task-form-extra input[type=time]{width:145px}}
+</style>
 </head>
 <body class="rumbo-locked">
 <div class="app" id="app">
@@ -591,7 +603,7 @@ function viewTodayBase(){
    <button class="btn ghost sm rumbo-today-manage" data-act="go" data-t="habitos">Gestionar hábitos ${ico('cr')}</button>
   </section>
   <div class="stack rumbo-today-side">
-   <section class="card rumbo-today-priorities"><div class="row between rumbo-today-section-head"><div><div class="label">LO IMPORTANTE</div><h2>Prioridades</h2></div><span class="chip ${pending?'warn':'good'}">${pending} pendientes</span></div>
+   <section class="card rumbo-today-priorities"><div class="row between rumbo-today-section-head"><div><div class="label">PRIORIDADES DEL DÍA</div><h2>Lo importante</h2></div><span class="chip ${pending?'warn':'good'}">${pending} pendientes</span></div>
     ${tasks.length?tasks.map(t=>`<div class="hrow"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.t)}">${ico('habits')}</button><span class="grow ${t.done?'tdone':''}">${t.time?`<span class="task-time">${esc(t.time)} · </span>`:''}${esc(t.t)}</span><button class="ib" data-act="editTask" data-id="${t.id}" aria-label="Editar">${ico('edit')}</button><button class="ib" data-act="delTask" data-id="${t.id}" aria-label="Eliminar">${ico('x')}</button></div>`).join(''):`<div class="rumbo-today-empty">Tu lista está despejada. Añade una prioridad para empezar.</div>`}
     ${carry.length?`<div class="small muted" style="margin:10px 0 2px">Pendiente de días anteriores</div>${carry.map(t=>`<div class="hrow"><span class="grow">${esc(t.t)}</span><button class="btn sm" data-act="moveTask" data-id="${t.id}" data-d="${d}">Pasar a hoy</button></div>`).join('')}`:''}
     <form data-submit="task" class="row rumbo-today-add-task"><input type="text" id="task-in" placeholder="Añadir una prioridad…" maxlength="120" aria-label="Nueva prioridad" required><button class="btn pri" aria-label="Añadir">${ico('plus')}</button></form>

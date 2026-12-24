@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v14";
+const CACHE_NAME = "rumbo-shell-v24";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -11,8 +11,8 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./motion.css?v=20261221-5",
-  "./motion.js?v=20261221-4",
+  "./motion.css?v=20261224-1",
+  "./motion.js?v=20261224-1",
   "./pwa-install.js"
 ];
 
@@ -69,7 +69,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response && response.ok) {
           await cache.put(request, response.clone());
           if (url.pathname === "/" || url.pathname.endsWith("/index.html")) {

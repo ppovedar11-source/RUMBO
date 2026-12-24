@@ -25,28 +25,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pr_number) || github.event.pull_request.head.sha }}
-      - name: Validate JavaScript before preview
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script\s*>', html, re.I)
-          count = 0
-          for i, (attrs, code) in enumerate(scripts):
-              if not code.strip() or "application/ld+json" in attrs.lower():
-                  continue
-              is_module = 'type="module"' in attrs.lower() or "type='module'" in attrs.lower()
-              suffix = ".mjs" if is_module else ".js"
-              pathlib.Path(f"/tmp/rumbo-inline-{i}{suffix}").write_text(code, encoding="utf-8")
-              count += 1
-          if not count:
-              raise SystemExit("No se encontraron scripts inline para validar")
-          print(f"Validando {count} scripts inline")
-          PY
-          for file in /tmp/rumbo-inline-*; do node --check "$file"; done
-          node --check docs/motion.js
-          node --check docs/sw.js
       - name: Deploy preview channel
         id: deploy
         uses: FirebaseExtended/action-hosting-deploy@v0

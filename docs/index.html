@@ -306,7 +306,7 @@ body.rumbo-locked #rumbo-landing{display:block}
 @media(max-width:560px){#rumbo-landing .lp-wrap{width:min(100% - 28px,1120px)}#rumbo-landing .lp-nav{height:66px}#rumbo-landing .lp-brand{font-size:20px}#rumbo-landing .lp-nav .lp-btn{min-height:38px;padding:8px 11px;font-size:12px}#rumbo-landing .lp-nav .secondary{display:none}#rumbo-landing .lp-hero{padding:14px 0 28px}#rumbo-landing h1{font-size:clamp(42px,13vw,58px)}#rumbo-landing .lp-preview{padding:16px}#rumbo-landing .lp-features,#rumbo-landing .lp-steps{grid-template-columns:1fr}#rumbo-landing .lp-section{padding:46px 0}#rumbo-landing .lp-cta{margin:38px auto;padding:36px 18px}#rumbo-landing .lp-footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){#rumbo-landing .lp-btn{transition:none}}
 </style>
-<meta name="rumbo-release" content="2026.12.21.3"><link rel="stylesheet" href="./motion.css?v=20261221-5"><style>
+<meta name="rumbo-release" content="2026.12.21.3"><link rel="stylesheet" href="./motion.css?v=20261224-1"><style>
 /* Rumbo Today refresh · compact, action-first layout */
 .rumbo-today-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 14px;padding:22px 24px;border-radius:20px;background:linear-gradient(112deg,#183d83 0%,#285fc4 58%,#568bf2 100%);color:#fff;box-shadow:0 16px 34px -23px rgba(38,91,190,.65)}
 .rumbo-today-heading .label{color:#dce8ff}.rumbo-today-heading h1{margin:5px 0 4px;color:#fff;font-size:clamp(25px,3vw,34px);letter-spacing:-.04em}.rumbo-today-heading p{color:#e0eaff;font-size:13px}
@@ -508,7 +508,8 @@ const lsGet=k=>{try{return JSON.parse(localStorage.getItem('rumbo:'+k))}catch{re
 const lsSet=(k,v)=>{try{localStorage.setItem('rumbo:'+k,JSON.stringify(v))}catch{}};
 const S={};KEYS.forEach(k=>{S[k]={...DEF[k](),...(lsGet(k)||{})}});
 if(!S.meta.focusCfg)S.meta.focusCfg={focus:25,short:5,long:15};
-const DB={ref:null,state:'connecting',sync:'local'};
+const DB={ref:null,state:'connecting',sync:'local',unsubs:[]};
+let authSyncGeneration=0;
 const dbT={},dbW={};
 const ui={tab:'hoy',date:TODAY(),calMonth:TODAY().slice(0,7),agendaMode:'month',mt:null,jdate:TODAY(),jmode:'diario',week:mondayOf(TODAY()),gf:'activos',pseg:'resumen',q:'',confirm:null};
 const TABS=[['hoy','Hoy','today'],['agenda','Organización','journal'],['habitos','Hábitos','habits'],['objetivos','Objetivos','goals'],['estadisticas','Estadísticas','stats'],['social','Social','users'],['enfoque','Enfoque','focus'],['diario','Diario','journal']];
@@ -523,6 +524,8 @@ async function connect(){
   window.addEventListener('rumbo-firebase-ready',()=>resolve(window.rumboFirebase),{once:true});
  });
  window.rumboAuthChanged=async user=>{
+  const generation=++authSyncGeneration;
+  DB.unsubs.forEach(unsub=>{try{unsub()}catch{}});DB.unsubs=[];
   if(!user){DB.ref=null;DB.state='signedout';DB.sync='local';return}
   DB.state='connecting';render();
   // La sesión ya está restaurada por Firebase: no bloquear la entrada
@@ -531,6 +534,7 @@ async function connect(){
   try{
    const ref=k=>({set:data=>fb.setData(user.uid,k,data),onSnapshot:cb=>fb.watchData(user.uid,k,cb)});
    const snaps=await Promise.all(KEYS.map(k=>fb.getData(user.uid,k)));
+   if(generation!==authSyncGeneration)return;
    let changed=false;
    KEYS.forEach((k,i)=>{
     const remote=snaps[i];
@@ -538,13 +542,18 @@ async function connect(){
     else{if(!S[k]._u)S[k]._u=Date.now();fb.setData(user.uid,k,JSON.parse(JSON.stringify(S[k]))).catch(()=>{DB.sync='err';chromeSoft()})}
    });
    DB.ref=ref;DB.state='ready';DB.sync='ok';
-   KEYS.forEach(k=>ref(k).onSnapshot(snap=>{
-    if(!snap||!snap.data||snap.pending)return;
+   KEYS.forEach(k=>{const unsubscribe=ref(k).onSnapshot(snap=>{
+    if(generation!==authSyncGeneration||!snap||!snap.data||snap.pending)return;
     const d=snap.data;
     if((d._u||0)>(S[k]._u||0)){applyRemote(k,d);softRender()}
-   }));
+   });DB.unsubs.push(unsubscribe)});
    if(changed)lastLevel=levelInfo().lv;
-  }catch(e){DB.ref=null;DB.state='error';DB.sync='err';console.error('Rumbo Firebase:',e);toast('No se han podido cargar tus datos. Comprueba tu conexión.');}
+  }catch(e){
+   if(generation!==authSyncGeneration)return;
+   DB.unsubs.forEach(unsub=>{try{unsub()}catch{}});DB.unsubs=[];
+   DB.ref=null;DB.state='error';DB.sync='err';console.error('Rumbo Firebase:',e);toast('No se han podido cargar tus datos. Comprueba tu conexión.');
+  }
+  if(generation!==authSyncGeneration)return;
   render();
   if(user&&window.rumboUnlock)window.rumboUnlock();
  };
@@ -979,7 +988,7 @@ route();render();connect();
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -992,7 +1001,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] });
 const db = getFirestore(app);
 const firebaseApi = {
   getData: async (uid,key) => { const snap=await getDoc(doc(db,"users",uid,"data",key)); return snap.exists()?snap.data():null; },
@@ -1075,6 +1084,6 @@ onAuthStateChanged(auth,user=>{
 </script>
 
 <script>let rumboInstallPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();rumboInstallPrompt=e;window.rumboInstallPrompt=e});window.addEventListener('appinstalled',()=>{rumboInstallPrompt=null;window.rumboInstallPrompt=null});if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Rumbo offline:',e)));</script>
-<script src="./motion.js?v=20261222-1" defer></script>
+<script src="./motion.js?v=20261224-1" defer></script>
 <script src="./pwa-install.js" defer></script></body></html>
 

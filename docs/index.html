@@ -16,7 +16,7 @@
 .agenda-task .task-time{font:11px var(--fm);color:var(--ink3);white-space:nowrap}.task-form-extra{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.task-form-extra input[type=time]{width:auto;min-width:112px}.task-form-extra label{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}.agenda-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:start}.agenda-week-day{min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:9px}.agenda-week-day.today{border-color:var(--accent)}.agenda-week-day h3{font-size:12px;margin-bottom:8px}.agenda-week-task{font-size:11px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.agenda-week-task time{display:block;color:var(--ink3);font:10px var(--fm)}
 @media(max-width:760px){.agenda-week{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.agenda-layout{grid-template-columns:1fr}.agenda-day{min-height:54px;padding:7px 2px 4px}.agenda-calendar{gap:4px}}
-</style>
+.rumbo-today-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.rumbo-today-secondary>details{min-width:0;height:100%}.rumbo-today-reflection{margin-top:12px}@media(max-width:680px){.rumbo-today-secondary{grid-template-columns:1fr;gap:9px;margin-top:9px}.rumbo-today-reflection{margin-top:9px}}</style>
 <title>Rumbo | Organiza tus días y avanza hacia tus objetivos</title>
 <meta name="description" content="Organiza tus tareas, planifica tu semana y construye hábitos con Rumbo. Tu espacio personal para avanzar hacia tus objetivos, día a día.">
 <meta name="robots" content="index,follow">
@@ -615,9 +615,11 @@ function viewTodayBase(){
    </section>
    
    <section class="card rumbo-ai-entry rumbo-ai-entry-expanded"><div class="rumbo-ai-mark">✦</div><div class="rumbo-ai-copy"><div class="label">ASISTENTE RUMBO</div><h2>Despeja tu mente. Ordena tu día.</h2><p class="small muted">¿Tienes demasiadas cosas en la cabeza? Ordena tus prioridades, encuentra un siguiente paso y convierte tus ideas en acción.</p><a class="btn pri sm" href="./assistant.html">Hablar con el asistente ${ico('cr')}</a></div></section>
+  </div>
+ </div>
+ <div class="rumbo-today-secondary">
    <details class="card rumbo-today-details"><summary>Objetivos en marcha (${goals.length})</summary><div class="rumbo-today-goals">${goals.length?goals.map(g=>{const p=goalPct(g),dl=g.deadline?diff(g.deadline,td):null;return`<div style="margin:12px 0"><div class="row between"><span style="font-weight:500">${esc(g.title)}</span><span class="mono small">${p}%</span></div><div class="bar" style="margin:6px 0 4px;--c:var(--s${AREA(g.area).c+1})"><i style="width:${p}%"></i></div><div class="small muted">${dl===null?'Sin fecha':dl<0?'Vencido hace '+(-dl)+' d':'Quedan '+dl+' días'}</div></div>`}).join(''):'<div class="empty">Añade un objetivo para verlo aquí.</div>'}</div><button class="btn ghost sm" data-act="go" data-t="objetivos">Ver objetivos</button></details>
    <details class="card rumbo-today-details"><summary>¿Cómo estás hoy?</summary><div class="rumbo-checkin-content" style="margin-top:12px"><div><div class="small muted" style="margin-bottom:7px">Ánimo ${en.mood?'· '+MOODS[en.mood-1]:''}</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.mood===n?'on':''}" data-act="setMood" data-f="mood" data-v="${n}" title="${MOODS[n-1]}" aria-pressed="${en.mood===n}">${n}</button>`).join('')}</div></div><div><div class="small muted" style="margin-bottom:7px">Energía</div><div class="seg5">${[1,2,3,4,5].map(n=>`<button class="seg ${en.energy===n?'on':''}" data-act="setMood" data-f="energy" data-v="${n}" aria-pressed="${en.energy===n}">${n}</button>`).join('')}</div></div></div></details>
-  </div>
  </div>
  <details class="card rumbo-today-details rumbo-today-reflection"><summary>Una pregunta para reflexionar</summary><p class="rumbo-today-question">${esc(PRM())}</p><button class="btn ghost sm" data-act="go" data-t="diario">Abrir diario</button></details>`;
 }
@@ -670,25 +672,25 @@ function viewJournal(){const d=ui.jdate,e=S.journal.entries[d]||{},g=e.g||['',''
 ${[['well','¿Qué ha ido bien esta semana?'],['improve','¿Qué mejoraría?'],['next','¿Cuál es mi foco para la próxima semana?']].map(([f,t])=>`<div class="field"><label for="rv-${f}">${t}</label><textarea id="rv-${f}" data-input="rf" data-f="${f}" rows="3">${esc(r[f]||'')}</textarea></div>`).join('')}<div class="small muted" id="jstat">Se guarda solo mientras escribes.</div></div>`}
  return`<div class="head"><div><div class="label">Reflexión</div><h1>Diario</h1></div>${tabs}</div>${body}`}
 const fmtT=s=>`${pad(Math.floor(s/60))}:${pad(s%60)}`;
-const T={mode:'focus',total:1500,left:1500,running:false,endAt:0,label:'',cycle:0,iv:null};
+const T={mode:'focus',total:1500,left:1500,running:false,endAt:0,label:'',rating:0,cycle:0,iv:null};
 const MODES=[['focus','Enfoque'],['short','Descanso'],['long','Descanso largo']];
 function setMode(m){clearInterval(T.iv);T.mode=m;T.total=T.left=S.meta.focusCfg[m]*60;T.running=false}
 function startT(){if(T.running)return;T.running=true;T.endAt=Date.now()+T.left*1000;T.iv=setInterval(tickT,250)}
 function pauseT(){T.left=Math.max(0,Math.round((T.endAt-Date.now())/1000));T.running=false;clearInterval(T.iv)}
 function tickT(){T.left=Math.max(0,Math.ceil((T.endAt-Date.now())/1000));paintT();if(T.left<=0)finishT()}
-function logSession(min){S.focus.sessions.push({id:uid(),date:TODAY(),ts:Date.now(),min:Math.round(min),label:T.label||''});if(S.focus.sessions.length>2500)S.focus.sessions.splice(0,200);save('focus')}
+function logSession(min){S.focus.sessions.push({id:uid(),date:TODAY(),ts:Date.now(),min:Math.round(min),label:T.label||'',rating:T.rating||null});T.rating=0;if(S.focus.sessions.length>2500)S.focus.sessions.splice(0,200);save('focus')}
 function finishT(){clearInterval(T.iv);T.running=false;beep();if(T.mode==='focus'){logSession(T.total/60);T.cycle++;toast('Sesión completada. Toca descansar.');setMode(T.cycle%4===0?'long':'short')}else{toast('Descanso terminado');setMode('focus')}render()}
 function paintT(){const t=$('#t-time');if(t)t.textContent=fmtT(T.left);const r=$('#t-ring');if(r){const c=2*Math.PI*108;r.setAttribute('stroke-dasharray',`${(1-T.left/T.total)*c} ${c}`)}chromeSoft()}
-function viewFocus(){const c=2*Math.PI*108,td=TODAY();const ss=S.focus.sessions.filter(s=>s.date===td).reverse();const cf=S.meta.focusCfg;
+function viewFocus(){const c=2*Math.PI*108,td=TODAY();const ss=S.focus.sessions.filter(s=>s.date===td).reverse();const cf=S.meta.focusCfg;const groups=Object.values(S.focus.sessions.reduce((a,s)=>{const label=(s.label||'Sin etiqueta').trim()||'Sin etiqueta';const k=label.toLocaleLowerCase('es');const g=a[k]||(a[k]={label,min:0,count:0,ratings:[]});g.min+=Number(s.min)||0;g.count++;if(Number(s.rating)>=1&&Number(s.rating)<=5)g.ratings.push(Number(s.rating));return a},{})).sort((a,b)=>b.min-a.min);const total=groups.reduce((n,g)=>n+g.min,0);
  const week=[...Array(7)].map((_,i)=>{const k=addD(td,i-6);return{v:focusMin(k),l:DOWL[pd(k).getDay()],tip:dow(k)+'|'+focusMin(k)+' min'}});
  return`<div class="head"><div><div class="label">Concentración</div><h1>Enfoque</h1></div></div><div class="split"><div class="card stack" style="align-items:center;gap:18px">
 <div class="tabs">${MODES.map(([m,n])=>`<button class="${T.mode===m?'on':''}" data-act="tmode" data-v="${m}">${n}</button>`).join('')}</div>
 <div class="timer"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="108" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="t-ring" cx="120" cy="120" r="108" fill="none" stroke="${T.mode==='focus'?'var(--accent)':'var(--s3)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(1-T.left/T.total)*c} ${c}"/></svg><div class="c"><div><div class="t" id="t-time">${fmtT(T.left)}</div><div class="small muted">${T.mode==='focus'?'Sesión '+(T.cycle%4+1)+' de 4':'Descanso'}</div></div></div></div>
 <div class="row"><button class="btn pri" data-act="tToggle" style="min-width:130px">${T.running?ico('pause')+' Pausar':ico('play')+' '+(T.left<T.total?'Seguir':'Empezar')}</button><button class="btn" data-act="tReset" aria-label="Reiniciar">${ico('reset')}</button>${T.mode==='focus'&&T.total-T.left>=60?`<button class="btn" data-act="tEnd">Terminar y guardar</button>`:''}</div>
-<div class="field" style="width:100%"><label for="f-label">¿En qué te enfocas?</label><input type="text" id="f-label" data-input="flabel" value="${esc(T.label)}" list="gl" maxlength="80" placeholder="Escribe o elige un objetivo"><datalist id="gl">${S.goals.list.filter(g=>g.status==='active').map(g=>`<option value="${esc(g.title)}">`).join('')}</datalist></div>
+<div class="field" style="width:100%"><label for="f-label">¿En qué te enfocas?</label><input type="text" id="f-label" data-input="flabel" value="${esc(T.label)}" list="gl" maxlength="80" placeholder="Escribe o elige un objetivo"><datalist id="gl">${S.goals.list.filter(g=>g.status==='active').map(g=>`<option value="${esc(g.title)}">`).join('')}</datalist></div><div class="field" style="width:100%"><label for="f-rating">¿Cómo de productiva ha sido esta sesión?</label><select id="f-rating" data-change="frating"><option value="0">Sin valorar</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${T.rating===n?'selected':''}>${n} / 5</option>`).join('')}</select><span class="small muted">Valora la sesión antes de guardarla. No es una medición automática.</span></div>
 <div class="row wrap" style="width:100%">${[['focus','Enfoque'],['short','Corto'],['long','Largo']].map(([m,n])=>`<div class="field grow"><label for="cfg-${m}">${n} (min)</label><input type="number" id="cfg-${m}" min="1" max="180" value="${cf[m]}" data-change="cfg" data-m="${m}"></div>`).join('')}</div></div>
 <div class="stack"><div class="card"><div class="label">Hoy</div><div class="row" style="align-items:baseline;gap:6px;margin:6px 0 10px"><span class="big mono">${focusMin(td)}</span><span class="muted">min en ${ss.length} sesiones</span></div>${ss.length?ss.slice(0,6).map(s=>`<div class="hrow"><span class="mono chip">${s.min} min</span><span class="grow">${esc(s.label||'Sin etiqueta')}</span><span class="small muted mono">${new Date(s.ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="small muted">Aún no hay sesiones hoy.</div>'}</div>
-<div class="card"><h2 style="margin-bottom:12px">Últimos 7 días</h2>${bars(week,{h:100})}</div></div></div>`}
+<div class="card"><h2 style="margin-bottom:12px">Últimos 7 días</h2>${bars(week,{h:100})}</div><div class="card"><h2>¿A qué dedicas tu tiempo?</h2><p class="small muted" style="margin:6px 0 14px">Todas tus sesiones guardadas · ${total} min</p>${groups.length?groups.map(g=>`<div style="margin:12px 0"><div class="row between"><strong>${esc(g.label)}</strong><span class="mono">${g.min} min</span></div><div class="bar" style="margin:7px 0"><i style="width:${total?g.min/total*100:0}%"></i></div><div class="small muted">${g.count} sesiones · ${g.ratings.length?'Productividad media: '+(g.ratings.reduce((a,b)=>a+b,0)/g.ratings.length).toFixed(1)+'/5 ('+g.ratings.length+' valoradas)':'Sin valoraciones de productividad'}</div></div>`).join(''):'<div class="small muted">Completa sesiones con una etiqueta para descubrir en qué inviertes tu tiempo.</div>'}</div></div></div>`}
 function moodChart(){const n=30,td=TODAY();const days=[...Array(n)].map((_,i)=>addD(td,i-n+1));
  const ser=[['mood','Ánimo','var(--s1)'],['energy','Energía','var(--s2)']];const X=i=>i/(n-1)*100,Y=v=>100-((v-1)/4*88+6);
  let paths='',dots='',hov='';
@@ -841,7 +843,7 @@ const I={
 jf:el=>{const e=entry(ui.jdate),f=el.dataset.f;if(f[0]==='g'&&f.length===2){e.g=e.g||['','',''];e.g[+f[1]]=el.value}else e[f]=el.value;jSaveSoon()},
 rf:el=>{const r=S.journal.reviews[ui.week]||(S.journal.reviews[ui.week]={});r[el.dataset.f]=el.value;jSaveSoon()},
 jq:el=>{ui.q=el.value;$('#jlist').innerHTML=jlist()},
-flabel:el=>{T.label=el.value},
+flabel:el=>{T.label=el.value},frating:el=>{T.rating=Math.max(0,Math.min(5,Number(el.value)||0))},
 name:el=>{S.meta.name=el.value;save('meta')},
 wheel:el=>{S.wheel.current[el.dataset.id]=+el.value;$('#radar').innerHTML=radarSvg();el.closest('.wrow').querySelector('.wval').textContent=el.value}};
 const C={

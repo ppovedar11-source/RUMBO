@@ -1026,7 +1026,8 @@ function authError(error){
   'auth/user-not-found':'No existe una cuenta con ese correo.',
   'auth/wrong-password':'La contraseña no es correcta.',
   'auth/too-many-requests':'Demasiados intentos. Espera un poco y vuelve a probar.',
-  'auth/network-request-failed':'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+  'auth/network-request-failed':'No hay conexión. Comprueba internet e inténtalo de nuevo.',
+  'auth/timeout':'La conexión con Firebase está tardando demasiado. Comprueba internet y vuelve a intentarlo.'
  };
  return messages[code]||'No se ha podido completar la operación. Revisa los datos e inténtalo de nuevo.';
 }
@@ -1061,7 +1062,15 @@ function showAuth(){
  authBox.querySelector('#rumbo-auth-switch').addEventListener('click',()=>{authMode=registering?'login':'register';showAuth()});
  authBox.querySelector('#rumbo-auth-form').addEventListener('submit',async e=>{
   e.preventDefault();const email=authBox.querySelector('#rumbo-email').value.trim();const password=authBox.querySelector('#rumbo-password').value;const btn=authBox.querySelector('#rumbo-auth-submit');const err=authBox.querySelector('#rumbo-auth-error');btn.disabled=true;btn.textContent='Un momento…';err.textContent='';
-  try{if(registering)await createUserWithEmailAndPassword(auth,email,password);else await signInWithEmailAndPassword(auth,email,password)}catch(error){err.textContent=authError(error);btn.disabled=false;btn.textContent=registering?'Crear cuenta':'Iniciar sesión'}
+  let timeoutId;
+  try{
+   const operation=registering?createUserWithEmailAndPassword(auth,email,password):signInWithEmailAndPassword(auth,email,password);
+   await Promise.race([operation,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject({code:'auth/timeout'}),15000)})]);
+  }catch(error){
+   err.textContent=authError(error);
+   btn.disabled=false;
+   btn.textContent=registering?'Crear cuenta':'Iniciar sesión';
+  }finally{if(timeoutId)clearTimeout(timeoutId)}
  });
  const reset=authBox.querySelector('#rumbo-reset');if(reset)reset.addEventListener('click',async()=>{const email=authBox.querySelector('#rumbo-email').value.trim();const err=authBox.querySelector('#rumbo-auth-error');if(!email){err.textContent='Escribe primero tu correo electrónico.';return}try{await sendPasswordResetEmail(auth,email);err.textContent='Te hemos enviado un correo para restablecer la contraseña.'}catch(error){err.textContent=authError(error)}});
 }

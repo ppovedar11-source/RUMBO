@@ -21,7 +21,7 @@
    if(markup!==lastMarkup){lastMarkup=markup;animateView()}
   });
  }
- new MutationObserver(schedule).observe(view,{childList:true,subtree:true});
+ new MutationObserver(records=>{if(records.some(r=>r.target===view))schedule()}).observe(view,{childList:true});
  document.addEventListener("click",event=>{
   const button=event.target.closest("#view button[data-act]");
   if(!button)return;

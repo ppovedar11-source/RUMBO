@@ -242,7 +242,7 @@ body.rumbo-locked #app,body.rumbo-locked #modal,body.rumbo-locked #toasts,body.r
 </style>
 <style>
 /* Landing pública: misma identidad visual de la aplicación */
-#rumbo-landing{display:none;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--fb)}
+#rumbo-landing{display:none;position:relative;z-index:1;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--fb)}
 body.rumbo-locked #rumbo-landing{display:block}
 #rumbo-landing *{box-sizing:border-box}
 #rumbo-landing .lp-wrap{width:min(1120px,calc(100% - 40px));margin:0 auto}
@@ -1024,9 +1024,8 @@ function showLanding(){
  const landing=document.getElementById('rumbo-landing');
  if(landing){
   const year=landing.querySelector('#rumbo-year');if(year)year.textContent=String(new Date().getFullYear());
-  landing.querySelectorAll('[data-rumbo-auth]').forEach(button=>{
-   button.onclick=()=>{authMode=button.dataset.rumboAuth==='login'?'login':'register';showAuth()};
-  });
+  // Los botones se gestionan por delegación global para que sigan funcionando
+  // aunque la landing se muestre después de que Firebase resuelva el estado.
  }
 }
 function showAuth(){
@@ -1054,6 +1053,16 @@ function showAuth(){
  });
  const reset=authBox.querySelector('#rumbo-reset');if(reset)reset.addEventListener('click',async()=>{const email=authBox.querySelector('#rumbo-email').value.trim();const err=authBox.querySelector('#rumbo-auth-error');if(!email){err.textContent='Escribe primero tu correo electrónico.';return}try{await sendPasswordResetEmail(auth,email);err.textContent='Te hemos enviado un correo para restablecer la contraseña.'}catch(error){err.textContent=authError(error)}});
 }
+// Delegación en captura: la landing puede aparecer antes o después del primer
+// evento de Firebase, y sus botones no dependen de asignaciones onclick tardías.
+document.addEventListener('click',event=>{
+ const button=event.target.closest&&event.target.closest('#rumbo-landing [data-rumbo-auth]');
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ authMode=button.dataset.rumboAuth==='login'?'login':'register';
+ showAuth();
+},true);
 window.rumboUnlock=()=>{document.body.classList.remove('rumbo-locked');if(authBox){authBox.remove();authBox=null}};
 onAuthStateChanged(auth,user=>{
  window.rumboAuthStateKnown=true;window.rumboPendingUser=user;

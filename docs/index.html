@@ -1065,7 +1065,15 @@ function showAuth(){
   let timeoutId;
   try{
    const operation=registering?createUserWithEmailAndPassword(auth,email,password):signInWithEmailAndPassword(auth,email,password);
-   await Promise.race([operation,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject({code:'auth/timeout'}),15000)})]);
+   const credential=await Promise.race([operation,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject({code:'auth/timeout'}),15000)})]);
+   // Firebase has accepted the credentials. Unlock the locally rendered app
+   // immediately; remote Firestore synchronization continues in the background.
+   if(credential&&credential.user){
+    window.rumboPendingUser=credential.user;
+    window.rumboAuthStateKnown=true;
+    if(window.rumboUnlock)window.rumboUnlock();
+    if(window.rumboAuthChanged)window.rumboAuthChanged(credential.user);
+   }
   }catch(error){
    err.textContent=authError(error);
    btn.disabled=false;

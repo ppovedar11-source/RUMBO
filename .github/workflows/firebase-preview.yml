@@ -31,12 +31,13 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>', html, re.I)
+          scripts = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script\s*>', html, re.I)
           count = 0
           for i, (attrs, code) in enumerate(scripts):
               if not code.strip() or "application/ld+json" in attrs.lower():
                   continue
-              suffix = ".mjs" if re.search(r'type=[\\"\\']module[\\"\\']', attrs, re.I) else ".js"
+              is_module = 'type="module"' in attrs.lower() or "type='module'" in attrs.lower()
+              suffix = ".mjs" if is_module else ".js"
               pathlib.Path(f"/tmp/rumbo-inline-{i}{suffix}").write_text(code, encoding="utf-8")
               count += 1
           if not count:

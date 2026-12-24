@@ -360,7 +360,14 @@ body.rumbo-locked #rumbo-landing{display:block}
 .rumbo-today-priorities .rumbo-today-section-head h2{letter-spacing:-.02em}
 @media(max-width:520px){.task-form-extra{align-items:stretch}.task-form-extra label{justify-content:space-between;flex:1 1 100%}.task-form-extra input[type=time]{width:145px}}
 </style>
-<meta name="rumbo-preview-build" content="review-2026-12-22-02"></head>
+<meta name="rumbo-preview-build" content="review-2026-12-22-02"><style>
+/* Objetivos: jerarquía y progreso */
+.rumbo-goal-overview{display:flex;gap:16px;align-items:center}
+.rumbo-stat-panel{overflow:hidden}
+.rumbo-stat-panel h2{margin-top:5px}
+@media(max-width:600px){.rumbo-stat-panel{padding:16px}}
+</style>
+</head>
 <body class="rumbo-locked">
 <div class="app" id="app">
  <aside class="rail" id="rail"></aside>
@@ -879,6 +886,7 @@ function viewStatistics(){
  <section class="card rumbo-stat-panel"><div class="label">ENFOQUE</div><h2>¿En qué inviertes tu tiempo?</h2>${groups.length?`<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:20px 0"><div role="img" aria-label="Distribución del tiempo de enfoque" style="width:160px;height:160px;border-radius:50%;background:conic-gradient(${slices.join(',')});position:relative;flex-shrink:0"><div style="position:absolute;inset:30px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center"><strong style="font-size:24px">${Math.round(totalFocus/60*10)/10} h</strong><small>total</small></div></div><div style="flex:1;min-width:140px" class="stack">${groups.map(([name,min],i)=>`<div class="row"><i style="width:10px;height:10px;border-radius:50%;background:${colors[i%colors.length]}"></i><span class="grow">${esc(name)}</span><b>${Math.round(min/totalFocus*100)}%</b></div>`).join('')}</div></div>`:'<div class="empty">Completa sesiones de enfoque para descubrir en qué inviertes tu tiempo.</div>'}</section>
  <section class="card rumbo-stat-panel"><div class="row between"><div><div class="label">TU ACTIVIDAD</div><h2>Mapa de constancia</h2></div><div class="row"><button class="btn sm" data-act="statsHeat" data-v="30">30 días</button><button class="btn sm" data-act="statsHeat" data-v="90">90 días</button></div></div><p class="small muted">Cada cuadrado representa un día de hábitos.</p><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:18px 0">${Array.from({length:ui.statsHeat||90},(_,i)=>{const k=addD(TODAY(),i-(ui.statsHeat||90)+1),r=ratioOn(k),v=r.s?r.d/r.s:0;return `<div title="${k}: ${r.d}/${r.s} hábitos" style="aspect-ratio:1;border-radius:4px;background:var(--s1);opacity:${r.s?.12+.88*v:.06}"></div>`}).join('')}</div><div class="small muted">Menos actividad ··· Más actividad</div></section>
  <section class="card rumbo-stat-panel"><div class="label">DIARIO</div><h2>Evolución de tu ánimo</h2><p class="small muted">Últimos 14 días registrados, escala de 1 a 5.</p><div style="display:flex;align-items:end;gap:6px;height:145px;margin:20px 0">${Array.from({length:14},(_,i)=>{const k=addD(TODAY(),i-13),m=Number(S.journal.entries[k]?.mood)||0;return `<div title="${k}: ${m||'Sin registro'}" style="flex:1;height:${m?m*20:3}%;background:var(--s2);border-radius:5px 5px 0 0;opacity:${m?1:.15}"></div>`}).join('')}</div></section>
+ <section class="card rumbo-stat-panel"><div class="label">ENFOQUE</div><h2>Tiempo de concentración por día</h2><p class="small muted">Últimos 7 días, en minutos.</p><div style="display:flex;align-items:end;gap:12px;height:150px;margin:20px 0">${weekDays.map(k=>{const m=focusMin(k),max=Math.max(1,...weekDays.map(focusMin));return `<div title="${k}: ${m} min" style="flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:5px"><small>${m||'–'}</small><div style="width:100%;height:${m?Math.max(4,m/max*80):3}%;background:var(--s1);border-radius:5px 5px 0 0"></div><small>${DOWL[pd(k).getDay()]}</small></div>`}).join('')}</div></section>
  <div class="rumbo-stat-layout">
   <section class="card rumbo-stat-panel"><div class="row between"><div><div class="label">CONSTANCIA</div><h2>Tu ritmo semanal</h2></div><span class="chip">8 semanas</span></div>
    <div class="rumbo-bars rumbo-week-bars">${weeks.map(w=>`<div class="rumbo-bar-col" title="${fmt(w.k,{day:'numeric',month:'short'})}: ${w.has?w.v+'%':'Sin datos'}"><div class="rumbo-bar-value">${w.has?w.v+'%':'–'}</div><div class="rumbo-bar-track"><i style="height:${w.has?Math.max(4,w.v):0}%"></i></div><small>${fmt(w.k,{day:'numeric',month:'short'})}</small></div>`).join('')}</div>

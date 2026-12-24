@@ -582,3 +582,8 @@ body:not(.welcome){background:radial-gradient(ellipse at 82% 0%,rgba(72,125,255,
  .rumbo-today-summary{margin-top:12px}
  .rumbo-today-layout{gap:11px}
 }
+
+/* Performance guard: short composited entrance, no expensive blur filter. */
+#view .card.rumbo-enter{animation:rumbo-card-light .32s cubic-bezier(.2,.8,.2,1) both!important;animation-delay:var(--rumbo-delay,0ms)!important}
+@keyframes rumbo-card-light{from{opacity:0;transform:translate3d(0,12px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#view .card.rumbo-enter{animation:none!important}}

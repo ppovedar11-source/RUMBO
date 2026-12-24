@@ -973,7 +973,7 @@ function render(){
  }catch(error){
   console.error('Rumbo: error al dibujar la pantalla',error);
   const view=$('#view');
-  if(view)view.innerHTML='<section class="card" role="alert" style="max-width:640px;margin:32px auto;padding:24px"><h1>No se ha podido cargar el contenido</h1><p class="muted">Tu sesión sigue guardada. No se han borrado tus datos. Puedes reintentar la carga.</p><button class="btn pri" id="rumbo-render-retry" type="button">Reintentar</button></section>';
+  if(view)view.innerHTML='<section class="card" role="alert" style="max-width:640px;margin:32px auto;padding:24px"><h1>No se ha podido cargar el contenido</h1><p class="muted">Tu sesión sigue guardada. No se han borrado tus datos. Código de diagnóstico: <code>'+esc(error&&error.message?error.message:String(error))+'</code></p><p class="small muted">Envía este código al equipo de Rumbo para localizar el fallo. Tus datos no se han borrado.</p><button class="btn pri" id="rumbo-render-retry" type="button">Reintentar</button></section>';
   const retry=$('#rumbo-render-retry');if(retry)retry.onclick=()=>location.reload();
  }
 }

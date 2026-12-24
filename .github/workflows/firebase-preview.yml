@@ -1,10 +1,16 @@
 name: Preview Rumbo on Firebase Hosting
 
 on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Número de la PR que quieres previsualizar"
+        required: true
+        type: string
   pull_request:
     branches:
       - main
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   checks: write
@@ -12,16 +18,18 @@ permissions:
   pull-requests: write
 
 jobs:
-  # Isolated Firebase preview channel; never deploys to live.
   preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pr_number) || github.event.pull_request.head.sha }}
       - name: Deploy preview channel
+        id: deploy
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RUMBO_DESARROLLOPERSONAL }}
           projectId: rumbo-desarrollopersonal
-          channelId: pr-${{ github.event.pull_request.number }}-review
+          channelId: pr-${{ github.event_name == 'workflow_dispatch' && inputs.pr_number || github.event.pull_request.number }}-review-v2

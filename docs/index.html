@@ -525,6 +525,9 @@ async function connect(){
  window.rumboAuthChanged=async user=>{
   if(!user){DB.ref=null;DB.state='signedout';DB.sync='local';return}
   DB.state='connecting';render();
+  // La sesión ya está restaurada por Firebase: no bloquear la entrada
+  // mientras Firestore descarga los datos remotos.
+  if(user&&window.rumboUnlock)window.rumboUnlock();
   try{
    const ref=k=>({set:data=>fb.setData(user.uid,k,data),onSnapshot:cb=>fb.watchData(user.uid,k,cb)});
    const snaps=await Promise.all(KEYS.map(k=>fb.getData(user.uid,k)));

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v19";
+const CACHE_NAME = "rumbo-shell-v20";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -11,8 +11,8 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./motion.css?v=20261222-3",
-  "./motion.js?v=20261222-3",
+  "./motion.css?v=20261224-1",
+  "./motion.js?v=20261224-1",
   "./pwa-install.js"
 ];
 

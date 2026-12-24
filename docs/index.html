@@ -507,7 +507,19 @@ const DEF={meta:()=>({name:'',onboarded:false,demo:false,focusCfg:{focus:25,shor
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem('rumbo:'+k))}catch{return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem('rumbo:'+k,JSON.stringify(v))}catch{}};
 const S={};KEYS.forEach(k=>{S[k]={...DEF[k](),...(lsGet(k)||{})}});
-if(!S.meta.focusCfg)S.meta.focusCfg={focus:25,short:5,long:15};
+function normalizeState(k,value){
+ const base=DEF[k](),data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+ const out={...base,...data};
+ if(k==='meta')out.focusCfg={...base.focusCfg,...(data.focusCfg&&typeof data.focusCfg==='object'?data.focusCfg:{})};
+ if(k==='habits'){out.list=Array.isArray(data.list)?data.list:[];out.log=data.log&&typeof data.log==='object'&&!Array.isArray(data.log)?data.log:{};out.list=out.list.filter(x=>x&&typeof x==='object').map(x=>({...x,days:Array.isArray(x.days)?x.days:[]}));}
+ if(k==='goals')out.list=Array.isArray(data.list)?data.list.filter(x=>x&&typeof x==='object'):[];
+ if(k==='journal'){out.entries=data.entries&&typeof data.entries==='object'&&!Array.isArray(data.entries)?data.entries:{};out.reviews=data.reviews&&typeof data.reviews==='object'&&!Array.isArray(data.reviews)?data.reviews:{}}
+ if(k==='focus')out.sessions=Array.isArray(data.sessions)?data.sessions.filter(x=>x&&typeof x==='object'):[];
+ if(k==='wheel'){out.current=data.current&&typeof data.current==='object'&&!Array.isArray(data.current)?data.current:{};out.history=Array.isArray(data.history)?data.history:[]}
+ if(k==='tasks')out.list=Array.isArray(data.list)?data.list.filter(x=>x&&typeof x==='object'):[];
+ return out;
+}
+KEYS.forEach(k=>{S[k]=normalizeState(k,S[k])});
 const DB={ref:null,state:'connecting',sync:'local',unsubs:[]};
 let authSyncGeneration=0;
 const dbT={},dbW={};
@@ -517,7 +529,7 @@ let lastLevel=0,rt=0;
 function queueDb(k){if(!DB.ref)return;clearTimeout(dbT[k]);DB.sync='saving';dbT[k]=setTimeout(()=>flushDb(k),600)}
 async function flushDb(k){if(dbW[k]){dbT[k]=setTimeout(()=>flushDb(k),400);return}dbW[k]=true;try{await DB.ref(k).set(JSON.parse(JSON.stringify(S[k])));DB.sync='ok'}catch(e){DB.sync='err'}dbW[k]=false;chromeSoft()}
 function save(...keys){keys.forEach(k=>{S[k]._u=Date.now();lsSet(k,S[k]);queueDb(k)});const L=levelInfo().lv;if(lastLevel&&L>lastLevel){toast(`Subes al nivel ${L}: ${levelInfo().title}`);confetti()}lastLevel=L;chromeSoft()}
-function applyRemote(k,d){S[k]={...DEF[k](),...JSON.parse(JSON.stringify(d))};lsSet(k,S[k])}
+function applyRemote(k,d){S[k]=normalizeState(k,JSON.parse(JSON.stringify(d||{})));lsSet(k,S[k])}
 async function connect(){
  const fb=await new Promise(resolve=>{
   if(window.rumboFirebase){resolve(window.rumboFirebase);return}
@@ -950,9 +962,21 @@ function viewAgendaWeek(){const mon=mondayOf(ui.date),days=Array.from({length:7}
 function welcome(){const c=DB.state==='connecting';return`<div class="wel"><svg viewBox="0 0 40 40" width="56" height="56"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M20 7l5 13-5 13-5-13z" fill="var(--accent)"/></svg><div><h1>Bienvenido a Rumbo</h1><p class="muted" style="margin-top:8px">Hábitos, objetivos, diario, enfoque y balance de vida en un solo lugar. Tú pones el rumbo, aquí llevas la cuenta.</p></div>
 <div class="field" style="width:100%;text-align:left"><label for="w-name">¿Cómo te llamas?</label><input type="text" id="w-name" maxlength="40" value="${esc(S.meta.name)}" placeholder="Tu nombre"></div>
 <div class="stack" style="width:100%"><button class="btn pri" data-act="startDemo" ${c?'disabled':''}>${ico('spark')} Explorar con datos de ejemplo</button><button class="btn" data-act="startBlank" ${c?'disabled':''}>Empezar en blanco</button><label class="btn ghost" style="cursor:pointer">Importar una copia<input type="file" accept="application/json,.json" data-change="import" hidden></label></div>${c?'<div class="small muted">Conectando con tu espacio…</div>':''}</div>`}
-function render(){tip.hidden=true;const ok=S.meta.onboarded;document.body.classList.toggle('welcome',!ok);
- const page=ok?(VIEWS[ui.tab]||viewToday)():welcome();$('#view').innerHTML=ok&&ui.tab!=='hoy'?`<div class="rumbo-section-banner"><span>RUMBO · DESARROLLO PERSONAL</span><strong>Tu progreso se construye paso a paso.</strong><i>EXPLORA TU EVOLUCIÓN</i></div>${page}`:page;chrome();
- if(ui.refocus){const f=$('#'+ui.refocus);f&&f.focus();ui.refocus=null}}
+function render(){
+ tip.hidden=true;
+ try{
+  const ok=!!S.meta.onboarded;document.body.classList.toggle('welcome',!ok);
+  const page=ok?(VIEWS[ui.tab]||viewToday)():welcome();
+  $('#view').innerHTML=ok&&ui.tab!=='hoy'?`<div class="rumbo-section-banner"><span>RUMBO · DESARROLLO PERSONAL</span><strong>Tu progreso se construye paso a paso.</strong><i>EXPLORA TU EVOLUCIÓN</i></div>${page}`:page;
+  chrome();
+  if(ui.refocus){const f=$('#'+ui.refocus);f&&f.focus();ui.refocus=null}
+ }catch(error){
+  console.error('Rumbo: error al dibujar la pantalla',error);
+  const view=$('#view');
+  if(view)view.innerHTML='<section class="card" role="alert" style="max-width:640px;margin:32px auto;padding:24px"><h1>No se ha podido cargar el contenido</h1><p class="muted">Tu sesión sigue guardada. No se han borrado tus datos. Puedes reintentar la carga.</p><button class="btn pri" id="rumbo-render-retry" type="button">Reintentar</button></section>';
+  const retry=$('#rumbo-render-retry');if(retry)retry.onclick=()=>location.reload();
+ }
+}
 function chrome(){const nav=TABS.map(([id,n,i])=>`<button class="nb ${ui.tab===id?'on':''}" data-act="go" data-t="${id}" aria-current="${ui.tab===id}">${ico(i)}<span>${n}</span></button>`).join('');
  const logo=`<svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M20 7l5 13-5 13-5-13z" fill="var(--accent)"/></svg>`;
  $('#rail').innerHTML=`<div class="brand">${logo}Rumbo</div><nav class="nav" aria-label="Secciones">${nav}</nav><div class="railfoot"><div class="card lvl"><div class="row between"><span class="label" id="lv-t"></span><span class="mono small" id="lv-x"></span></div><div class="xpbar"><i id="lv-b"></i></div></div><div class="row"><span class="small muted grow" id="sync-t"></span><button class="ib" data-act="settings" aria-label="Ajustes">${ico('gear')}</button></div></div>`;

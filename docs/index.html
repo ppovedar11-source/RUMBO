@@ -753,7 +753,7 @@ function viewProgress(){const seg=ui.pseg;
  else{const ws=weekSeries(12),wr=weekdayRates(),hs=act();const best=[...wr].filter(x=>x.has).sort((a,b)=>b.v-a.v)[0];
   const moods=Object.entries(S.journal.entries).filter(([k,e])=>e.mood&&k>addD(TODAY(),-14)).map(([,e])=>e.mood);
   const f7=sum([...Array(7)].map((_,i)=>focusMin(addD(TODAY(),-i))));
-  const f14=weekDays.map(k=>{;return{v:focusMin(k),l:pd(k).getDate(),tip:dow(k)+'|'+focusMin(k)+' min',c:'var(--s7)'}});
+  const f14=Array.from({length:14},(_,i)=>addD(TODAY(),i-13)).map(k=>{return{v:focusMin(k),l:pd(k).getDate(),tip:dow(k)+'|'+focusMin(k)+' min',c:'var(--s7)'}});
   const rates=hs.map(h=>({h,r:rate(h,30)})).filter(x=>x.r!==null).sort((a,b)=>b.r-a.r);
   b=`<div class="stack"><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${[['Hábitos (12 sem.)',(ws.filter(x=>x.has).length?Math.round(sum(ws.filter(x=>x.has).map(x=>x.v))/ws.filter(x=>x.has).length):0)+'%'],['Mejor racha',Math.max(0,...S.habits.list.map(bestStreak))+' días'],['Enfoque 7 días',f7+' min'],['Ánimo medio 14 d',moods.length?(sum(moods)/moods.length).toFixed(1)+' / 5':'–'],['Objetivos hechos',S.goals.list.filter(g=>g.status==='done').length]].map(([a,c])=>`<div class="card stat"><div class="label">${a}</div><div class="big mono" style="margin-top:8px">${c}</div></div>`).join('')}</div>
 ${best?`<div class="card flat"><b>Tu mejor día es ${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][best.w]}</b> (${best.v}% de hábitos en los últimos 90 días). Protege ese ritmo y refuerza los días más flojos.</div>`:''}

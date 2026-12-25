@@ -63,3 +63,20 @@ La conexión MCP privada no se puede añadir a una cuenta ChatGPT Free. El endpo
 ## Estado
 
 Código preparado en la rama `feat/chatgpt-mcp-agenda`. No se ha desplegado el Worker ni se ha modificado Firebase Hosting o producción. La integración no está activa todavía.
+
+
+## Distribución a todos los usuarios de ChatGPT
+
+Una conexión privada de workspace no sirve para distribuir Rumbo a todos los usuarios individuales. Para distribución pública, la vía adecuada es empaquetar el MCP como plugin de directorio de ChatGPT/Codex y someterlo a revisión de OpenAI.
+
+Requisitos previos de esa publicación:
+- Worker desplegado en un dominio HTTPS estable y con autenticación OAuth.
+- Dominio verificado en el portal de plugins.
+- Identidad del desarrollador o empresa verificada en OpenAI Platform.
+- Web, soporte, privacidad y términos publicados.
+- Grabación de demostración, notas de versión y exactamente cinco casos positivos y tres negativos de prueba.
+- Escaneo actual de herramientas MCP y revisión de seguridad satisfactoria.
+
+La publicación es manual desde el portal de Plugins y queda sujeta a aprobación de OpenAI. No se puede presentar ni publicar en nombre del propietario sin completar la verificación de identidad y las declaraciones requeridas. La distribución pública es el objetivo para que usuarios fuera de un workspace Rumbo puedan encontrar e instalar la integración; no debe anunciarse como disponible hasta su aprobación y publicación.
+
+Referencia oficial: https://developers.openai.com/plugins/deploy/submission

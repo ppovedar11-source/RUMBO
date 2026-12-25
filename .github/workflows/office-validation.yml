@@ -1,0 +1,27 @@
+name: Validate Rumbo Office
+on:
+  pull_request:
+    paths:
+      - "workers/office/**"
+      - "docs/oficina.html"
+      - ".github/workflows/office-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/office
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/office/package.json
+      - run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Generate Wrangler types
+        run: npx wrangler types
+      - name: Type-check
+        run: npx tsc --noEmit

@@ -197,7 +197,12 @@ export class OfficeAgent extends DurableObject<Env> {
     const budgetStub = this.env.OFFICE_BUDGET.get(this.env.OFFICE_BUDGET.idFromName("global"));
     const budget = await budgetStub.reserve();
     if (!budget.ok) {
-      this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=? WHERE id=?", budget.nextAt, now, task.id);
+      // Defer every due item together; otherwise an older queued item would
+      // keep waking the alarm repeatedly during the global cooldown.
+      this.ctx.storage.sql.exec(
+        "UPDATE office_tasks SET status='queued', run_at=?, updated_at=? WHERE status IN ('queued','scheduled') AND run_at <= ?",
+        budget.nextAt, now, budget.nextAt
+      );
       await this.scheduleNext();
       return;
     }

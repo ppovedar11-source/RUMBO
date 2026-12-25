@@ -28,9 +28,14 @@ Use MCP Inspector against the local development server. Do not use production Fi
 ## Available tools
 
 - `list_tasks` — read the authenticated user's tasks.
+- `get_today` — read the agenda for a specific day (defaults to today).
+- `list_calendar_events` — read dated agenda items over a date range.
 - `get_goals` — read the authenticated user's goals.
 - `create_task` — create a task; requires `mcp:write`.
+- `create_calendar_event` — create a dated/time-based agenda item using Rumbo's existing task schema; requires `mcp:write`.
 - `update_task_status` — update a task's completion state; requires `mcp:write`.
+- `update_task` — edit task title, date, time or reminder; requires `mcp:write`.
+- `delete_task` — delete a task; requires `mcp:write` and should only be called on explicit user request.
 
 All tools derive the UID from the verified OAuth grant. No tool accepts an arbitrary UID. There are no delete tools or journal access.
 
@@ -46,3 +51,20 @@ All tools derive the UID from the verified OAuth grant. No tool accepts an arbit
 - Do not log tokens, passwords, user data or complete tool arguments.
 
 This is a reviewable starting point, not a production-certified deployment.
+
+
+## Agenda model and limitations
+
+Rumbo's current agenda is backed by the per-user Firestore document `users/{uid}/data/tasks`; it does not yet have a separate calendar-event collection. Calendar tools therefore create and edit the same task records shown in the Agenda tab. The schema used by the app is `{ id, t, date, time, reminder, done }`. This keeps the integration compatible with the live UI and avoids inventing a parallel event store. A later product change can introduce independent event types and migrate this API without changing OAuth identity isolation.
+
+## Release gate
+
+This branch is source work only. Do not deploy the Worker or advertise ChatGPT connectivity until all of the following are completed:
+
+1. CI passes for dependency audit, Wrangler types and TypeScript.
+2. Run MCP Inspector end-to-end tests for OAuth discovery, PKCE, consent allow/deny, refresh and revocation.
+3. Verify Firestore rules and test two real test accounts for cross-account read/write isolation.
+4. Exercise task create, edit, completion, delete, date/time boundaries and concurrent updates.
+5. Confirm the Cloudflare KV binding and Worker variables in the target account.
+6. Deploy the Worker, then verify the public OAuth metadata and MCP endpoint.
+7. Connect using an eligible ChatGPT workspace or another compatible MCP client. ChatGPT Free currently cannot add arbitrary custom MCP servers.

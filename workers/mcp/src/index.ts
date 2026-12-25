@@ -212,7 +212,7 @@ function createServer(env: Env, scopes: string | string[]) {
     const doc = await readDoc(env, token, auth.userId, "tasks");
     if (!doc) throw new Error("Abre Rumbo una vez para inicializar tus datos antes de crear tareas.");
     const list = Array.isArray(doc.data.list) ? doc.data.list : [];
-    const item = { id: crypto.randomUUID(), t: title.trim(), date: date || new Date().toISOString().slice(0, 10), time: null, reminder: false, done: false };
+    const item = { id: crypto.randomUUID(), t: title.trim(), date: date || localToday(), time: null, reminder: false, done: false };
     await writeDoc(env, token, doc, { ...doc.data, list: [...list, item], _u: Date.now() });
     return { content: [{ type: "text", text: `Tarea creada: ${item.t} (${item.date}).` }] };
   });
@@ -229,6 +229,7 @@ function createServer(env: Env, scopes: string | string[]) {
     return { content: [{ type: "text", text: `Tarea actualizada: ${task.t}.` }] };
   });
 
+  const localToday = () => { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const part = (type: string) => parts.find((p) => p.type === type)?.value || ""; return `${part("year")}-${part("month")}-${part("day")}`; };
   const validDate = (value: string) => {
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
     const parsed = new Date(value + "T00:00:00.000Z");
@@ -239,7 +240,7 @@ function createServer(env: Env, scopes: string | string[]) {
     description: "Consulta las tareas y elementos de agenda de hoy en la cuenta Rumbo autenticada.",
     inputSchema: z.object({ date: z.string().optional() })
   }, async ({ date }) => {
-    const day = date || new Date().toISOString().slice(0, 10);
+    const day = date || localToday();
     if (!validDate(day)) throw new Error("Fecha no válida. Usa AAAA-MM-DD.");
     const token = await firebaseToken(env, auth.refreshToken);
     const doc = await readDoc(env, token, auth.userId, "tasks");

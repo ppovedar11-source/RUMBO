@@ -37,7 +37,7 @@ Use MCP Inspector against the local development server. Do not use production Fi
 - `update_task` — edit task title, date, time or reminder; requires `mcp:write`.
 - `delete_task` — delete a task; requires `mcp:write` and should only be called on explicit user request.
 
-All tools derive the UID from the verified OAuth grant. No tool accepts an arbitrary UID. There are no delete tools or journal access.
+All tools derive the UID from the verified OAuth grant. No tool accepts an arbitrary UID. The only deletion tool removes an individual task on explicit user request; there is no account deletion or journal access.
 
 ## Remaining production hardening
 

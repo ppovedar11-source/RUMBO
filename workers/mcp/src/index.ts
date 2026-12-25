@@ -74,7 +74,7 @@ async function authorize(request: Request, env: Env) {
     const redirectHost = String(details.redirectHost || "destino no disponible").replace(/[&<>"']/g, "");
     const requestedScopes = Array.isArray(details.scope) ? details.scope.map(String).filter((scope: string) => ["mcp:read", "mcp:write", "offline_access"].includes(scope)) : ["mcp:read"];
     const scopeChoices = requestedScopes.map((scope: string) => {
-      const description = scope === "mcp:read" ? "Consultar mis tareas y objetivos" : scope === "mcp:write" ? "Crear tareas y actualizar su estado" : "Mantener la conexión mediante tokens de renovación";
+      const description = scope === "mcp:read" ? "Consultar mis tareas, mi agenda y mis objetivos" : scope === "mcp:write" ? "Crear, editar, reprogramar, completar y eliminar mis tareas" : "Mantener la conexión mediante tokens de renovación";
       const checked = scope === "mcp:write" ? "" : " checked";
       return '<label><input type="checkbox" name="scope" value="' + escapeHtml(scope) + '"' + checked + '> ' + description + '</label><br>';
     }).join("");

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v24";
+const CACHE_NAME = "rumbo-shell-v25";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [

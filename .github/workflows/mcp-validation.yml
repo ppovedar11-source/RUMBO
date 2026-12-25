@@ -6,6 +6,7 @@ on:
       - "workers/assistant-ai/**"
       - "docs/assistant.html"
       - "docs/index.html"
+      - "plugins/rumbo-chatgpt/**"
   workflow_dispatch:
 jobs:
   typecheck:
@@ -20,6 +21,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: workers/mcp/package.json
+      - name: Validate Rumbo ChatGPT plugin package
+        run: |
+          node -e 'const fs=require("node:fs"); const root="../../plugins/rumbo-chatgpt"; const p=JSON.parse(fs.readFileSync(root+"/plugin.json","utf8")); const m=JSON.parse(fs.readFileSync(root+"/mcp.json","utf8")); const cases=p.extensions["com.openai"].review.test_cases; if(cases.positive.length!==5 || cases.negative.length!==3) throw new Error("Expected five positive and three negative review cases"); const server=m.mcpServers.rumbo; if(!server || server.extensions["com.openai"].auth.client.mode!=="cimd") throw new Error("Rumbo MCP OAuth/CIMD config missing"); const skill=fs.readFileSync(root+"/skills/rumbo-planner/SKILL.md","utf8"); if(!skill.startsWith("---\\n") || !skill.includes("name: rumbo-planner")) throw new Error("Rumbo onboarding skill frontmatter missing"); if(!fs.existsSync(root+"/assets/rumbo-icon.svg")) throw new Error("Rumbo icon missing"); console.log("Rumbo plugin package structure valid");'
       - name: Syntax-check embedded Rumbo assistant
         run: |
           node -e 'const fs=require("node:fs"); const html=fs.readFileSync("../../docs/assistant.html","utf8"); const match=html.match(/<script type="module">([\s\S]*?)<\/script>/); if(!match) throw new Error("Assistant module script not found"); fs.writeFileSync("/tmp/rumbo-assistant.mjs",match[1]);'

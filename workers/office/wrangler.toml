@@ -1,0 +1,22 @@
+name = "rumbo-office"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+
+[ai]
+binding = "AI"
+
+[vars]
+FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
+ALLOWED_ORIGIN = "https://rummbo.web.app"
+
+[[durable_objects.bindings]]
+name = "OFFICE_AGENT"
+class_name = "OfficeAgent"
+
+[[durable_objects.bindings]]
+name = "OFFICE_BUDGET"
+class_name = "OfficeBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OfficeAgent", "OfficeBudget"]

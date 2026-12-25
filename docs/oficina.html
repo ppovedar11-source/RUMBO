@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10121a"><title>Oficina Rumbo · Operaciones 24/7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10121a;--panel:#181b25;--panel2:#202432;--line:#343747;--ink:#f3eee3;--muted:#a9a396;--gold:#c9a45c;--green:#63cba0;--red:#e06b73;--blue:#8b9cff;font-family:"DM Sans",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#34304a 0,transparent 48%),var(--bg);color:var(--ink);min-height:100vh}
+a{color:var(--gold)}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.wrap{max-width:1180px;margin:auto;padding:22px 18px 56px}
+header{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-bottom:26px}
+.brand{font:800 21px Manrope,sans-serif;color:var(--gold);text-decoration:none;letter-spacing:.03em}
+.brand span{color:var(--ink);font-weight:500}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #63cba077}
+.btn{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:var(--panel2);color:var(--ink);font-weight:600}
+.btn:hover{border-color:var(--gold)}.btn.primary{background:var(--gold);border-color:var(--gold);color:#17130c}.btn.danger{color:#ff9ba2}.btn:disabled{opacity:.45;cursor:not-allowed}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:14px 0 22px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
+h1,h2,h3,p{margin:0}h1{font:700 clamp(28px,5vw,43px)/1.08 Manrope,sans-serif;max-width:650px;margin:8px 0}
+.sub{color:var(--muted);max-width:680px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
+.stat,.panel,.agent{background:linear-gradient(145deg,#1d202b,#151821);border:1px solid var(--line);border-radius:15px}
+.stat{padding:14px}.stat b{display:block;font:700 25px Manrope;color:var(--gold)}.stat span{font-size:12px;color:var(--muted)}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px}
+.section-title h2{font:700 17px Manrope}.section-title small{color:var(--muted)}
+.agents{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.agent{padding:14px;min-height:132px;position:relative;overflow:hidden}
+.agent:after{content:"";position:absolute;width:90px;height:90px;border:1px solid #c9a45c22;border-radius:50%;right:-42px;bottom:-45px}
+.agent .emoji{font-size:22px}.agent h3{font:700 13px Manrope;margin:10px 0 4px}.agent p{font-size:11px;line-height:1.45;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:14px;align-items:start}
+.panel{padding:17px}.panel h2{font:700 16px Manrope;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#11141d;color:var(--ink);outline:none}
+textarea{min-height:100px;resize:vertical;line-height:1.5}input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.task{border-top:1px solid var(--line);padding:13px 0}.task:first-child{border-top:0}
+.task-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.task-title{font-weight:700;font-size:13px}.task-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.status{font-size:10px;letter-spacing:.04em;border-radius:99px;padding:4px 8px;white-space:nowrap;background:#303342;color:#d9d4c8}
+.status.queued{background:#40351f;color:#f0cb82}.status.running{background:#233b35;color:#85e0b7}.status.review{background:#29314e;color:#aab8ff}.status.failed{background:#48282d;color:#ff9ba2}.status.scheduled{background:#303342;color:#c5bdac}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#11141d;border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:10px;color:#e8e2d5;font-size:12px;line-height:1.6}
+.empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:13px}
+.events{max-height:290px;overflow:auto}.event{padding:9px 0;border-top:1px solid var(--line);font-size:12px}.event:first-child{border-top:0}.event time{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.notice{border:1px solid #c9a45c66;background:#c9a45c12;border-radius:12px;padding:12px 14px;color:#e4d3ad;font-size:12px;line-height:1.55;margin-top:16px}
+#auth{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);line-height:1.5}
+footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
+@media(max-width:850px){.agents{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{padding:16px 12px 36px}.hero{display:block}.stats{grid-template-columns:repeat(2,1fr)}.agents{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:1fr}.header-right .pill:nth-child(2){display:none}}
+</style>
+</head>
+<body><main class="wrap">
+<header><a class="brand" href="./index.html">◉ RUMBO <span>/ OFICINA</span></a><div class="header-right"><span class="pill"><i class="dot"></i><span id="connection">Comprobando motor…</span></span><span class="pill" id="userLabel">Sin sesión</span><a class="btn" href="./index.html">Volver a Rumbo</a></div></header>
+<section class="hero"><div><div class="eyebrow">Centro de operaciones · 24 horas</div><h1>La oficina no cierra.</h1><p class="sub">Asigna trabajo a cada departamento. El motor lo procesa en segundo plano y guarda los entregables para que puedas revisarlos cuando vuelvas, aunque cierres esta página.</p></div><div class="actions"><button class="btn" id="pauseBtn" disabled>Pausar oficina</button><button class="btn primary" id="starterBtn" disabled>Activar plan inicial</button></div></section>
+<div id="auth">Comprobando tu sesión de Rumbo…</div>
+<section id="workspace" hidden>
+<div class="stats"><div class="stat"><b id="queuedCount">0</b><span>En cola</span></div><div class="stat"><b id="runningCount">0</b><span>Trabajando</span></div><div class="stat"><b id="reviewCount">0</b><span>Para revisar</span></div><div class="stat"><b id="doneCount">0</b><span>Programadas</span></div></div>
+<div class="section-title"><h2>Departamentos</h2><small>Un equipo, cinco especialidades</small></div>
+<div class="agents">
+<div class="agent"><div class="emoji">🧭</div><h3>Dirección</h3><p>Prioridades, objetivos y decisiones.</p></div>
+<div class="agent"><div class="emoji">💻</div><h3>Desarrollo</h3><p>Diseño técnico y propuestas de mejora.</p></div>
+<div class="agent"><div class="emoji">🛡️</div><h3>Calidad</h3><p>Riesgos, pruebas y criterios de aceptación.</p></div>
+<div class="agent"><div class="emoji">📣</div><h3>Marketing</h3><p>Contenido, campañas y experimentos.</p></div>
+<div class="agent"><div class="emoji">📈</div><h3>Estrategia</h3><p>Producto, retención y crecimiento.</p></div>
+</div>
+<div class="section-title"><h2>Centro de trabajo</h2><small id="limitLabel">Límites de uso gratuito</small></div>
+<div class="layout">
+<section class="panel"><h2>Asignar una tarea</h2>
+<form id="taskForm">
+<label for="title">Qué tiene que hacer el departamento</label><input id="title" maxlength="120" minlength="3" required placeholder="Ej.: Preparar el calendario de contenidos de la semana">
+<label for="department">Departamento responsable</label><select id="department"><option value="direction">Dirección</option><option value="development">Desarrollo</option><option value="quality">Calidad</option><option value="marketing" selected>Marketing</option><option value="strategy">Estrategia</option></select>
+<label for="instructions">Instrucciones y contexto</label><textarea id="instructions" maxlength="3000" minlength="10" required placeholder="Describe el resultado que esperas, el contexto disponible y cualquier límite importante."></textarea>
+<div class="form-grid"><div><label for="priority">Prioridad</label><select id="priority"><option value="3">Alta</option><option value="2" selected>Normal</option><option value="1">Baja</option></select></div><div><label for="repeat">Repetición</label><select id="repeat"><option value="0">Una sola vez</option><option value="24">Cada día</option><option value="48">Cada dos días</option><option value="168">Cada semana</option></select></div></div>
+<div class="actions"><button class="btn primary" type="submit" id="createBtn">Enviar a la oficina</button></div></form>
+<div class="notice">El equipo genera análisis y entregables escritos. No publica, no modifica la app, no toca tus datos ni despliega código sin una acción humana aprobada. El motor tiene un límite compartido de 8 ejecuciones de IA al día y un intervalo mínimo de 15 minutos para proteger el plan gratuito.</div>
+</section>
+<section class="panel"><div class="section-title" style="margin:0 0 10px"><h2>Tareas y entregables</h2><button class="btn" id="refreshBtn">Actualizar</button></div><div id="taskList"><div class="empty">Cargando tareas…</div></div></section>
+</div>
+<div class="section-title"><h2>Actividad reciente</h2><small>Registro de la oficina</small></div><section class="panel events" id="eventList"><div class="empty">Todavía no hay actividad.</div></section>
+</section>
+<footer>La oficina se ejecuta en Cloudflare, no en esta pestaña. Las tareas y resultados se guardan por separado para cada cuenta de Rumbo. La IA trabaja dentro de las cuotas disponibles: no se garantiza ejecución si se agota la cuota gratuita o hay una incidencia del proveedor.</footer>
+</main>
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const config={apiKey:"AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg",authDomain:"rumbo-desarrollopersonal.firebaseapp.com",projectId:"rumbo-desarrollopersonal",storageBucket:"rumbo-desarrollopersonal.firebasestorage.app",messagingSenderId:"10358911626",appId:"1:10358911626:web:23142f5b24c9392dcf7373"};
+const API="https://rumbo-office.rummbo-app.workers.dev";
+const app=getApps().length?getApps()[0]:initializeApp(config),auth=getAuth(app);
+const $=id=>document.getElementById(id);let user=null,paused=false,refreshing=false;
+const labels={direction:"Dirección",development:"Desarrollo",quality:"Calidad",marketing:"Marketing",strategy:"Estrategia"};
+const statuses={queued:"En cola",running:"Trabajando",review:"Para revisar",scheduled:"Programada",failed:"Fallida",cancelled:"Cancelada"};
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,method="GET",body){if(!user)throw new Error("Inicia sesión en Rumbo.");const token=await user.getIdToken();const response=await fetch(API+path,{method,headers:{"Authorization":"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"No se ha podido conectar con la oficina.");return data}
+function render(data){paused=!!data.paused;$("pauseBtn").textContent=paused?"Reanudar oficina":"Pausar oficina";$("queuedCount").textContent=data.tasks.filter(t=>t.status==="queued").length;$("runningCount").textContent=data.tasks.filter(t=>t.status==="running").length;$("reviewCount").textContent=data.tasks.filter(t=>t.status==="review").length;$("doneCount").textContent=data.tasks.filter(t=>t.status==="scheduled").length;$("limitLabel").textContent="Máximo "+data.limits.maxRunsPerDay+" ejecuciones IA/día · "+data.limits.minimumMinutesBetweenRuns+" min entre ejecuciones";
+const list=$("taskList");if(!data.tasks.length){list.innerHTML='<div class="empty">La oficina está lista. Asigna una tarea o activa el plan inicial.</div>'}else{list.innerHTML=data.tasks.map(t=>'<article class="task"><div class="task-head"><div><div class="task-title">'+safe(t.title)+'</div><div class="task-meta">'+safe(labels[t.department]||t.department)+' · Prioridad '+t.priority+' · '+new Date(t.updated_at).toLocaleString('es-ES')+'</div></div><span class="status '+safe(t.status)+'">'+safe(statuses[t.status]||t.status)+'</span></div>'+(t.last_error?'<div class="task-meta">'+safe(t.last_error)+'</div>':'')+(t.result?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--gold);font-size:12px">Ver entregable</summary><pre class="result">'+safe(t.result)+'</pre></details>':'')+'<div class="actions">'+(t.status!=="running"&&t.status!=="cancelled"?'<button class="btn" data-run="'+safe(t.id)+'">Reintentar ahora</button>':'')+(t.status!=="running"&&t.status!=="cancelled"?'<button class="btn danger" data-cancel="'+safe(t.id)+'">Cancelar</button>':'')+'</div></article>').join("")}
+const events=$("eventList");events.innerHTML=data.events.length?data.events.map(e=>'<div class="event">'+safe(e.message)+'<time>'+new Date(e.created_at).toLocaleString('es-ES')+'</time></div>').join(""):'<div class="empty">Todavía no hay actividad.</div>'}
+async function refresh(){if(!user||refreshing)return;refreshing=true;try{const data=await api("/api/office");render(data);$("connection").textContent=paused?"Oficina en pausa":"Motor conectado";$("connection").previousElementSibling.className="dot"}catch(e){$("connection").textContent="Sin conexión";$("auth").textContent=e.message}finally{refreshing=false}}
+async function createTask(task){await api("/api/office/tasks","POST",task)}
+const starters=[
+{title:"Plan semanal de dirección",department:"direction",priority:3,repeatHours:168,instructions:"Prepara un plan semanal de dirección para Rumbo: define una prioridad de producto, una prioridad de crecimiento, tres acciones concretas y un criterio de éxito para cada una. No inventes métricas ni supongas que has consultado datos en directo."},
+{title:"Calendario de contenido orgánico",department:"marketing",priority:3,repeatHours:0,instructions:"Diseña un calendario de 7 días para TikTok, Instagram Reels y YouTube Shorts de Rumbo. Incluye gancho, idea visual, guion breve, texto en pantalla y llamada a la acción. Evita promesas exageradas y adapta el mensaje a una app de productividad y desarrollo personal."},
+{title:"Checklist de calidad de Rumbo",department:"quality",priority:3,repeatHours:0,instructions:"Prepara una checklist de pruebas manuales para una app de productividad: autenticación, tareas, hábitos, objetivos, estadísticas, agenda, PWA, responsive, persistencia, accesibilidad y errores de red. Incluye pasos, resultado esperado y severidad. No afirmes que has ejecutado las pruebas."},
+{title:"Plan técnico de estabilización",department:"development",priority:2,repeatHours:0,instructions:"Propón un plan técnico por fases para estabilizar una aplicación web de productividad desplegada en Firebase Hosting con Firestore y Workers. Prioriza seguridad, pruebas, observabilidad, aislamiento de cuentas y mantenibilidad. No afirmes que has inspeccionado el repositorio ni modificado código."},
+{title:"Experimentos de retención",department:"strategy",priority:2,repeatHours:0,instructions:"Propón tres experimentos pequeños para mejorar la activación y retención de usuarios de Rumbo. Para cada uno define hipótesis, segmento, acción, métrica, duración y criterio para continuar o descartar. No inventes datos actuales."},
+{title:"Revisión diaria de Rumbo",department:"direction",priority:2,repeatHours:24,instructions:"Prepara una revisión diaria breve de Rumbo: una prioridad para hoy, un riesgo que conviene vigilar y una acción concreta de menos de 60 minutos. Usa solo el contexto de producto incluido en tus instrucciones y no inventes métricas ni avances."}
+];
+$("taskForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("createBtn");btn.disabled=true;try{await createTask({title:$("title").value.trim(),instructions:$("instructions").value.trim(),department:$("department").value,priority:Number($("priority").value),repeatHours:Number($("repeat").value)});$("taskForm").reset();$("department").value="marketing";$("priority").value="2";await refresh()}catch(err){alert(err.message)}finally{btn.disabled=false}});
+$("starterBtn").addEventListener("click",async()=>{if(!confirm("Se crearán 6 tareas iniciales, incluida una revisión diaria recurrente. ¿Continuar?"))return;const btn=$("starterBtn");btn.disabled=true;try{for(const t of starters)await createTask(t);await refresh();alert("Plan inicial creado. La oficina empezará a procesar las tareas en segundo plano.")}catch(e){alert(e.message)}finally{btn.disabled=false}});
+$("pauseBtn").addEventListener("click",async()=>{try{await api(paused?"/api/office/resume":"/api/office/pause","POST",{});await refresh()}catch(e){alert(e.message)}});
+$("refreshBtn").addEventListener("click",refresh);
+$("taskList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;try{if(b.dataset.run)await api("/api/office/tasks/"+b.dataset.run+"/run","POST",{});if(b.dataset.cancel)await api("/api/office/tasks/"+b.dataset.cancel+"/cancel","POST",{});await refresh()}catch(err){alert(err.message)}});
+onAuthStateChanged(auth,async u=>{user=u;if(!u){$("auth").innerHTML='Inicia sesión primero en <a href="./index.html">Rumbo</a> y vuelve a esta oficina. Se utiliza la misma sesión de Firebase.';$("workspace").hidden=true;$("userLabel").textContent="Sin sesión";$("pauseBtn").disabled=true;$("starterBtn").disabled=true;return}$("auth").hidden=true;$("workspace").hidden=false;$("userLabel").textContent=u.email||"Cuenta Rumbo";$("pauseBtn").disabled=false;$("starterBtn").disabled=false;await refresh()});
+setInterval(refresh,30000);
+</script>
+</body></html>

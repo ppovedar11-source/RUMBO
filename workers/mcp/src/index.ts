@@ -231,11 +231,11 @@ function createServer(env: Env, scopes: string | string[]) {
 
   const localToday = () => { const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()); const part = (type: string) => parts.find((p) => p.type === type)?.value || ""; return `${part("year")}-${part("month")}-${part("day")}`; };
   const validDate = (value: string) => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const parsed = new Date(value + "T00:00:00.000Z");
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
   };
-  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   server.registerTool("get_today", {
     description: "Consulta las tareas y elementos de agenda de hoy en la cuenta Rumbo autenticada.",
     inputSchema: z.object({ date: z.string().optional() })

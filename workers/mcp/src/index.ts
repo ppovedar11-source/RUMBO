@@ -228,6 +228,102 @@ function createServer(env: Env, scopes: string | string[]) {
     await writeDoc(env, token, doc, { ...doc.data, list, _u: Date.now() });
     return { content: [{ type: "text", text: `Tarea actualizada: ${task.t}.` }] };
   });
+
+  const validDate = (value: string) => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00.000Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  server.registerTool("get_today", {
+    description: "Consulta las tareas y elementos de agenda de hoy en la cuenta Rumbo autenticada.",
+    inputSchema: z.object({ date: z.string().optional() })
+  }, async ({ date }) => {
+    const day = date || new Date().toISOString().slice(0, 10);
+    if (!validDate(day)) throw new Error("Fecha no válida. Usa AAAA-MM-DD.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    const items = (Array.isArray(doc?.data.list) ? doc.data.list : [])
+      .filter((t: any) => t.date === day)
+      .sort((a: any, b: any) => (a.time || "").localeCompare(b.time || ""));
+    return { content: [{ type: "text", text: JSON.stringify({ date: day, items }) }] };
+  });
+  server.registerTool("list_calendar_events", {
+    description: "Consulta la agenda de Rumbo entre dos fechas. La agenda actual se compone de tareas fechadas; no existe todavía un tipo de evento independiente.",
+    inputSchema: z.object({ from: z.string(), to: z.string() })
+  }, async ({ from, to }) => {
+    if (!validDate(from) || !validDate(to) || from > to) throw new Error("Rango de fechas no válido.");
+    const span = (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000;
+    if (span > 93) throw new Error("Consulta un máximo de 94 días cada vez.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    const items = (Array.isArray(doc?.data.list) ? doc.data.list : [])
+      .filter((t: any) => typeof t.date === "string" && t.date >= from && t.date <= to)
+      .sort((a: any, b: any) => (a.date || "").localeCompare(b.date || "") || (a.time || "").localeCompare(b.time || ""));
+    return { content: [{ type: "text", text: JSON.stringify({ from, to, items: items.slice(0, 300) }) }] };
+  });
+  server.registerTool("create_calendar_event", {
+    description: "Añade un elemento a la agenda de Rumbo. La agenda actual reutiliza el modelo de tareas y sus campos de fecha y hora. Requiere mcp:write.",
+    inputSchema: z.object({
+      title: z.string().min(1).max(160),
+      date: z.string(),
+      time: z.string().nullable().optional(),
+      reminder: z.boolean().optional()
+    })
+  }, async ({ title, date, time, reminder }) => {
+    if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
+    if (!title.trim() || !validDate(date)) throw new Error("Título o fecha no válidos.");
+    if (time && !validTime(time)) throw new Error("Hora no válida. Usa HH:MM.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    if (!doc) throw new Error("Abre Rumbo una vez para inicializar tus datos antes de crear elementos de agenda.");
+    const list = Array.isArray(doc.data.list) ? doc.data.list : [];
+    const item = { id: crypto.randomUUID(), t: title.trim(), date, time: time || null, reminder: !!reminder && !!time, done: false };
+    await writeDoc(env, token, doc, { ...doc.data, list: [...list, item], _u: Date.now() });
+    return { content: [{ type: "text", text: JSON.stringify({ created: true, item }) }] };
+  });
+  server.registerTool("update_task", {
+    description: "Edita el título, fecha, hora o recordatorio de una tarea existente en la cuenta Rumbo autenticada. Requiere mcp:write.",
+    inputSchema: z.object({
+      taskId: z.string().min(1).max(128),
+      title: z.string().min(1).max(160).optional(),
+      date: z.string().optional(),
+      time: z.string().nullable().optional(),
+      reminder: z.boolean().optional()
+    })
+  }, async ({ taskId, title, date, time, reminder }) => {
+    if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
+    if (date !== undefined && !validDate(date)) throw new Error("Fecha no válida. Usa AAAA-MM-DD.");
+    if (time !== undefined && time !== null && !validTime(time)) throw new Error("Hora no válida. Usa HH:MM.");
+    if (title !== undefined && !title.trim()) throw new Error("El título no puede estar vacío.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    if (!doc) throw new Error("No hay tareas en Rumbo.");
+    const list = Array.isArray(doc.data.list) ? doc.data.list : [];
+    const task = list.find((t: any) => t.id === taskId);
+    if (!task) throw new Error("No se encontró esa tarea en tu cuenta.");
+    if (title !== undefined) task.t = title.trim();
+    if (date !== undefined) task.date = date;
+    if (time !== undefined) task.time = time;
+    if (reminder !== undefined) task.reminder = reminder && !!task.time;
+    await writeDoc(env, token, doc, { ...doc.data, list, _u: Date.now() });
+    return { content: [{ type: "text", text: JSON.stringify({ updated: true, task }) }] };
+  });
+  server.registerTool("delete_task", {
+    description: "Elimina una tarea de la cuenta Rumbo autenticada. Requiere mcp:write. Usar solo si el usuario pide eliminarla expresamente.",
+    inputSchema: z.object({ taskId: z.string().min(1).max(128) })
+  }, async ({ taskId }) => {
+    if (!grantedScopes.includes("mcp:write")) throw new Error("Esta conexión solo tiene permiso de lectura.");
+    const token = await firebaseToken(env, auth.refreshToken);
+    const doc = await readDoc(env, token, auth.userId, "tasks");
+    if (!doc) throw new Error("No hay tareas en Rumbo.");
+    const list = Array.isArray(doc.data.list) ? doc.data.list : [];
+    const task = list.find((t: any) => t.id === taskId);
+    if (!task) throw new Error("No se encontró esa tarea en tu cuenta.");
+    const next = list.filter((t: any) => t.id !== taskId);
+    await writeDoc(env, token, doc, { ...doc.data, list: next, _u: Date.now() });
+    return { content: [{ type: "text", text: "Tarea eliminada: " + task.t }] };
+  });
   return server;
 }
 const provider = new OAuthProvider<Env>({

@@ -89,3 +89,14 @@ Se incluye `.github/workflows/mcp-deploy.yml` como despliegue manual (no se ejec
 - `CLOUDFLARE_ACCOUNT_ID`: identificador de cuenta Cloudflare.
 
 Después de fusionar el PR y superar las pruebas funcionales/OAuth, ejecutar manualmente el workflow **Deploy Rumbo MCP**. No enviar el token por chat ni guardarlo en el repositorio. La configuración ya declara el namespace KV `RUMBO_MCP_KV`; el workflow no crea recursos ni cambia Firebase.
+
+
+## Paquete de directorio preparado
+
+El borrador de plugin público está en `plugins/rumbo-chatgpt/`:
+- `plugin.json`: ficha y ocho escenarios de revisión (cinco positivos, tres negativos).
+- `mcp.json`: endpoint previsto y OAuth con Client ID Metadata Documents (CIMD).
+- `skills/rumbo-planner/SKILL.md`: instrucciones de uso, privacidad y límites de escritura.
+- `assets/rumbo-icon.svg`: icono.
+
+Es un paquete fuente, no un ZIP listo para publicar. Faltan endpoint desplegado, pruebas reales con cuenta de demostración, vídeo, URL de soporte, política de privacidad y términos. El paquete no contiene secretos ni credenciales de revisores.

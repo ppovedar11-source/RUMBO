@@ -1,0 +1,28 @@
+name: Deploy Rumbo MCP
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/mcp/package.json
+      - run: npm install
+      - name: Audit MCP dependencies
+        run: npm audit --audit-level=high
+      - name: Type-check MCP worker
+        run: |
+          npx wrangler types
+          npx tsc --noEmit
+      - name: Deploy MCP worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

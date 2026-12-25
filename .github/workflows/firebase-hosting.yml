@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "docs/**"
+      - "firebase.json"
+      - ".firebaserc"
   workflow_dispatch:
 
 jobs:

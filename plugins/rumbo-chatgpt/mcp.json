@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "rumbo": {
+      "type": "streamable-http",
+      "url": "https://rumbo-mcp.rummbo-app.workers.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://rumbo-mcp.rummbo-app.workers.dev/authorize",
+            "tokenUrl": "https://rumbo-mcp.rummbo-app.workers.dev/oauth/token",
+            "client": {
+              "mode": "cimd"
+            },
+            "resource": "https://rumbo-mcp.rummbo-app.workers.dev/mcp",
+            "baseScopes": [
+              "mcp:read",
+              "mcp:write",
+              "offline_access"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

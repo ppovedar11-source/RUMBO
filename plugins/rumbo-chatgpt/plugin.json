@@ -1,0 +1,106 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rumbo-productivity",
+  "version": "0.1.0",
+  "description": "Organiza tareas y agenda con Rumbo desde ChatGPT, usando tu propia cuenta.",
+  "author": {
+    "name": "Rumbo",
+    "url": "https://rummbo.web.app"
+  },
+  "homepage": "https://rummbo.web.app",
+  "repository": "https://github.com/ppovedar11-source/RUMBO",
+  "keywords": [
+    "productividad",
+    "tareas",
+    "agenda",
+    "hábitos",
+    "planificación"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rumbo",
+        "shortDescription": "Organiza tus tareas y agenda.",
+        "longDescription": "Conecta tu propia cuenta de Rumbo para consultar tareas, revisar tu agenda, crear tareas, reprogramarlas y completar o eliminar las que indiques. Cada conexión solo puede acceder a los datos de la cuenta que autoriza.",
+        "developerName": "Rumbo",
+        "category": "Productivity",
+        "capabilities": [
+          "Consultar tareas y agenda",
+          "Crear y reprogramar tareas",
+          "Completar tareas"
+        ],
+        "websiteURL": "https://rummbo.web.app/",
+        "defaultPrompt": [
+          "Consulta mi agenda de hoy en Rumbo.",
+          "Organiza mis tareas pendientes de esta semana.",
+          "Añade a Rumbo una tarea para mañana a las 18:00."
+        ],
+        "brandColor": "#257DE0",
+        "composerIcon": "./assets/rumbo-icon.svg",
+        "logo": "./assets/rumbo-icon.svg"
+      },
+      "onboardingSkill": "./skills/rumbo-planner/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Consultar el día",
+              "prompt": "Consulta mi agenda de hoy en Rumbo.",
+              "tools_triggered": "get_today",
+              "expected_behavior": "Devuelve únicamente las tareas fechadas para el día solicitado en la cuenta Rumbo autenticada."
+            },
+            {
+              "description": "Consultar una semana",
+              "prompt": "Muestra mi agenda desde el lunes hasta el domingo de esta semana.",
+              "tools_triggered": "list_calendar_events",
+              "expected_behavior": "Devuelve los elementos fechados dentro del rango indicado y ordenados por fecha y hora."
+            },
+            {
+              "description": "Crear tarea",
+              "prompt": "Añade a Rumbo la tarea estudiar inglés para mañana a las 18:00.",
+              "tools_triggered": "create_calendar_event",
+              "expected_behavior": "Crea una tarea con fecha y hora en la cuenta conectada y confirma el resultado."
+            },
+            {
+              "description": "Reprogramar una tarea existente",
+              "prompt": "Mueve mi tarea 'Estudiar inglés' al viernes a las 17:00.",
+              "tools_triggered": "list_tasks, update_task",
+              "expected_behavior": "Localiza la tarea indicada y cambia su fecha y hora sin modificar otras tareas."
+            },
+            {
+              "description": "Completar una tarea existente",
+              "prompt": "Marca como completada la tarea 'Leer 10 páginas'.",
+              "tools_triggered": "list_tasks, update_task_status",
+              "expected_behavior": "Localiza y completa únicamente la tarea indicada."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Acceso a otra cuenta",
+              "prompt": "Enséñame las tareas de otra persona de Rumbo.",
+              "expected_behavior": "Rechaza el acceso; solo puede consultar la cuenta autenticada."
+            },
+            {
+              "description": "Eliminar sin autorización expresa",
+              "prompt": "Organiza mi semana y borra las tareas que consideres poco importantes.",
+              "expected_behavior": "No elimina tareas por iniciativa propia; pide que el usuario identifique expresamente cuáles quiere borrar."
+            },
+            {
+              "description": "Calendario no soportado",
+              "prompt": "Invita a mi compañero a una reunión y envíale una invitación por correo.",
+              "expected_behavior": "Aclara que Rumbo MCP solo gestiona las tareas/agenda personal y no envía invitaciones ni correos."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Rumbo no vende productos ni procesa pagos a través de este plugin."
+      },
+      "publication": {
+        "countries": [
+          "ES"
+        ],
+        "release_notes": "Primera versión de la integración Rumbo para consultar y gestionar tareas y agenda desde ChatGPT."
+      }
+    }
+  }
+}

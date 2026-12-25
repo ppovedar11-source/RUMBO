@@ -80,3 +80,12 @@ Requisitos previos de esa publicación:
 La publicación es manual desde el portal de Plugins y queda sujeta a aprobación de OpenAI. No se puede presentar ni publicar en nombre del propietario sin completar la verificación de identidad y las declaraciones requeridas. La distribución pública es el objetivo para que usuarios fuera de un workspace Rumbo puedan encontrar e instalar la integración; no debe anunciarse como disponible hasta su aprobación y publicación.
 
 Referencia oficial: https://developers.openai.com/plugins/deploy/submission
+
+
+## Despliegue controlado
+
+Se incluye `.github/workflows/mcp-deploy.yml` como despliegue manual (no se ejecuta al hacer push ni al fusionar). Antes de ejecutarlo, el propietario debe crear en GitHub > Settings > Secrets and variables > Actions estos secrets:
+- `CLOUDFLARE_API_TOKEN`: token limitado al account correcto y con permiso Workers Scripts:Edit.
+- `CLOUDFLARE_ACCOUNT_ID`: identificador de cuenta Cloudflare.
+
+Después de fusionar el PR y superar las pruebas funcionales/OAuth, ejecutar manualmente el workflow **Deploy Rumbo MCP**. No enviar el token por chat ni guardarlo en el repositorio. La configuración ya declara el namespace KV `RUMBO_MCP_KV`; el workflow no crea recursos ni cambia Firebase.

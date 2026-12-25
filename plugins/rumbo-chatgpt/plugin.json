@@ -62,16 +62,16 @@
               "expected_behavior": "Crea una tarea con fecha y hora en la cuenta conectada y confirma el resultado."
             },
             {
-              "description": "Reprogramar tarea",
-              "prompt": "Mueve la tarea con ID [taskId] al viernes a las 17:00.",
-              "tools_triggered": "update_task",
-              "expected_behavior": "Actualiza fecha y hora de la tarea identificada sin modificar las demás."
+              "description": "Reprogramar una tarea existente",
+              "prompt": "Mueve mi tarea 'Estudiar inglés' al viernes a las 17:00.",
+              "tools_triggered": "list_tasks, update_task",
+              "expected_behavior": "Localiza la tarea indicada y cambia su fecha y hora sin modificar otras tareas."
             },
             {
-              "description": "Completar tarea",
-              "prompt": "Marca como completada la tarea con ID [taskId].",
-              "tools_triggered": "update_task_status",
-              "expected_behavior": "Marca como completada únicamente la tarea identificada y confirma el cambio."
+              "description": "Completar una tarea existente",
+              "prompt": "Marca como completada la tarea 'Leer 10 páginas'.",
+              "tools_triggered": "list_tasks, update_task_status",
+              "expected_behavior": "Localiza y completa únicamente la tarea indicada."
             }
           ],
           "negative": [

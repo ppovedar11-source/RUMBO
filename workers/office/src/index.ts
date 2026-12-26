@@ -124,6 +124,8 @@ export class OfficeAgent extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS office_tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, instructions TEXT NOT NULL, department TEXT NOT NULL, priority INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, run_at INTEGER NOT NULL, repeat_hours INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, result TEXT, last_error TEXT)");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS office_tasks_due ON office_tasks(status, run_at, priority)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS office_deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL, approved_at INTEGER)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS office_deliveries_task ON office_deliveries(task_id, created_at DESC)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS office_events (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, kind TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)");
     });
   }
@@ -153,7 +155,8 @@ export class OfficeAgent extends DurableObject<Env> {
     const events = this.ctx.storage.sql.exec(
       "SELECT * FROM office_events ORDER BY id DESC LIMIT 30"
     ).toArray() as unknown as EventRow[];
-    return { paused, tasks, events, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
+    const deliveries = this.ctx.storage.sql.exec("SELECT id, task_id, created_at, approved_at FROM office_deliveries ORDER BY id DESC LIMIT 100").toArray();
+    return { paused, tasks, events, deliveries, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
   }
   async createTask(input: NewTask) {
     const count = this.ctx.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM office_tasks WHERE status NOT IN ('cancelled','completed')").toArray()[0]?.n || 0;
@@ -188,8 +191,10 @@ export class OfficeAgent extends DurableObject<Env> {
     return { queued: true };
   }
   async approve(id: string) {
-    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='completed', updated_at=? WHERE id=? AND status='review'", Date.now(), id);
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status=CASE WHEN repeat_hours>0 THEN 'scheduled' ELSE 'completed' END, run_at=CASE WHEN repeat_hours>0 THEN ? + repeat_hours*3600000 ELSE run_at END, updated_at=? WHERE id=? AND status='review'", Date.now(), Date.now(), id);
     if (result.rowsWritten < 1) throw new Error("TASK_NOT_REVIEWABLE");
+    this.ctx.storage.sql.exec("UPDATE office_deliveries SET approved_at=? WHERE id=(SELECT MAX(id) FROM office_deliveries WHERE task_id=?)", Date.now(), id);
+    await this.scheduleNext();
     this.event(id, "approved", "Entregable revisado y aprobado.");
     return { completed: true };
   }
@@ -209,7 +214,7 @@ export class OfficeAgent extends DurableObject<Env> {
       now + 60_000, now, now - 10 * 60_000
     );
     const task = this.ctx.storage.sql.exec(
-      "SELECT * FROM office_tasks WHERE status IN ('queued','scheduled') AND run_at <= ? ORDER BY priority DESC, created_at ASC LIMIT 1", now
+      "SELECT * FROM office_tasks WHERE status IN ('queued','scheduled') AND run_at <= ? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running') ORDER BY priority DESC, created_at ASC LIMIT 1", now
     ).toArray()[0] as unknown as TaskRow | undefined;
     if (!task) { await this.scheduleNext(); return; }
     const budgetStub = this.env.OFFICE_BUDGET.get(this.env.OFFICE_BUDGET.idFromName("global"));
@@ -241,7 +246,8 @@ export class OfficeAgent extends DurableObject<Env> {
       const output = typeof result?.response === "string" ? result.response : typeof result?.result === "string" ? result.result : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content : "";
       if (!output) throw new Error("EMPTY_MODEL_RESPONSE");
       const finishedAt = Date.now();
-      const nextStatus: TaskStatus = task.repeat_hours > 0 ? "scheduled" : "review";
+      const nextStatus: TaskStatus = "review";
+      this.ctx.storage.sql.exec("INSERT INTO office_deliveries(task_id,content,created_at) VALUES (?,?,?)", task.id, output.slice(0,12000), finishedAt);
       const nextRun = task.repeat_hours > 0 ? finishedAt + task.repeat_hours * 3600000 : task.run_at;
       this.ctx.storage.sql.exec("UPDATE office_tasks SET status=?, result=?, last_error=NULL, updated_at=?, run_at=? WHERE id=?", nextStatus, output.slice(0, 12000), finishedAt, nextRun, task.id);
       this.event(task.id, "completed", "Entregable listo para revisión.");

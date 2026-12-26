@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 type Department = "direction" | "development" | "quality" | "marketing" | "strategy" | "support";
-type TaskStatus = "queued" | "running" | "review" | "scheduled" | "failed" | "cancelled" | "completed";
+type TaskStatus = "draft" | "queued" | "running" | "review" | "scheduled" | "failed" | "cancelled" | "completed";
 interface Env {
   AI: { run(model: string, input: Record<string, unknown>): Promise<any> };
   OFFICE_AGENT: DurableObjectNamespace<OfficeAgent>;
@@ -150,10 +150,25 @@ export class OfficeAgent extends DurableObject<Env> {
     }
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, next));
   }
+  private seedMaster() {
+    const now=Date.now();
+    const tasks = [
+      ["direction","Plan maestro de Rumbo","Prepara una hoja de ruta por fases y señala información necesaria."],
+      ["development","Mejoras técnicas prioritarias","Propón mejoras pequeñas con criterios de aceptación y pruebas."],
+      ["quality","Auditoría de calidad","Identifica riesgos y pruebas reproducibles para login, oficina y tareas."],
+      ["marketing","Plan de lanzamiento","Prepara experimentos orgánicos y mensajes sin publicar nada."],
+      ["strategy","Prioridades de crecimiento","Prioriza retención y activación con hipótesis medibles."],
+      ["support","Experiencia de usuario","Propón mejoras de onboarding y soporte basadas en problemas reportados."]
+    ];
+    for (const [department,title,instructions] of tasks) {
+      this.ctx.storage.sql.exec("INSERT OR IGNORE INTO office_tasks(id,title,instructions,department,priority,status,created_at,updated_at,run_at,repeat_hours,attempts,result,last_error) VALUES(?,?,?,?,3,'draft',?,?,0,0,0,NULL,NULL)", "master-"+department,title,instructions,department,now,now);
+    }
+  }
   async snapshot() {
+    this.seedMaster();
     const paused = (await this.ctx.storage.get<boolean>("paused")) === true;
     const tasks = this.ctx.storage.sql.exec(
-      "SELECT * FROM office_tasks ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 WHEN 'review' THEN 2 WHEN 'scheduled' THEN 3 WHEN 'failed' THEN 4 ELSE 5 END, priority DESC, created_at DESC LIMIT 100"
+      "SELECT * FROM office_tasks ORDER BY CASE status WHEN 'draft' THEN -1 WHEN 'running' THEN 0 WHEN 'queued' THEN 1 WHEN 'review' THEN 2 WHEN 'scheduled' THEN 3 WHEN 'failed' THEN 4 ELSE 5 END, priority DESC, created_at DESC LIMIT 100"
     ).toArray() as unknown as TaskRow[];
     const events = this.ctx.storage.sql.exec(
       "SELECT * FROM office_events ORDER BY id DESC LIMIT 30"
@@ -192,7 +207,7 @@ export class OfficeAgent extends DurableObject<Env> {
     return { paused: false };
   }
   async runNow(id: string) {
-    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, attempts=0, result=NULL, last_error=NULL WHERE id=? AND status IN ('scheduled','failed','review','queued')", Date.now() + 1000, Date.now(), id);
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, attempts=0, result=NULL, last_error=NULL WHERE id=? AND status IN ('draft','scheduled','failed','review','queued')", Date.now() + 1000, Date.now(), id);
     if (result.rowsWritten < 1) throw new Error("TASK_NOT_FOUND");
     this.event(id, "queued", "Tarea puesta en cola manualmente.");
     await this.scheduleNext();
@@ -241,7 +256,7 @@ export class OfficeAgent extends DurableObject<Env> {
     }
     // Re-check after the cross-object budget await: pause/cancel/requeue may have interleaved.
     if ((await this.ctx.storage.get<boolean>("paused")) === true) return;
-    const claimed = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=? AND status IN ('queued','scheduled') AND run_at<=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running')", now, task.id, Date.now(), task.updated_at);
+    const claimed = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=? AND status IN ('queued','scheduled') AND run_at<=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running')", now, task.id, now, task.updated_at);
     if (claimed.rowsWritten !== 1) { await this.scheduleNext(); return; }
     this.event(task.id, "started", departmentLabel(task.department) + " ha empezado a trabajar.");
     // Persist a recovery wake-up before awaiting the external AI provider.
@@ -340,7 +355,7 @@ export default {
       }
       if (url.pathname === "/api/office/pause" && request.method === "POST") return json(await stub.pause(), 200, env.ALLOWED_ORIGIN);
       if (url.pathname === "/api/office/resume" && request.method === "POST") return json(await stub.resume(), 200, env.ALLOWED_ORIGIN);
-      const action = url.pathname.match(/^\/api\/office\/tasks\/([a-f0-9-]{36})\/(run|cancel|approve)$/i);
+      const action = url.pathname.match(/^\/api\/office\/tasks\/((?:[a-f0-9-]{36}|master-(?:direction|development|quality|marketing|strategy|support)))\/(run|cancel|approve)$/i);
       if (action && request.method === "POST") {
         return json(action[2] === "run" ? await stub.runNow(action[1]) : action[2] === "approve" ? await stub.approve(action[1]) : await stub.cancel(action[1]), 200, env.ALLOWED_ORIGIN);
       }

@@ -37,23 +37,32 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, pathlib, re, subprocess
+          import collections, json, os, pathlib, re, subprocess
+          counts = collections.Counter()
+          def record(reason):
+              counts[reason] += 1
           for delivery in json.load(open('/tmp/deliveries.json'))['deliveries']:
+              counts['received'] += 1
               did = delivery['id']
               if not isinstance(did,int) or did < 1: raise SystemExit('Invalid delivery id')
               marker = f'office-delivery:{did}'
               existing = subprocess.check_output(['gh','issue','list','--state','all','--search',f'"{marker}" in:body','--json','number,body,author'],text=True)
               content = delivery['content']
               blocks = re.findall(r'(?ms)^```diff\s*\n(.*?)^```\s*$',content)
-              if len(blocks) != 1: continue
+              if len(blocks) != 1:
+                  record('missing or ambiguous diff'); continue
               patch = blocks[0]
-              if len(patch) > 50000: continue
+              if len(patch.encode()) > 50000:
+                  record('oversized diff'); continue
               paths = re.findall(r'^diff --git a/(.+) b/(.+)$',patch,re.M)
-              if len(paths) != 1 or any(a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md',a) or '..' in a.split('/') for a,b in paths): continue
-              if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)',patch,re.M): continue
+              if len(paths) != 1 or any(a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md',a) or '..' in a.split('/') for a,b in paths):
+                  record('path outside documentation policy'); continue
+              if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)',patch,re.M):
+                  record('unsupported diff operation'); continue
               p = pathlib.Path('/tmp/office-bridge.patch')
               p.write_text(patch+'\n')
-              if subprocess.run(['git','apply','--check',str(p)]).returncode: continue
+              if subprocess.run(['git','apply','--check',str(p)]).returncode:
+                  record('diff no longer applies'); continue
               body = pathlib.Path('/tmp/office-bridge-issue.md')
               body.write_text(f'<!-- {marker} -->\n\n```diff\n{patch}\n```\n')
               expected = body.read_text().strip()
@@ -67,15 +76,21 @@ jobs:
               # Fail closed on API errors. A closed PR is already processed.
               prs = json.loads(subprocess.check_output(['gh','api','-X','GET','repos/{owner}/{repo}/pulls','-f',f'head={os.environ["GITHUB_REPOSITORY"].split("/")[0]}:office/proposal-{number}','-f','state=all'],text=True))
               if prs:
-                  continue
+                  record('already has PR'); continue
               # A previous dispatch may have created the branch before its PR.
               branch = subprocess.run(['gh','api',f'repos/{{owner}}/{{repo}}/git/ref/heads/office/proposal-{number}'],capture_output=True,text=True)
               if branch.returncode == 0:
-                  continue
+                  record('branch awaiting recovery'); continue
               if 'HTTP 404' not in branch.stderr:
                   raise SystemExit('Cannot verify proposal branch: ' + branch.stderr)
               subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+              record('pilot dispatched')
               break
+          summary = pathlib.Path(os.environ['GITHUB_STEP_SUMMARY'])
+          with summary.open('a') as out:
+              out.write('## Office development bridge\n\n')
+              for reason in ('received', 'missing or ambiguous diff', 'oversized diff', 'path outside documentation policy', 'unsupported diff operation', 'diff no longer applies', 'already has PR', 'branch awaiting recovery', 'pilot dispatched'):
+                  out.write(f'- {reason}: {counts[reason]}\n')
           PY
   test:
     if: github.event_name == 'pull_request'

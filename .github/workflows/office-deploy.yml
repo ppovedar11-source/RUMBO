@@ -21,6 +21,12 @@ jobs:
         run: npx wrangler types
       - name: Type-check
         run: npx tsc --noEmit
+      - name: Configure owner-only access
+        env:
+          OFFICE_ADMIN_EMAIL: ${{ secrets.OFFICE_ADMIN_EMAIL }}
+        run: |
+          test -n "$OFFICE_ADMIN_EMAIL" || (echo "Missing repository secret OFFICE_ADMIN_EMAIL" >&2; exit 1)
+          printf '%s' "$OFFICE_ADMIN_EMAIL" | npx wrangler secret put OFFICE_ADMIN_EMAIL
       - name: Deploy Durable Objects Worker
         run: npx wrangler deploy
         env:

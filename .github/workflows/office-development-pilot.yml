@@ -55,7 +55,7 @@ jobs:
           import subprocess
           from pathlib import Path
           allowed = {line.split(' b/', 1)[1] for line in Path('/tmp/office.patch').read_text().splitlines() if line.startswith('diff --git a/')}
-          entries = subprocess.check_output(['git','apply','--numstat','-z','/tmp/office.patch']).decode().split('\\0')
+          entries = subprocess.check_output(['git','apply','--numstat','-z','/tmp/office.patch']).decode().split(chr(0))
           actual = {entry.split('\\t')[-1] for entry in entries if entry}
           if actual != allowed: raise SystemExit('Patch path mismatch')
           PY

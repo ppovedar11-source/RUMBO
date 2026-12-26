@@ -126,6 +126,7 @@ export class OfficeAgent extends DurableObject<Env> {
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS office_tasks_due ON office_tasks(status, run_at, priority)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS office_deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL, approved_at INTEGER)");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS office_deliveries_task ON office_deliveries(task_id, created_at DESC)");
+      this.ctx.storage.sql.exec("INSERT INTO office_deliveries(task_id,content,created_at) SELECT t.id,t.result,t.updated_at FROM office_tasks t WHERE t.result IS NOT NULL AND NOT EXISTS (SELECT 1 FROM office_deliveries d WHERE d.task_id=t.id)");
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS office_events (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, kind TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)");
     });
   }
@@ -139,7 +140,7 @@ export class OfficeAgent extends DurableObject<Env> {
       return;
     }
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
-      "SELECT MIN(CASE WHEN status = 'running' THEN updated_at + 600000 ELSE run_at END) AS next_at FROM office_tasks WHERE status IN ('queued','scheduled','running')"
+      "SELECT COALESCE(MIN(CASE WHEN status='running' THEN updated_at+600000 END),MIN(CASE WHEN status IN ('queued','scheduled') THEN run_at END)) AS next_at FROM office_tasks"
     ).toArray()[0]?.next_at;
     if (next === null || next === undefined) {
       await this.ctx.storage.deleteAlarm();
@@ -157,6 +158,11 @@ export class OfficeAgent extends DurableObject<Env> {
     ).toArray() as unknown as EventRow[];
     const deliveries = this.ctx.storage.sql.exec("SELECT id, task_id, created_at, approved_at FROM office_deliveries ORDER BY id DESC LIMIT 100").toArray();
     return { paused, tasks, events, deliveries, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
+  }
+  async getDelivery(id: number) {
+    const delivery = this.ctx.storage.sql.exec("SELECT * FROM office_deliveries WHERE id=?", id).toArray()[0];
+    if (!delivery) throw new Error("DELIVERY_NOT_FOUND");
+    return delivery;
   }
   async createTask(input: NewTask) {
     const count = this.ctx.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM office_tasks WHERE status NOT IN ('cancelled','completed')").toArray()[0]?.n || 0;
@@ -296,6 +302,8 @@ export default {
     const stub = env.OFFICE_AGENT.get(env.OFFICE_AGENT.idFromName(identity.uid));
     try {
       if (url.pathname === "/api/office" && request.method === "GET") return json(await stub.snapshot(), 200, env.ALLOWED_ORIGIN);
+      const delivery = url.pathname.match(/^\/api\/office\/deliveries\/(\d+)$/);
+      if (delivery && request.method === "GET" && Number.isSafeInteger(Number(delivery[1]))) return json(await stub.getDelivery(Number(delivery[1])), 200, env.ALLOWED_ORIGIN);
       if (url.pathname === "/api/office/tasks" && request.method === "POST") {
         let body: any;
         try { body = await readJson(request); } catch (error) {
@@ -320,6 +328,7 @@ export default {
       return json({ error: "Ruta no encontrada." }, 404, env.ALLOWED_ORIGIN);
     } catch (error) {
       const message = String(error || "");
+      if (message.includes("DELIVERY_NOT_FOUND")) return json({ error: "No se ha encontrado el entregable." }, 404, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_LIMIT")) return json({ error: "La oficina ha alcanzado el límite de 100 tareas. Cancela o revisa tareas antiguas." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_FOUND")) return json({ error: "No se ha encontrado esa tarea." }, 404, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_REVIEWABLE")) return json({ error: "Solo se pueden aprobar entregables pendientes de revisión." }, 409, env.ALLOWED_ORIGIN);

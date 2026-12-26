@@ -33,6 +33,10 @@ All API routes require `Authorization: Bearer <Firebase ID token>` and the produ
 - `POST /api/office/tasks/:id/run`
 - `POST /api/office/tasks/:id/cancel`
 
+## Owner-only access
+
+The office is restricted to one verified Firebase email. Before the first usable deployment, add the Cloudflare Worker secret `OFFICE_ADMIN_EMAIL` with the exact email address used by the owner to sign in to Rumbo. Do not commit this value to Git. In Cloudflare Dashboard: Workers & Pages → rumbo-office → Settings → Variables and Secrets → Add secret. If this secret is missing, the API fails closed; other signed-in Rumbo users receive 403.
+
 ## Deploy
 
 The Worker is not deployed by this PR. After review and merge, run the manual GitHub Actions workflow **Deploy Rumbo Office**. It uses the existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Wrangler will apply the SQLite Durable Object migration on first deployment.

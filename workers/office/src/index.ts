@@ -136,12 +136,12 @@ export class OfficeAgent extends DurableObject<Env> {
   }
   async snapshot() {
     const paused = (await this.ctx.storage.get<boolean>("paused")) === true;
-    const tasks = this.ctx.storage.sql.exec<TaskRow>(
+    const tasks = this.ctx.storage.sql.exec(
       "SELECT * FROM office_tasks ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 WHEN 'review' THEN 2 WHEN 'scheduled' THEN 3 WHEN 'failed' THEN 4 ELSE 5 END, priority DESC, created_at DESC LIMIT 100"
-    ).toArray();
-    const events = this.ctx.storage.sql.exec<EventRow>(
+    ).toArray() as unknown as TaskRow[];
+    const events = this.ctx.storage.sql.exec(
       "SELECT * FROM office_events ORDER BY id DESC LIMIT 30"
-    ).toArray();
+    ).toArray() as unknown as EventRow[];
     return { paused, tasks, events, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
   }
   async createTask(input: NewTask) {
@@ -191,9 +191,9 @@ export class OfficeAgent extends DurableObject<Env> {
       "UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, last_error='Ejecución interrumpida; se reintentará.' WHERE status='running' AND updated_at < ?",
       now + 60_000, now, now - 10 * 60_000
     );
-    const task = this.ctx.storage.sql.exec<TaskRow>(
+    const task = this.ctx.storage.sql.exec(
       "SELECT * FROM office_tasks WHERE status IN ('queued','scheduled') AND run_at <= ? ORDER BY priority DESC, created_at ASC LIMIT 1", now
-    ).toArray()[0];
+    ).toArray()[0] as unknown as TaskRow | undefined;
     if (!task) { await this.scheduleNext(); return; }
     const budgetStub = this.env.OFFICE_BUDGET.get(this.env.OFFICE_BUDGET.idFromName("global"));
     const budget = await budgetStub.reserve();

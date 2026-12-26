@@ -33,13 +33,16 @@ const MAX_DAILY_RUNS = 8;
 const MIN_RUN_INTERVAL_MS = 15 * 60 * 1000;
 
 function json(data: unknown, status: number, origin: string): Response {
-  return new Response(JSON.stringify(data), { status, headers: {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
+  const cors = origin ? {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, OPTIONS",
     "access-control-allow-headers": "Authorization, Content-Type",
-    "vary": "Origin",
+    "vary": "Origin"
+  } : {};
+  return new Response(JSON.stringify(data), { status, headers: {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    ...cors,
     "x-content-type-options": "nosniff"
   }});
 }
@@ -251,6 +254,13 @@ export class OfficeAgent extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get("Origin") || "";
+    const url = new URL(request.url);
+    // Keep the health probe usable by uptime monitors and direct browser checks.
+    // Cross-origin callers still receive a readable response only from Rumbo's origin.
+    if (url.pathname === "/health" && request.method === "GET") {
+      if (origin && origin !== env.ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
+      return json({ ok: true, service: "rumbo-office" }, 200, origin);
+    }
     if (origin !== env.ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       "access-control-allow-origin": env.ALLOWED_ORIGIN,
@@ -259,8 +269,6 @@ export default {
       "access-control-max-age": "600",
       "vary": "Origin"
     }});
-    const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, service: "rumbo-office" }, 200, env.ALLOWED_ORIGIN);
     if (!url.pathname.startsWith("/api/office")) return json({ error: "No encontrado." }, 404, env.ALLOWED_ORIGIN);
     if (request.method !== "GET" && request.method !== "POST") return json({ error: "Método no permitido." }, 405, env.ALLOWED_ORIGIN);
     if (!env.OFFICE_ADMIN_EMAIL || !env.OFFICE_ADMIN_EMAIL.trim()) {

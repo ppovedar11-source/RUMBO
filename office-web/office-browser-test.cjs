@@ -103,7 +103,7 @@ const assert = require('node:assert/strict');
 
   await dashboard.locator('#op-title').fill('Preparar prueba del equipo');
   await dashboard.locator('#op-instructions').fill('Crear una tarea de prueba para validar el flujo del panel.');
-  await dashboard.locator('#op-task-form button[type=submit]').click();
+  await dashboard.locator('#op-task-form button.primary').click();
   await dashboard.locator('#op-tasks').getByText('Preparar prueba del equipo').waitFor();
 
   await dashboard.locator('#op-pause').click();

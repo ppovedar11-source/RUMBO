@@ -12,10 +12,10 @@ This Worker turns the virtual office into a persistent, authenticated task runne
 - Supports pause/resume, retry now, cancellation, priority and recurring tasks (daily, every two days or weekly).
 - Recovers stale running tasks after an interrupted execution and retries transient failures with backoff.
 
-## Free-tier guardrails
+## Usage guardrails
 
-- Global budget: at most 8 AI executions per UTC day across all users, with at least 15 minutes between executions. This is intentionally conservative and can be adjusted only after observing actual Workers AI usage.
-- The office does not upgrade Cloudflare or Firebase plans and does not add paid API providers.
+- Global budget: at most 8 AI executions per UTC day across all users, with at least 15 minutes between executions. This is an application-level throttle, not a hard billing cap or a guarantee of zero cost. Workers AI usage is shared with the Cloudflare account and must be monitored in its dashboard.
+- The office does not upgrade Cloudflare or Firebase plans and does not add paid API providers. If the Cloudflare account is on a paid plan, usage beyond included quotas may still be billable; configure account spending limits and review usage before enabling the Worker.
 - Cloudflare Free and Workers AI quotas can still be exhausted by other Workers on the same account. If the quota is exhausted, queued work is deferred until the next UTC day.
 - A task is a bounded AI-generated deliverable, not an unrestricted autonomous employee. It cannot browse the web, run repository commands or take external actions.
 

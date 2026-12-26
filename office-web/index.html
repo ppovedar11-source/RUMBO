@@ -86,10 +86,11 @@ footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
 </main>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, setPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const config={apiKey:"AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg",authDomain:"rumbo-desarrollopersonal.firebaseapp.com",projectId:"rumbo-desarrollopersonal",storageBucket:"rumbo-desarrollopersonal.firebasestorage.app",messagingSenderId:"10358911626",appId:"1:10358911626:web:23142f5b24c9392dcf7373"};
 const API="https://rumbo-office.rummbo-app.workers.dev";
 const app=getApps().find(a=>a.name==="rumbo-office")||initializeApp(config,"rumbo-office"),auth=getAuth(app);
+await setPersistence(auth,browserSessionPersistence);
 const $=id=>document.getElementById(id);let user=null,paused=false,refreshing=false;
 const labels={direction:"Dirección",development:"Desarrollo",quality:"Calidad",marketing:"Marketing",strategy:"Estrategia"};
 const statuses={queued:"En cola",running:"Trabajando",review:"Para revisar",scheduled:"Programada",failed:"Fallida",cancelled:"Cancelada",completed:"Aprobada"};

@@ -79,6 +79,8 @@ jobs:
           python3 -m http.server 4173 --directory office-web >/tmp/rumbo-office-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/office-3d.html >/dev/null && break; sleep 1; done
+          curl --fail --silent http://127.0.0.1:4173/office-3d.html >/dev/null
           node office-web/office-browser-test.cjs
 
       - name: Verify live Rumbo and office endpoints

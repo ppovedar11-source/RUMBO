@@ -28,6 +28,7 @@ interface TaskRow {
 interface EventRow { id: number; task_id: string | null; kind: string; message: string; created_at: number }
 const MODEL = "@cf/zai-org/glm-4.7-flash"; // Mantener este modelo: disponible en Workers AI Free.
 const MAX_OUTPUT_TOKENS = 650;
+const GITHUB_KEYS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const FIREBASE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const DEPARTMENTS: Department[] = ["direction", "development", "quality", "marketing", "strategy", "support"];
 const MAX_TASKS = 100;
@@ -100,6 +101,8 @@ export class OfficeBudget extends DurableObject<Env> {
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS daily_budget (day TEXT PRIMARY KEY, runs INTEGER NOT NULL, last_run INTEGER NOT NULL)");
     });
   }
+  async registerAdmin(uid: string) { await this.ctx.storage.put("adminUid", uid); }
+  async adminUid() { return await this.ctx.storage.get<string>("adminUid"); }
   async reserve(): Promise<{ ok: boolean; nextAt: number; remaining: number }> {
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
@@ -188,6 +191,9 @@ export class OfficeAgent extends DurableObject<Env> {
     ).toArray() as unknown as EventRow[];
     const deliveries = this.ctx.storage.sql.exec("SELECT id, task_id, created_at, approved_at FROM office_deliveries ORDER BY id DESC LIMIT 100").toArray();
     return { paused, tasks, events, deliveries, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
+  }
+  async approvedDevelopmentDeliveries() {
+    return this.ctx.storage.sql.exec("SELECT d.id,d.task_id,d.content,d.approved_at FROM office_deliveries d JOIN office_tasks t ON t.id=d.task_id WHERE t.department='development' AND d.approved_at IS NOT NULL ORDER BY d.id DESC LIMIT 10").toArray();
   }
   async getDelivery(id: number) {
     const delivery = this.ctx.storage.sql.exec("SELECT * FROM office_deliveries WHERE id=?", id).toArray()[0];
@@ -332,6 +338,19 @@ export default {
       return json({ ok: true, service: "rumbo-office" }, 200, origin);
     }
     if (env.OFFICE_ENABLED !== "true") return json({ error: "La oficina antigua está desactivada. El desarrollo continúa desde ChatGPT." }, 410, origin === env.ALLOWED_ORIGIN ? origin : "");
+    if (url.pathname === "/internal/github/development" && request.method === "GET") {
+      const token = (request.headers.get("Authorization") || "").match(/^Bearer (.+)$/)?.[1];
+      if (!token || token.length > 10000) return json({error:"Unauthorized"},401,"");
+      try {
+        const {payload} = await jwtVerify(token,GITHUB_KEYS,{issuer:"https://token.actions.githubusercontent.com",audience:"rumbo-office-development"});
+        if (payload.repository_id !== "1501311610" || payload.repository !== "ppovedar11-source/RUMBO" || payload.ref !== "refs/heads/main" || payload.workflow_ref !== "ppovedar11-source/RUMBO/.github/workflows/office-delivery-bridge.yml@refs/heads/main" || !["schedule","workflow_dispatch"].includes(String(payload.event_name))) return json({error:"Forbidden"},403,"");
+      } catch { return json({error:"Unauthorized"},401,""); }
+      const registry = env.OFFICE_BUDGET.get(env.OFFICE_BUDGET.idFromName("global"));
+      const uid = await registry.adminUid();
+      if (!uid) return json({error:"Admin must open office first"},409,"");
+      const office = env.OFFICE_AGENT.get(env.OFFICE_AGENT.idFromName(uid));
+      return json({deliveries:await office.approvedDevelopmentDeliveries()},200,"");
+    }
     if (origin !== env.ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       "access-control-allow-origin": env.ALLOWED_ORIGIN,
@@ -350,6 +369,8 @@ export default {
     if (identity.email !== env.OFFICE_ADMIN_EMAIL.trim().toLowerCase()) {
       return json({ error: "Esta oficina está reservada a la cuenta administradora de Rumbo." }, 403, env.ALLOWED_ORIGIN);
     }
+    const registry = env.OFFICE_BUDGET.get(env.OFFICE_BUDGET.idFromName("global"));
+    await registry.registerAdmin(identity.uid);
     const stub = env.OFFICE_AGENT.get(env.OFFICE_AGENT.idFromName(identity.uid));
     try {
       if (url.pathname === "/api/office" && request.method === "GET") return json(await stub.snapshot(), 200, env.ALLOWED_ORIGIN);

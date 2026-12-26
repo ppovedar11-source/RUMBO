@@ -1,0 +1,65 @@
+name: Validate 3D Rumbo Office
+on:
+  pull_request:
+    paths:
+      - "office-web/**"
+      - ".github/workflows/office-3d-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax-check embedded JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          let count = 0;
+          for (const file of ['office-web/index.html', 'office-web/office-3d.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+              .filter(match => !/type=["']importmap["']/i.test(match[1]));
+            if (!scripts.length) throw new Error('No inline script found in ' + file);
+            scripts.forEach((match, index) => {
+              const module = /type=["']module["']/i.test(match[1]);
+              const target = '/tmp/' + file.split('/').pop() + '.' + index + (module ? '.mjs' : '.cjs');
+              fs.writeFileSync(target, match[2]);
+              execFileSync(process.execPath, ['--check', target], { stdio: 'inherit' });
+              count++;
+            });
+          }
+          console.log('Syntax checked ' + count + ' inline script(s).');
+          NODE
+      - name: Verify dashboard and office structure
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const dashboard = fs.readFileSync('office-web/index.html', 'utf8');
+          const scene = fs.readFileSync('office-web/office-3d.html', 'utf8');
+          for (const token of ['data-view="office3d"', 'id="view-office3d"', 'src="./office-3d.html"', 'rumbo-office-structure-v1', 'id="dept-count"']) {
+            if (!dashboard.includes(token)) throw new Error('Dashboard integration missing: ' + token);
+          }
+          for (const token of ['OrbitControls', 'new THREE.WebGLRenderer', 'Dirección', 'Desarrollo', 'Calidad', 'Marketing', 'Estrategia', 'Atención', 'addDept', 'addAgent', 'localStorage']) {
+            if (!scene.includes(token)) throw new Error('3D office feature missing: ' + token);
+          }
+          console.log('Dashboard integration, six departments, and configurable agents verified.');
+          NODE
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run 3D browser smoke test
+        run: |
+          python3 -m http.server 4173 --directory office-web >/tmp/office-server.log 2>&1 &
+          node office-web/office-browser-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-browser-screenshots
+          path: |
+            office-3d.png
+            office-dashboard.png
+          if-no-files-found: ignore

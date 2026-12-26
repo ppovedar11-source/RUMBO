@@ -1,0 +1,7 @@
+name = "rumbo-office-pr37"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+[assets]
+directory = "../../office-web"
+not_found_handling = "404-page"

@@ -1,0 +1,22 @@
+name: Deploy Office PR 37 Preview
+on:
+  pull_request:
+    paths:
+      - 'office-web/**'
+      - 'workers/office-frontend/wrangler.pr37.toml'
+      - '.github/workflows/office-pr37-preview.yml'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Deploy isolated office preview
+        working-directory: workers/office
+        run: |
+          npm install
+          npx wrangler deploy --config ../office-frontend/wrangler.pr37.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

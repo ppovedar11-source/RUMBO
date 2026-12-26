@@ -122,6 +122,7 @@ export class OfficeAgent extends DurableObject<Env> {
   }
   private event(taskId: string | null, kind: string, message: string) {
     this.ctx.storage.sql.exec("INSERT INTO office_events (task_id, kind, message, created_at) VALUES (?, ?, ?, ?)", taskId, kind, message.slice(0, 240), Date.now());
+    this.ctx.storage.sql.exec("DELETE FROM office_events WHERE id <= (SELECT COALESCE(MAX(id), 0) - 500 FROM office_events)");
   }
   private async scheduleNext() {
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
@@ -169,7 +170,7 @@ export class OfficeAgent extends DurableObject<Env> {
     return { paused: false };
   }
   async runNow(id: string) {
-    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, last_error=NULL WHERE id=? AND status IN ('scheduled','failed','review','queued')", Date.now() + 1000, Date.now(), id);
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, attempts=0, result=NULL, last_error=NULL WHERE id=? AND status IN ('scheduled','failed','review','queued')", Date.now() + 1000, Date.now(), id);
     if (result.rowsWritten < 1) throw new Error("TASK_NOT_FOUND");
     this.event(id, "queued", "Tarea puesta en cola manualmente.");
     await this.scheduleNext();

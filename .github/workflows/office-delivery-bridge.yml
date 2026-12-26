@@ -1,0 +1,96 @@
+name: Office approved development bridge
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/office-delivery-bridge.yml'
+      - 'workers/office/src/index.ts'
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+concurrency:
+  group: office-delivery-bridge
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+  actions: write
+  pull-requests: read
+  id-token: write
+jobs:
+  bridge:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch approved development deliveries
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=rumbo-office-development" | jq -er .value)
+          curl -fsS -H "Authorization: Bearer $token" https://rumbo-ceo-office.rummbo-app.workers.dev/internal/github/development > /tmp/deliveries.json
+          jq -e '.deliveries | type == "array"' /tmp/deliveries.json >/dev/null
+      - name: Validate and forward exact documentation diffs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          for delivery in json.load(open('/tmp/deliveries.json'))['deliveries']:
+              did = delivery['id']
+              if not isinstance(did,int) or did < 1: raise SystemExit('Invalid delivery id')
+              marker = f'office-delivery:{did}'
+              existing = subprocess.check_output(['gh','issue','list','--state','all','--search',f'"{marker}" in:body','--json','number,body,author'],text=True)
+              content = delivery['content']
+              blocks = re.findall(r'(?ms)^```diff\s*\n(.*?)^```\s*$',content)
+              if len(blocks) != 1: continue
+              patch = blocks[0]
+              if len(patch) > 50000: continue
+              paths = re.findall(r'^diff --git a/(.+) b/(.+)$',patch,re.M)
+              if len(paths) != 1 or any(a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md',a) or '..' in a.split('/') for a,b in paths): continue
+              if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)',patch,re.M): continue
+              p = pathlib.Path('/tmp/office-bridge.patch')
+              p.write_text(patch+'\n')
+              if subprocess.run(['git','apply','--check',str(p)]).returncode: continue
+              body = pathlib.Path('/tmp/office-bridge-issue.md')
+              body.write_text(f'<!-- {marker} -->\n\n```diff\n{patch}\n```\n')
+              expected = body.read_text().strip()
+              matches = [x for x in json.loads(existing) if x['body'].strip() == expected and x['author']['login'] == 'github-actions[bot]']
+              if len(matches) > 1: raise SystemExit('Duplicate bridge issues')
+              if matches:
+                  number = str(matches[0]['number'])
+              else:
+                  url = subprocess.check_output(['gh','issue','create','--title',f'Office development proposal {did}','--body-file',str(body)],text=True).strip()
+                  number = url.rsplit('/',1)[1]
+              pr = subprocess.run(['gh','pr','view',f'office/proposal-{number}','--json','number'],capture_output=True)
+              if pr.returncode != 0:
+                  subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+                  break
+          PY
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: workers/office
+      - run: npm run typecheck
+        working-directory: workers/office
+      - name: Check embedded Python syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib,re,textwrap
+          workflow=pathlib.Path('.github/workflows/office-delivery-bridge.yml').read_text()
+          script=re.search(r"python3 - <<'PY'\n(.*?)\n          PY",workflow,re.S)
+          if not script: raise SystemExit('Missing validation script')
+          compile(textwrap.dedent(script.group(1)),'bridge.py','exec')
+          PY

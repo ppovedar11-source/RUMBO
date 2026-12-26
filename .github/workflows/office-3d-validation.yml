@@ -1,0 +1,43 @@
+name: Validate 3D Rumbo Office
+on:
+  pull_request:
+    paths:
+      - "office-web/**"
+      - ".github/workflows/office-3d-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax-check embedded JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['office-web/index.html', 'office-web/office-3d.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+            if (!scripts.length) throw new Error('No module script found in ' + file);
+            scripts.forEach((match, index) => fs.writeFileSync('/tmp/' + file.split('/').pop() + '.' + index + '.mjs', match[1]));
+          }
+          NODE
+          node --check /tmp/index.html.0.mjs
+          node --check /tmp/office-3d.html.0.mjs
+      - name: Verify dashboard and 3D office integration
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const dashboard = fs.readFileSync('office-web/index.html', 'utf8');
+          const scene = fs.readFileSync('office-web/office-3d.html', 'utf8');
+          for (const token of ['data-view="office3d"', 'id="view-office3d"', 'src="./office-3d.html"', 'id="view-overview"', 'id="view-tasks"']) {
+            if (!dashboard.includes(token)) throw new Error('Dashboard integration missing: ' + token);
+          }
+          for (const token of ['OrbitControls', 'new THREE.WebGLRenderer', 'DIRECCIÓN', 'INGENIERÍA', 'MARKETING Y CRECIMIENTO', 'pointerdown', 'Vista general']) {
+            if (!scene.includes(token)) throw new Error('3D feature missing: ' + token);
+          }
+          const avatars = (scene.match(/id:"(director|product|engineering|quality|growth|support)"/g) || []).length;
+          if (avatars !== 6) throw new Error('Expected six departments; found ' + avatars);
+          console.log('Dashboard integration and six 3D departments verified.');
+          NODE

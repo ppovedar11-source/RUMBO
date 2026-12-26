@@ -11,7 +11,10 @@ on:
       - "docs/motion.css"
       - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
+      - "workers/office/**"
       - ".github/workflows/pwa-validation.yml"
+      - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
   push:
     branches: [main]
     paths:
@@ -24,7 +27,10 @@ on:
       - "docs/motion.css"
       - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
+      - "workers/office/**"
       - ".github/workflows/pwa-validation.yml"
+      - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -43,10 +49,10 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('docs/index.html', 'utf8');
-          const matches = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          const matches = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
           let count = 0;
           for (const [, attrs, source] of matches) {
-            if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["']application\/(ld\+json|json)["']/i.test(attrs) || !source.trim()) continue;
+            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["']application\\/(ld\\+json|json)["']/i.test(attrs) || !source.trim()) continue;
             const file = `/tmp/rumbo-inline-${count++}.mjs`;
             fs.writeFileSync(file, source);
             require('node:child_process').execFileSync(process.execPath, ['--check', file], {stdio:'inherit'});
@@ -66,7 +72,7 @@ jobs:
             throw new Error('Expected regular and maskable app icons');
           }
           for (const icon of manifest.icons) {
-            const path = 'docs/' + icon.src.replace(/^\.\//, '');
+            const path = 'docs/' + icon.src.replace(/^\\.\\//, '');
             if (!fs.existsSync(path)) throw new Error('Missing manifest icon: ' + path);
           }
           for (const path of ['docs/sw.js', 'docs/pwa-install.js', 'docs/motion.js', 'docs/motion.css', 'docs/index.html', 'docs/PWA-INSTALACION.md', 'docs/icon-180.png', 'docs/icon-192.png', 'docs/icon-512.png']) {
@@ -92,3 +98,10 @@ jobs:
           }
           console.log('Rumbo PWA static checks passed');
           NODE
+      - name: Validate Rumbo Office Worker
+        working-directory: workers/office
+        run: |
+          npm install
+          npm audit --audit-level=high
+          npx wrangler types
+          npx tsc --noEmit

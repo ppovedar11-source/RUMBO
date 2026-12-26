@@ -9,6 +9,11 @@ on:
         description: Issue number containing one fenced diff block
         required: true
         type: number
+      publish:
+        description: Create a draft PR after successful validation
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
   issues: read
@@ -83,3 +88,43 @@ jobs:
           for required in ['contents: read', 'issues: read', 'persist-credentials: false', 'git apply --check', 'timeout-minutes: 10', 'retention-days: 7']:
               assert required in p, required
           PY
+
+  create-pr:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: office-proposal
+          path: /tmp/office-review
+      - name: Create draft PR from validated artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[0-9]+$ ]]
+          branch="office/proposal-$ISSUE"
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo 'Proposal PR already exists; refusing to overwrite it.'
+            exit 0
+          fi
+          git apply --check /tmp/office-review/office-proposal.patch
+          git switch -c "$branch"
+          git apply /tmp/office-review/office-proposal.patch
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- docs
+          git diff --cached --quiet && exit 1
+          git commit -m "docs: office proposal #$ISSUE"
+          git push origin "$branch"
+          gh pr create --draft --head "$branch" --base "$GITHUB_REF_NAME" --title "docs: office proposal #$ISSUE" --body "Automated draft from validated issue #$ISSUE. Review the diff and CI before merging."

@@ -71,4 +71,5 @@ jobs:
           path: |
             office-3d.png
             office-login-gate.png
+            office-dashboard-smoke.png
           if-no-files-found: ignore

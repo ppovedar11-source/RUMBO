@@ -5,7 +5,7 @@ on:
       - '.github/workflows/office-delivery-bridge.yml'
       - 'workers/office/src/index.ts'
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 concurrency:
   group: office-delivery-bridge

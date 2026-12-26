@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, pathlib, re, subprocess
+          import json, os, pathlib, re, subprocess
           for delivery in json.load(open('/tmp/deliveries.json'))['deliveries']:
               did = delivery['id']
               if not isinstance(did,int) or did < 1: raise SystemExit('Invalid delivery id')
@@ -64,10 +64,18 @@ jobs:
               else:
                   url = subprocess.check_output(['gh','issue','create','--title',f'Office development proposal {did}','--body-file',str(body)],text=True).strip()
                   number = url.rsplit('/',1)[1]
-              pr = subprocess.run(['gh','pr','view',f'office/proposal-{number}','--json','number'],capture_output=True)
-              if pr.returncode != 0:
-                  subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
-                  break
+              # Fail closed on API errors. A closed PR is already processed.
+              prs = json.loads(subprocess.check_output(['gh','api','-X','GET','repos/{owner}/{repo}/pulls','-f',f'head={os.environ["GITHUB_REPOSITORY"].split("/")[0]}:office/proposal-{number}','-f','state=all'],text=True))
+              if prs:
+                  continue
+              # A previous dispatch may have created the branch before its PR.
+              branch = subprocess.run(['gh','api',f'repos/{{owner}}/{{repo}}/git/ref/heads/office/proposal-{number}'],capture_output=True,text=True)
+              if branch.returncode == 0:
+                  continue
+              if 'HTTP 404' not in branch.stderr:
+                  raise SystemExit('Cannot verify proposal branch: ' + branch.stderr)
+              subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+              break
           PY
   test:
     if: github.event_name == 'pull_request'

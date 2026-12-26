@@ -1,5 +1,8 @@
 name: Office isolated development pilot
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/office-development-pilot.yml'
   workflow_dispatch:
     inputs:
       issue:
@@ -18,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Read proposal
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ inputs.issue }}
@@ -44,18 +48,37 @@ jobs:
           pathlib.Path('/tmp/office.patch').write_text(patch + '\n')
           PY
       - name: Apply and verify proposal
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          allowed = {line.split(' b/', 1)[1] for line in Path('/tmp/office.patch').read_text().splitlines() if line.startswith('diff --git a/')}
+          entries = subprocess.check_output(['git','apply','--numstat','-z','/tmp/office.patch']).decode().split('\\0')
+          actual = {entry.split('\\t')[-1] for entry in entries if entry}
+          if actual != allowed: raise SystemExit('Patch path mismatch')
+          PY
           git apply --check /tmp/office.patch
           git apply /tmp/office.patch
           git diff --check
-          git diff --exit-code -- .github workers docs/../workers
+          git diff --exit-code -- .github workers
           git diff --binary > office-proposal.patch
           test -s office-proposal.patch
       - name: Save review artifact
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: office-proposal
           path: office-proposal.patch
           retention-days: 7
           if-no-files-found: error
+      - name: Validate pilot policy
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('.github/workflows/office-development-pilot.yml').read_text()
+          for required in ['contents: read', 'issues: read', 'persist-credentials: false', 'git apply --check', 'timeout-minutes: 10', 'retention-days: 7']:
+              assert required in p, required
+          PY

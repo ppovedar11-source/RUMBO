@@ -1,5 +1,9 @@
 name: Office approved development bridge
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/office-delivery-bridge.yml'
+      - 'workers/office/src/index.ts'
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -13,6 +17,7 @@ permissions:
   id-token: write
 jobs:
   bridge:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -60,4 +65,29 @@ jobs:
               pr = subprocess.run(['gh','pr','view',f'office/proposal-{number}','--json','number'],capture_output=True)
               if pr.returncode != 0:
                   subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+          PY
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: workers/office
+      - run: npm run typecheck
+        working-directory: workers/office
+      - name: Check embedded Python syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib,re,textwrap
+          workflow=pathlib.Path('.github/workflows/office-delivery-bridge.yml').read_text()
+          script=re.search(r"python3 - <<'PY'\n(.*?)\n          PY",workflow,re.S)
+          if not script: raise SystemExit('Missing validation script')
+          compile(textwrap.dedent(script.group(1)),'bridge.py','exec')
           PY

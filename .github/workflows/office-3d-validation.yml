@@ -48,7 +48,7 @@ jobs:
           const fs = require('node:fs');
           const dashboard = fs.readFileSync('office-web/index.html', 'utf8');
           const scene = fs.readFileSync('office-web/office-3d.html', 'utf8');
-          for (const token of ['data-view="office3d"', 'id="view-office3d"', 'src="./office-3d.html"', 'rumbo-office-structure-v1', 'id="dept-count"']) {
+          for (const token of ['data-view="office3d"', 'id="view-office3d"', 'src="./office-3d.html"', 'rumbo-office-structure-v1', 'id="dept-count"', 'id="office-gate"', 'id="office-shell"', 'id="op-login"']) {
             if (!dashboard.includes(token)) throw new Error('Dashboard integration missing: ' + token);
           }
           for (const token of ['OrbitControls', 'new THREE.WebGLRenderer', 'Dirección', 'Desarrollo', 'Calidad', 'Marketing', 'Estrategia', 'Atención', 'addDept', 'addAgent', 'localStorage']) {
@@ -70,5 +70,5 @@ jobs:
           name: office-browser-screenshots
           path: |
             office-3d.png
-            office-dashboard.png
+            office-login-gate.png
           if-no-files-found: ignore

@@ -125,6 +125,10 @@ export class OfficeAgent extends DurableObject<Env> {
     this.ctx.storage.sql.exec("DELETE FROM office_events WHERE id <= (SELECT COALESCE(MAX(id), 0) - 500 FROM office_events)");
   }
   private async scheduleNext() {
+    if ((await this.ctx.storage.get<boolean>("paused")) === true) {
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
       "SELECT MIN(run_at) AS next_at FROM office_tasks WHERE status IN ('queued','scheduled')"
     ).toArray()[0]?.next_at;

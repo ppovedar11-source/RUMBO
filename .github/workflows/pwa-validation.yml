@@ -15,6 +15,7 @@ on:
       - ".github/workflows/pwa-validation.yml"
       - ".github/workflows/office-validation.yml"
       - ".github/workflows/office-deploy.yml"
+      - ".github/workflows/rumbo-continuous-quality.yml"
   push:
     branches: [main]
     paths:

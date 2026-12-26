@@ -124,7 +124,7 @@ export class OfficeBudget extends DurableObject<Env> {
       remainingToday: Math.max(0, MAX_DAILY_RUNS - runsToday),
       minimumMinutesBetweenRuns: MIN_RUN_INTERVAL_MS / 60000,
       nextRunAt,
-      scope: "Cuenta Cloudflare (global)"
+      scope: "Oficina Rumbo (global)"
     };
   }
   async reserve(): Promise<{ ok: boolean; nextAt: number; remaining: number }> {

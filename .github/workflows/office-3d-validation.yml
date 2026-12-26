@@ -4,6 +4,7 @@ on:
     paths:
       - "office-web/**"
       - ".github/workflows/office-3d-validation.yml"
+      - "workers/office/**"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -33,6 +34,14 @@ jobs:
           }
           console.log('Syntax checked ' + count + ' inline script(s).');
           NODE
+      - name: Check operations module syntax
+        run: cp office-web/office-operations.js /tmp/office-operations.mjs && node --check /tmp/office-operations.mjs
+      - name: Type-check private office API
+        run: |
+          cd workers/office
+          npm install
+          npx wrangler types
+          npx tsc --noEmit
       - name: Verify dashboard and office structure
         run: |
           node <<'NODE'

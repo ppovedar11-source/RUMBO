@@ -58,16 +58,16 @@ jobs:
           grep -Fq 'Centro de tareas' /tmp/rumbo-office-frontend.html
           grep -Fq 'https://chatgpt.com/' /tmp/rumbo-office-frontend.html
           grep -Fq 'https://github.com/ppovedar11-source/RUMBO/pulls' /tmp/rumbo-office-frontend.html
-          if grep -Eiq 'firebase-auth|signInWithEmailAndPassword|officePassword' /tmp/rumbo-office-frontend.html; then
-            echo "Retired Firebase login found in office frontend" >&2
-            exit 1
-          fi
+          grep -Fq 'id="view-operations"' /tmp/rumbo-office-frontend.html
+          grep -Fq './office-operations.js' /tmp/rumbo-office-frontend.html
+          curl --fail --silent --show-error https://rumbo-ceo-office.rummbo-app.workers.dev/office-operations.js -o /tmp/rumbo-office-operations.js
+          grep -Fq 'signInWithEmailAndPassword' /tmp/rumbo-office-operations.js
           echo "Independent CEO dashboard smoke test passed"
-      - name: Deploy retired Office API
+      - name: Deploy private Office API
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Configure legacy owner secret
+      - name: Configure owner secret
         env:
           OFFICE_ADMIN_EMAIL: ${{ secrets.OFFICE_ADMIN_EMAIL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -78,11 +78,11 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 https://rumbo-office.rummbo-app.workers.dev/health \
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.ok!==true||v.service!=="rumbo-office")process.exit(1);console.log("Rumbo Office health check passed")})'
-      - name: Verify retired API rejects all origins
+      - name: Verify private API rejects unauthenticated and foreign origins
         shell: bash
         run: |
           set -euo pipefail
           code=$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -o /tmp/office-auth.json -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' https://rumbo-office.rummbo-app.workers.dev/api/office)
-          test "$code" = 410
+          test "$code" = 401
           code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' https://rumbo-office.rummbo-app.workers.dev/api/office)
-          test "$code" = 410
+          test "$code" = 403

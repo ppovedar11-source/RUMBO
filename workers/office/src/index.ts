@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-type Department = "direction" | "development" | "quality" | "marketing" | "strategy";
+type Department = "direction" | "development" | "quality" | "marketing" | "strategy" | "support";
 type TaskStatus = "queued" | "running" | "review" | "scheduled" | "failed" | "cancelled" | "completed";
 interface Env {
   AI: { run(model: string, input: Record<string, unknown>): Promise<any> };
@@ -28,7 +28,7 @@ interface TaskRow {
 interface EventRow { id: number; task_id: string | null; kind: string; message: string; created_at: number }
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const FIREBASE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-const DEPARTMENTS: Department[] = ["direction", "development", "quality", "marketing", "strategy"];
+const DEPARTMENTS: Department[] = ["direction", "development", "quality", "marketing", "strategy", "support"];
 const MAX_TASKS = 100;
 const MAX_DAILY_RUNS = 8;
 const MIN_RUN_INTERVAL_MS = 15 * 60 * 1000;
@@ -78,7 +78,7 @@ function nextUtcDay(now: number): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5);
 }
 function departmentLabel(d: Department): string {
-  return ({ direction: "Dirección", development: "Desarrollo", quality: "Calidad", marketing: "Marketing", strategy: "Estrategia" })[d];
+  return ({ direction: "Dirección", development: "Desarrollo", quality: "Calidad", marketing: "Marketing", strategy: "Estrategia", support: "Atención" })[d];
 }
 function rolePrompt(d: Department): string {
   const roles: Record<Department, string> = {
@@ -86,7 +86,8 @@ function rolePrompt(d: Department): string {
     development: "Actúas como responsable técnico. Diseña planes técnicos, especificaciones y propuestas de código cuando proceda. No tienes acceso al repositorio ni puedes afirmar que has cambiado archivos, ejecutado pruebas o desplegado.",
     quality: "Actúas como responsable de calidad. Busca riesgos, casos límite, criterios de aceptación y pruebas reproducibles. No afirmes que has ejecutado pruebas que no has ejecutado.",
     marketing: "Actúas como responsable de marketing orgánico. Crea piezas publicables, ganchos, guiones, llamadas a la acción y experimentos medibles sin inventar métricas.",
-    strategy: "Actúas como responsable de producto y estrategia. Evalúa impacto, esfuerzo, retención, claridad y riesgos; evita añadir complejidad sin evidencia."
+    strategy: "Actúas como responsable de producto y estrategia. Evalúa impacto, esfuerzo, retención, claridad y riesgos; evita añadir complejidad sin evidencia.",
+    support: "Actúas como responsable de atención al usuario. Prepara respuestas útiles, empáticas y accionables, distingue problemas confirmados de hipótesis y no afirmes haber contactado a nadie."
   };
   return roles[d];
 }

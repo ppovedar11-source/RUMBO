@@ -6,8 +6,8 @@ compatibility_date = "2026-12-20"
 binding = "AI"
 
 [vars]
-# Retire the Firebase-backed office without deleting its stored data.
-OFFICE_ENABLED = "false"
+# Enable the owner-only office API; existing durable data is preserved.
+OFFICE_ENABLED = "true"
 FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
 ALLOWED_ORIGIN = "https://rumbo-ceo-office.rummbo-app.workers.dev"
 

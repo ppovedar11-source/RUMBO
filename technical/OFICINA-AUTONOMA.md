@@ -32,6 +32,8 @@ El límite compartido inicial es de ocho ejecuciones de IA por día UTC y al men
 
 ## Despliegue
 
+Antes de usarla, configura el secreto `OFFICE_ADMIN_EMAIL` en Cloudflare con el correo verificado del propietario de Rumbo. Ruta: Workers & Pages → rumbo-office → Settings → Variables and Secrets → Add secret. No lo guardes en el repositorio.
+
 El PR añade un workflow manual Deploy Rumbo Office. No se despliega desde el PR. Tras revisión y merge, el workflow aplica la migración SQLite de Durable Objects y publica rumbo-office. La interfaz se sirve desde Firebase Hosting en /oficina.html cuando se publique el cambio de Hosting.
 
 ## Pendiente antes de considerarlo listo para producción

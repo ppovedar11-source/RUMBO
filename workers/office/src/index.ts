@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 type Department = "direction" | "development" | "quality" | "marketing" | "strategy";
-type TaskStatus = "queued" | "running" | "review" | "scheduled" | "failed" | "cancelled";
+type TaskStatus = "queued" | "running" | "review" | "scheduled" | "failed" | "cancelled" | "completed";
 interface Env {
   AI: { run(model: string, input: Record<string, unknown>): Promise<any> };
   OFFICE_AGENT: DurableObjectNamespace<OfficeAgent>;
@@ -105,7 +105,7 @@ export class OfficeBudget extends DurableObject<Env> {
     ).toArray()[0];
     const runs = row?.runs || 0;
     const lastRun = row?.last_run || 0;
-    if (runs >= MAX_DAILY_RUNS) return { ok: false, nextAt: nextUtcDay(now), remaining: 0 };
+    if (runs >= MAX_DAILY_RUNS) return { ok: false, nextAt: Math.max(nextUtcDay(now), lastRun + MIN_RUN_INTERVAL_MS), remaining: 0 };
     if (lastRun && now - lastRun < MIN_RUN_INTERVAL_MS) {
       return { ok: false, nextAt: lastRun + MIN_RUN_INTERVAL_MS, remaining: MAX_DAILY_RUNS - runs };
     }
@@ -137,7 +137,7 @@ export class OfficeAgent extends DurableObject<Env> {
       return;
     }
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
-      "SELECT MIN(run_at) AS next_at FROM office_tasks WHERE status IN ('queued','scheduled')"
+      "SELECT MIN(CASE WHEN status = 'running' THEN updated_at + 600000 ELSE run_at END) AS next_at FROM office_tasks WHERE status IN ('queued','scheduled','running')"
     ).toArray()[0]?.next_at;
     if (next === null || next === undefined) {
       await this.ctx.storage.deleteAlarm();
@@ -156,7 +156,7 @@ export class OfficeAgent extends DurableObject<Env> {
     return { paused, tasks, events, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
   }
   async createTask(input: NewTask) {
-    const count = this.ctx.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM office_tasks WHERE status != 'cancelled'").toArray()[0]?.n || 0;
+    const count = this.ctx.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM office_tasks WHERE status NOT IN ('cancelled','completed')").toArray()[0]?.n || 0;
     if (count >= MAX_TASKS) throw new Error("TASK_LIMIT");
     const now = Date.now();
     const id = crypto.randomUUID();
@@ -187,8 +187,14 @@ export class OfficeAgent extends DurableObject<Env> {
     await this.scheduleNext();
     return { queued: true };
   }
+  async approve(id: string) {
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='completed', updated_at=? WHERE id=? AND status='review'", Date.now(), id);
+    if (result.rowsWritten < 1) throw new Error("TASK_NOT_REVIEWABLE");
+    this.event(id, "approved", "Entregable revisado y aprobado.");
+    return { completed: true };
+  }
   async cancel(id: string) {
-    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='cancelled', updated_at=? WHERE id=? AND status NOT IN ('cancelled','running')", Date.now(), id);
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='cancelled', updated_at=? WHERE id=? AND status NOT IN ('cancelled','running','completed')", Date.now(), id);
     if (result.rowsWritten < 1) throw new Error("TASK_NOT_CANCELLABLE");
     this.event(id, "cancelled", "Tarea cancelada.");
     await this.scheduleNext();
@@ -220,6 +226,8 @@ export class OfficeAgent extends DurableObject<Env> {
     }
     this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=?", now, task.id);
     this.event(task.id, "started", departmentLabel(task.department) + " ha empezado a trabajar.");
+    // Persist a recovery wake-up before awaiting the external AI provider.
+    await this.scheduleNext();
     try {
       const result = await this.env.AI.run(MODEL, {
         messages: [
@@ -245,7 +253,7 @@ export class OfficeAgent extends DurableObject<Env> {
       const retryAt = quota ? nextUtcDay(failedAt) : failedAt + Math.min(6, attempts) * 15 * 60 * 1000;
       const nextStatus: TaskStatus = attempts >= 3 && !quota ? "failed" : "queued";
       this.ctx.storage.sql.exec("UPDATE office_tasks SET status=?, run_at=?, updated_at=?, last_error=? WHERE id=?", nextStatus, retryAt, failedAt, quota ? "Cuota temporal de IA agotada; se reintentará mañana." : "No se pudo completar; se reintentará automáticamente.", task.id);
-      this.event(task.id, quota ? "quota_wait" : "retry", quota ? "La cuota de IA está agotada; se reintentará mañana." : "Ha habido un error temporal; se programará un reintento.");
+      this.event(task.id, nextStatus === "failed" ? "failed" : quota ? "quota_wait" : "retry", nextStatus === "failed" ? "La tarea ha fallado tras tres intentos y requiere revisión." : quota ? "La cuota de IA está agotada; se reintentará mañana." : "Ha habido un error temporal; se programará un reintento.");
     }
     await this.scheduleNext();
   }
@@ -299,15 +307,16 @@ export default {
       }
       if (url.pathname === "/api/office/pause" && request.method === "POST") return json(await stub.pause(), 200, env.ALLOWED_ORIGIN);
       if (url.pathname === "/api/office/resume" && request.method === "POST") return json(await stub.resume(), 200, env.ALLOWED_ORIGIN);
-      const action = url.pathname.match(/^\/api\/office\/tasks\/([a-f0-9-]{36})\/(run|cancel)$/i);
+      const action = url.pathname.match(/^\/api\/office\/tasks\/([a-f0-9-]{36})\/(run|cancel|approve)$/i);
       if (action && request.method === "POST") {
-        return json(action[2] === "run" ? await stub.runNow(action[1]) : await stub.cancel(action[1]), 200, env.ALLOWED_ORIGIN);
+        return json(action[2] === "run" ? await stub.runNow(action[1]) : action[2] === "approve" ? await stub.approve(action[1]) : await stub.cancel(action[1]), 200, env.ALLOWED_ORIGIN);
       }
       return json({ error: "Ruta no encontrada." }, 404, env.ALLOWED_ORIGIN);
     } catch (error) {
       const message = String(error || "");
       if (message.includes("TASK_LIMIT")) return json({ error: "La oficina ha alcanzado el límite de 100 tareas. Cancela o revisa tareas antiguas." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_FOUND")) return json({ error: "No se ha encontrado esa tarea." }, 404, env.ALLOWED_ORIGIN);
+      if (message.includes("TASK_NOT_REVIEWABLE")) return json({ error: "Solo se pueden aprobar entregables pendientes de revisión." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_CANCELLABLE")) return json({ error: "La tarea ya está ejecutándose o no se puede cancelar." }, 409, env.ALLOWED_ORIGIN);
       return json({ error: "No se ha podido completar la operación de la oficina." }, 500, env.ALLOWED_ORIGIN);
     }

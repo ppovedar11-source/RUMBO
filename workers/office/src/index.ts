@@ -309,7 +309,7 @@ export default {
       return json({ error: "La oficina está pendiente de configurar el acceso de su propietario." }, 503, env.ALLOWED_ORIGIN);
     }
     const identity = await verifyUser(request, env);
-    if (!identity) return json({ error: "Inicia sesión en Rumbo con un correo verificado." }, 401, env.ALLOWED_ORIGIN);
+    if (!identity) return json({ error: "Inicia sesión en la oficina con un correo verificado." }, 401, env.ALLOWED_ORIGIN);
     if (identity.email !== env.OFFICE_ADMIN_EMAIL.trim().toLowerCase()) {
       return json({ error: "Esta oficina está reservada a la cuenta administradora de Rumbo." }, 403, env.ALLOWED_ORIGIN);
     }

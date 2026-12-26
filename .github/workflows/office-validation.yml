@@ -40,7 +40,7 @@ jobs:
           node -e 'const v=require("/tmp/health.json");if(v.ok!==true||v.service!=="rumbo-office")process.exit(1)'
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' http://127.0.0.1:8787/api/office)
           test "$code" = 403
-          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://rummbo.web.app' http://127.0.0.1:8787/api/office)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' http://127.0.0.1:8787/api/office)
           test "$code" = 503
-          code=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://rummbo.web.app' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:8787/api/office)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:8787/api/office)
           test "$code" = 204

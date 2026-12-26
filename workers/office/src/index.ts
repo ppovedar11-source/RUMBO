@@ -103,6 +103,30 @@ export class OfficeBudget extends DurableObject<Env> {
   }
   async registerAdmin(uid: string) { await this.ctx.storage.put("adminUid", uid); }
   async adminUid() { return await this.ctx.storage.get<string>("adminUid"); }
+  async usage(): Promise<{ maxRunsPerDay: number; runsToday: number; remainingToday: number; minimumMinutesBetweenRuns: number; nextRunAt: number | null; scope: string }> {
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    const row = this.ctx.storage.sql.exec<{ runs: number }>(
+      "SELECT runs FROM daily_budget WHERE day = ?", day
+    ).toArray()[0];
+    const lastRun = this.ctx.storage.sql.exec<{ last_run: number }>(
+      "SELECT last_run FROM daily_budget ORDER BY day DESC LIMIT 1"
+    ).toArray()[0]?.last_run || 0;
+    const runsToday = row?.runs || 0;
+    const nextRunAt = runsToday >= MAX_DAILY_RUNS
+      ? Math.max(nextUtcDay(now), lastRun + MIN_RUN_INTERVAL_MS)
+      : lastRun && now - lastRun < MIN_RUN_INTERVAL_MS
+        ? lastRun + MIN_RUN_INTERVAL_MS
+        : null;
+    return {
+      maxRunsPerDay: MAX_DAILY_RUNS,
+      runsToday,
+      remainingToday: Math.max(0, MAX_DAILY_RUNS - runsToday),
+      minimumMinutesBetweenRuns: MIN_RUN_INTERVAL_MS / 60000,
+      nextRunAt,
+      scope: "Cuenta Cloudflare (global)"
+    };
+  }
   async reserve(): Promise<{ ok: boolean; nextAt: number; remaining: number }> {
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
@@ -196,7 +220,8 @@ export class OfficeAgent extends DurableObject<Env> {
       "SELECT * FROM office_events ORDER BY id DESC LIMIT 30"
     ).toArray() as unknown as EventRow[];
     const deliveries = this.ctx.storage.sql.exec("SELECT id, task_id, created_at, approved_at FROM office_deliveries ORDER BY id DESC LIMIT 100").toArray();
-    return { paused, tasks, events, deliveries, limits: { maxRunsPerDay: MAX_DAILY_RUNS, minimumMinutesBetweenRuns: 15 } };
+    const budget = this.env.OFFICE_BUDGET.get(this.env.OFFICE_BUDGET.idFromName("global"));
+    return { paused, tasks, events, deliveries, limits: await budget.usage() };
   }
   async approvedDevelopmentDeliveries() {
     return this.ctx.storage.sql.exec("SELECT d.id,d.task_id,d.content,d.approved_at FROM office_deliveries d JOIN office_tasks t ON t.id=d.task_id WHERE t.department='development' AND d.approved_at IS NOT NULL ORDER BY d.id DESC LIMIT 10").toArray();

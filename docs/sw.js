@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v28";
+const CACHE_NAME = "rumbo-shell-v29";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -105,5 +105,16 @@ self.addEventListener("fetch", event => {
     } catch {
       return (await cache.match(request)) || Response.error();
     }
+  })());
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) return client.focus();
+    }
+    return self.clients.openWindow("./#hoy");
   })());
 });

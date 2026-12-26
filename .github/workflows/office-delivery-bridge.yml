@@ -69,9 +69,11 @@ jobs:
               if prs:
                   continue
               # A previous dispatch may have created the branch before its PR.
-              branches = json.loads(subprocess.check_output(['gh','api','-X','GET',f'repos/{{owner}}/{{repo}}/branches','-f',f'protected=false','-f','per_page=100'],text=True))
-              if any(x['name'] == f'office/proposal-{number}' for x in branches):
+              branch = subprocess.run(['gh','api',f'repos/{{owner}}/{{repo}}/git/ref/heads/office/proposal-{number}'],capture_output=True,text=True)
+              if branch.returncode == 0:
                   continue
+              if 'HTTP 404' not in branch.stderr:
+                  raise SystemExit('Cannot verify proposal branch: ' + branch.stderr)
               subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
               break
           PY

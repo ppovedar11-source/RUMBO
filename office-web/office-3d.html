@@ -46,14 +46,14 @@ function sphere(p,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeome
 // Real office footprint: slab, connected corridor, glazed meeting rooms and enclosed department bays.
 box(scene,0,-.35,0,34,.7,28,floor);box(scene,0,-.02,0,33,.08,27,white);
 for(let x=-16;x<=16;x+=4)for(let z=-12;z<=12;z+=4)box(scene,x,.035,z,3.92,.025,3.92,mat(0xb9bec1));
-box(scene,0,4.9,0,34,.35,28,concrete); // upper floor / roof edge
+// Open ceiling keeps the complete office readable from the isometric camera.
 // perimeter walls with wide window bays
 for(let x=-16;x<=16;x+=4){box(scene,x,2.25,-13.75,3.8,4.5,.22,frame);box(scene,x,2.25,-13.62,3.55,3.85,.06,glass);box(scene,x,2.25,13.75,3.8,4.5,.22,frame);box(scene,x,2.25,13.62,3.55,3.85,.06,glass)}
 for(let z=-12;z<=12;z+=4){box(scene,-16.75,2.25,z,.22,4.5,3.8,frame);box(scene,-16.62,2.25,z,.06,3.85,3.55,glass);box(scene,16.75,2.25,z,.22,4.5,3.8,frame);box(scene,16.62,2.25,z,.06,3.85,3.55,glass)}
 // central corridor and partition walls creating proper rooms on both sides
 box(scene,0,1.65,-4.7,30,.14,.18,frame);box(scene,0,1.65,4.7,30,.14,.18,frame);
 for(const x of [-14,-8,-2,4,10,14]){box(scene,x,1.6,-8.7,.12,3.2,5.2,frame);box(scene,x,1.6,8.7,.12,3.2,5.2,frame)}
-for(const x of [-11,-5,1,7,13]){box(scene,x,1.55,-6.1,5.8,3.1,.08,glass);box(scene,x,1.55,6.1,5.8,3.1,.08,glass)}
+for(const x of [-11,-5,1,7,13]){box(scene,x-1.85,1.55,-6.1,2.0,3.1,.08,glass);box(scene,x+1.85,1.55,-6.1,2.0,3.1,.08,glass);box(scene,x-1.85,1.55,6.1,2.0,3.1,.08,glass);box(scene,x+1.85,1.55,6.1,2.0,3.1,.08,glass)}
 // reception, waiting lounge and meeting room
 box(scene,0,.62,0,5.8,1.2,1.35,dark);box(scene,0,1.26,0,5.9,.12,1.4,wood);box(scene,0,1.35,-.05,2.2,.06,.04,mat(0x8ab9ee,.3,.2));
 box(scene,-10,.55,2,4,.9,1.5,mat(0x60788c));box(scene,-10,1.05,2,.22,.12,1.55,white);cyl(scene,-10,.35,4.5,1.5,1.5,.12,dark);
@@ -66,7 +66,7 @@ const roomPositions=[[-10,-9],[-4,-9],[2,-9],[8,-9],[ -10,9],[-4,9],[2,9],[8,9],
 for(let i=0;i<roomPositions.length;i++)desk(...roomPositions[i],departments[i%departments.length].color);
 // stylised chibi staff models; each department can have several.
 const staff=[],pickables=[];
-function makeWorker(d,a,index){const g=new THREE.Group();const [rx,rz]=roomPositions[departments.indexOf(d)%roomPositions.length];g.position.set(rx+(index%2)*1.1,.05,rz+(index%2)*.5);scene.add(g);const skin=mat(0xe5b995),hair=mat((d.color^0x5a3820)&0xffffff),shirt=mat(d.color),trousers=mat(0x334052),eyes=mat(0x17202b);
+function makeWorker(d,a,index){const g=new THREE.Group();const [rx,rz]=roomPositions[departments.indexOf(d)%roomPositions.length];g.position.set(rx-1.55+(index%2)*.35,.05,rz+.65+(index%2)*.35);scene.add(g);const skin=mat(0xe5b995),hair=mat((d.color^0x5a3820)&0xffffff),shirt=mat(d.color),trousers=mat(0x334052),eyes=mat(0x17202b);
 cyl(g,0,.16,0,.56,.56,.2,mat(0x344354));for(const s of [-1,1]){box(g,s*.17,.57,0,.16,.72,.2,trousers);box(g,s*.17,.18,.1,.23,.16,.35,dark)}
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.48,4,10),shirt);body.position.y=1.25;g.add(body);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.45,4,8),shirt);arm.position.set(s*.4,1.28,0);arm.rotation.z=s*-.18;g.add(arm);sphere(g,s*.42,1.02,.04,.12,.12,.12,skin)}
 sphere(g,0,2.02,0,.39,.43,.36,skin);sphere(g,0,2.3,-.03,.4,.23,.38,hair);sphere(g,0,2.18,.27,.3,.11,.13,hair);for(const s of [-1,1])sphere(g,s*.14,2.04,.33,.045,.06,.025,eyes);sphere(g,0,1.93,.36,.04,.05,.04,skin);

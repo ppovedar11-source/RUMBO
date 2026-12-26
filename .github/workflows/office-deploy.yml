@@ -51,7 +51,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 https://rumbo-ceo-office.rummbo-app.workers.dev/ -o /tmp/rumbo-office-frontend.html
+          for i in {1..15}; do
+            curl --fail --silent --show-error -H "Cache-Control: no-cache" "https://rumbo-ceo-office.rummbo-app.workers.dev/?release=${GITHUB_SHA}" -o /tmp/rumbo-office-frontend.html
+            if grep -Fq 'id="view-operations"' /tmp/rumbo-office-frontend.html; then break; fi
+            sleep 3
+          done
           grep -Fq 'RUMBO — CEO Office' /tmp/rumbo-office-frontend.html
           grep -Fq 'Dashboard' /tmp/rumbo-office-frontend.html
           grep -Fq 'Departamentos' /tmp/rumbo-office-frontend.html
@@ -60,8 +64,12 @@ jobs:
           grep -Fq 'https://github.com/ppovedar11-source/RUMBO/pulls' /tmp/rumbo-office-frontend.html
           grep -Fq 'id="view-operations"' /tmp/rumbo-office-frontend.html
           grep -Fq './office-operations.js' /tmp/rumbo-office-frontend.html
-          curl --fail --silent --show-error https://rumbo-ceo-office.rummbo-app.workers.dev/office-operations.js -o /tmp/rumbo-office-operations.js
-          grep -Fq 'signInWithEmailAndPassword' /tmp/rumbo-office-operations.js
+          for i in {1..15}; do
+            curl --fail --silent --show-error -H "Cache-Control: no-cache" "https://rumbo-ceo-office.rummbo-app.workers.dev/office-operations.js?release=${GITHUB_SHA}" -o /tmp/rumbo-office-operations.js
+            if grep -Fq 'signInWithEmailAndPassword' /tmp/rumbo-office-operations.js; then break; fi
+            sleep 3
+          done
+          grep -Fq 'signInWithEmailAndPassword' /tmp/rumbo-office-operations.js || { echo "Operations asset mismatch"; head -c 300 /tmp/rumbo-office-operations.js; exit 1; }
           echo "Independent CEO dashboard smoke test passed"
       - name: Deploy private Office API
         run: npx wrangler deploy

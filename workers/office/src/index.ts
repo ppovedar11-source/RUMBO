@@ -104,7 +104,7 @@ export class OfficeBudget extends DurableObject<Env> {
       "SELECT runs, last_run FROM daily_budget WHERE day = ?", day
     ).toArray()[0];
     const runs = row?.runs || 0;
-    const lastRun = row?.last_run || 0;
+    const lastRun = this.ctx.storage.sql.exec<{ last_run: number }>("SELECT last_run FROM daily_budget ORDER BY day DESC LIMIT 1").toArray()[0]?.last_run || 0;
     if (runs >= MAX_DAILY_RUNS) return { ok: false, nextAt: Math.max(nextUtcDay(now), lastRun + MIN_RUN_INTERVAL_MS), remaining: 0 };
     if (lastRun && now - lastRun < MIN_RUN_INTERVAL_MS) {
       return { ok: false, nextAt: lastRun + MIN_RUN_INTERVAL_MS, remaining: MAX_DAILY_RUNS - runs };
@@ -113,7 +113,7 @@ export class OfficeBudget extends DurableObject<Env> {
       "INSERT INTO daily_budget (day, runs, last_run) VALUES (?, 1, ?) ON CONFLICT(day) DO UPDATE SET runs = runs + 1, last_run = excluded.last_run",
       day, now
     );
-    this.ctx.storage.sql.exec("DELETE FROM daily_budget WHERE day < ?", day);
+    this.ctx.storage.sql.exec("DELETE FROM daily_budget WHERE day < ? AND day <> (SELECT MAX(day) FROM daily_budget WHERE day < ?)", day, day);
     return { ok: true, nextAt: now, remaining: MAX_DAILY_RUNS - runs - 1 };
   }
 }
@@ -235,7 +235,10 @@ export class OfficeAgent extends DurableObject<Env> {
       await this.scheduleNext();
       return;
     }
-    this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=?", now, task.id);
+    // Re-check after the cross-object budget await: pause/cancel/requeue may have interleaved.
+    if ((await this.ctx.storage.get<boolean>("paused")) === true) return;
+    const claimed = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=? AND status IN ('queued','scheduled') AND run_at<=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running')", now, task.id, Date.now(), task.updated_at);
+    if (claimed.rowsWritten !== 1) { await this.scheduleNext(); return; }
     this.event(task.id, "started", departmentLabel(task.department) + " ha empezado a trabajar.");
     // Persist a recovery wake-up before awaiting the external AI provider.
     await this.scheduleNext();

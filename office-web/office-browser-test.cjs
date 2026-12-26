@@ -87,15 +87,15 @@ const assert = require('node:assert/strict');
 
   await dashboard.goto('http://127.0.0.1:4173/index.html');
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
-  await dashboard.locator('#op-status').getByText(/Oficina activa/).waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina activa'));
   await dashboard.locator('#op-budget').getByText(/2\/8 ejecuciones hoy/).waitFor();
   assert.match(await dashboard.locator('#op-budget').innerText(),/quedan 6/);
   await dashboard.locator('[data-view="overview"]').click();
-  await dashboard.locator('#office-health').getByText('Activa').waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('office-health')?.textContent==='Activa');
   await dashboard.locator('[data-view="operations"]').click();
 
   await dashboard.locator('[data-op="delivery"][data-id="task-review"]').click();
-  await dashboard.locator('#delivery-task-review').getByText(/Entregable de prueba/).waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('delivery-task-review')?.textContent.includes('Entregable de prueba'));
   dashboard.on('dialog',dialog=>dialog.accept());
   await dashboard.locator('[data-op="approve"][data-id="task-review"]').click();
   await dashboard.locator('#op-tasks').getByText('Completada').waitFor();
@@ -106,9 +106,9 @@ const assert = require('node:assert/strict');
   await dashboard.locator('#op-tasks').getByText('Preparar prueba del equipo').waitFor();
 
   await dashboard.locator('#op-pause').click();
-  await dashboard.locator('#op-status').getByText(/Oficina pausada/).waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina pausada'));
   await dashboard.locator('#op-resume').click();
-  await dashboard.locator('#op-status').getByText(/Oficina activa/).waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina activa'));
 
   await dashboard.locator('[data-view="tasks"]').click();
   await dashboard.locator('#task-input').fill('Revisar propuestas de desarrollo');

@@ -4,14 +4,14 @@ This is the separate MCP integration. The in-app assistant API is deployed indep
 
 ## Current status
 
-- Source and Cloudflare configuration are now in `main`; this MCP Worker has **not** been deployed. The in-app assistant is published separately.
+- Cloudflare reports a deployed production version of `rumbo-mcp` (100% traffic on the active version, checked 2026-12-26). This confirms deployment, not a complete end-to-end OAuth/MCP acceptance test. The in-app assistant is published separately.
 - Worker name: `rumbo-mcp`.
 - Intended origin: `https://rumbo-mcp.rummbo-app.workers.dev`.
 - KV namespace binding `OAUTH_KV` is configured with the existing `RUMBO_MCP_KV` namespace.
 - Firebase project ID and public Firebase web API key are configured as Worker variables. The API key is a client identifier, not an admin credential.
 - The OAuth page uses Firebase's browser SDK. The password is sent directly to Firebase Authentication and is not stored by the Worker. The Firebase refresh token is retained as an OAuth grant property; KV encrypts stored values at rest.
 - ChatGPT Free cannot connect to custom MCP servers. Publishing this endpoint does not make it connectable from this user's current Free plan; it remains available to compatible MCP clients and eligible ChatGPT workspaces.
-- Do not deploy until OAuth, token refresh/revocation, Firestore rules, concurrency, and cross-user isolation tests pass.
+- Do not describe the integration as production-certified until OAuth, token refresh/revocation, Firestore rules, concurrency, and cross-user isolation tests pass.
 
 ## Local validation
 
@@ -50,7 +50,7 @@ All tools derive the UID from the verified OAuth grant. No tool accepts an arbit
 - Keep dependency audit and exact lockfile/version pinning in CI.
 - Do not log tokens, passwords, user data or complete tool arguments.
 
-This is a reviewable starting point, not a production-certified deployment.
+This is a deployed integration under verification, not yet a production-certified or end-to-end validated connection.
 
 
 ## Agenda model and limitations
@@ -59,12 +59,12 @@ Rumbo's current agenda is backed by the per-user Firestore document `users/{uid}
 
 ## Release gate
 
-This branch is source work only. Do not deploy the Worker or advertise ChatGPT connectivity until all of the following are completed:
+The Worker is deployed, but do not advertise a fully validated ChatGPT connection until all of the following are completed:
 
 1. CI passes for dependency audit, Wrangler types and TypeScript.
 2. Run MCP Inspector end-to-end tests for OAuth discovery, PKCE, consent allow/deny, refresh and revocation.
 3. Verify Firestore rules and test two real test accounts for cross-account read/write isolation.
 4. Exercise task create, edit, completion, delete, date/time boundaries and concurrent updates.
 5. Confirm the Cloudflare KV binding and Worker variables in the target account.
-6. Deploy the Worker, then verify the public OAuth metadata and MCP endpoint.
-7. Connect using an eligible ChatGPT workspace or another compatible MCP client. ChatGPT Free currently cannot add arbitrary custom MCP servers.
+6. Verify the public OAuth metadata and MCP endpoint against the deployed Worker.
+7. Connect using an eligible ChatGPT workspace or another compatible MCP client. ChatGPT Free currently cannot add arbitrary custom MCP servers. See [the ChatGPT connection guide](../../docs/CHATGPT_RUMBO_MCP.md).

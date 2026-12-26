@@ -8,8 +8,17 @@ on:
       - 'office-web/**'
       - 'workers/office-frontend/**'
       - '.github/workflows/office-deploy.yml'
+  pull_request:
+    branches: [main]
+    types: [closed]
+    paths:
+      - 'workers/office/**'
+      - 'office-web/**'
+      - 'workers/office-frontend/**'
+      - '.github/workflows/office-deploy.yml'
 jobs:
   deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     defaults:
       run:

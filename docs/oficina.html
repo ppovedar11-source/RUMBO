@@ -53,7 +53,7 @@ footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
 </style>
 </head>
 <body><main class="wrap">
-<header><a class="brand" href="./index.html">◉ RUMBO <span>/ OFICINA</span></a><div class="header-right"><span class="pill"><i class="dot"></i><span id="connection">Comprobando motor…</span></span><span class="pill" id="userLabel">Sin sesión</span><a class="btn" href="./index.html">Volver a Rumbo</a></div></header>
+<header><a class="brand" href="./index.html#hoy">◉ RUMBO <span>/ OFICINA</span></a><div class="header-right"><span class="pill"><i class="dot"></i><span id="connection">Comprobando motor…</span></span><span class="pill" id="userLabel">Sin sesión</span><a class="btn" href="./index.html#hoy">Volver a Rumbo</a></div></header>
 <section class="hero"><div><div class="eyebrow">Centro de operaciones · 24 horas</div><h1>La oficina no cierra.</h1><p class="sub">Asigna trabajo a cada departamento. El motor lo procesa en segundo plano y guarda los entregables para que puedas revisarlos cuando vuelvas, aunque cierres esta página.</p></div><div class="actions"><button class="btn" id="pauseBtn" disabled>Pausar oficina</button><button class="btn primary" id="starterBtn" disabled>Activar plan inicial</button></div></section>
 <div id="auth">Comprobando tu sesión de Rumbo…</div>
 <section id="workspace" hidden>
@@ -86,10 +86,10 @@ footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
 </main>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const config={apiKey:"AIzaSyBVcJEd63euAv2UiTuhUHTKdJfHSnSAmHg",authDomain:"rumbo-desarrollopersonal.firebaseapp.com",projectId:"rumbo-desarrollopersonal",storageBucket:"rumbo-desarrollopersonal.firebasestorage.app",messagingSenderId:"10358911626",appId:"1:10358911626:web:23142f5b24c9392dcf7373"};
 const API="https://rumbo-office.rummbo-app.workers.dev";
-const app=getApps().length?getApps()[0]:initializeApp(config),auth=getAuth(app);
+const app=getApps().find(a=>a.name==="rumbo-office")||initializeApp(config,"rumbo-office"),auth=getAuth(app);
 const $=id=>document.getElementById(id);let user=null,paused=false,refreshing=false;
 const labels={direction:"Dirección",development:"Desarrollo",quality:"Calidad",marketing:"Marketing",strategy:"Estrategia"};
 const statuses={queued:"En cola",running:"Trabajando",review:"Para revisar",scheduled:"Programada",failed:"Fallida",cancelled:"Cancelada",completed:"Aprobada"};
@@ -115,7 +115,7 @@ $("starterBtn").addEventListener("click",async()=>{if(!confirm("Se crearán 6 ta
 $("pauseBtn").addEventListener("click",async()=>{try{await api(paused?"/api/office/resume":"/api/office/pause","POST",{});await refresh()}catch(e){alert(e.message)}});
 $("refreshBtn").addEventListener("click",refresh);
 $("taskList").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;try{b.disabled=true;if(b.dataset.approve)await api("/api/office/tasks/"+b.dataset.approve+"/approve","POST",{});if(b.dataset.run)await api("/api/office/tasks/"+b.dataset.run+"/run","POST",{});if(b.dataset.cancel)await api("/api/office/tasks/"+b.dataset.cancel+"/cancel","POST",{});await refresh()}catch(err){alert(err.message);b.disabled=false}});
-onAuthStateChanged(auth,async u=>{user=u;if(!u){$("auth").innerHTML='Inicia sesión primero en <a href="./index.html">Rumbo</a> y vuelve a esta oficina. Se utiliza la misma sesión de Firebase.';$("workspace").hidden=true;$("userLabel").textContent="Sin sesión";$("pauseBtn").disabled=true;$("starterBtn").disabled=true;return}$("auth").hidden=true;$("workspace").hidden=false;$("userLabel").textContent=u.email||"Cuenta Rumbo";$("pauseBtn").disabled=false;$("starterBtn").disabled=false;await refresh()});
+onAuthStateChanged(auth,async u=>{user=u;if(!u){$("auth").innerHTML='Inicia sesión con la cuenta autorizada de la oficina.<form id="officeLogin"><input id="officeEmail" type="email" placeholder="Correo de la oficina" required autocomplete="username"><input id="officePassword" type="password" placeholder="Contraseña" required autocomplete="current-password"><button type="submit">Entrar en la oficina</button></form><p id="officeLoginError" role="alert"></p>';$("workspace").hidden=true;$("userLabel").textContent="Sin sesión";$("pauseBtn").disabled=true;$("starterBtn").disabled=true;$("officeLogin").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("officeEmail").value.trim(),$("officePassword").value)}catch{$("officeLoginError").textContent="No se pudo iniciar sesión. Comprueba los datos de la cuenta autorizada."}};return}$("auth").hidden=true;$("workspace").hidden=false;$("userLabel").textContent=u.email||"Cuenta Rumbo";$("pauseBtn").disabled=false;$("starterBtn").disabled=false;await refresh()});
 setInterval(refresh,30000);
 </script>
 </body></html>

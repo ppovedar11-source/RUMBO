@@ -152,22 +152,34 @@ export class OfficeAgent extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, next));
   }
   private seedMaster() {
-    const now=Date.now();
-    const tasks = [
-      ["direction","Plan maestro de Rumbo","Prepara una hoja de ruta por fases y señala información necesaria."],
-      ["development","Mejoras técnicas prioritarias","Propón mejoras pequeñas con criterios de aceptación y pruebas."],
-      ["quality","Auditoría de calidad","Identifica riesgos y pruebas reproducibles para login, oficina y tareas."],
-      ["marketing","Plan de lanzamiento","Prepara experimentos orgánicos y mensajes sin publicar nada."],
-      ["strategy","Prioridades de crecimiento","Prioriza retención y activación con hipótesis medibles."],
-      ["support","Experiencia de usuario","Propón mejoras de onboarding y soporte basadas en problemas reportados."]
+    const now = Date.now();
+    const tasks: Array<[Department, string, string]> = [
+      ["direction", "Plan maestro de Rumbo", "Prepara una hoja de ruta por fases y señala información necesaria."],
+      ["development", "Mejoras técnicas prioritarias", "Propón mejoras pequeñas con criterios de aceptación, archivos candidatos y pruebas."],
+      ["quality", "Auditoría de calidad", "Identifica riesgos y pruebas reproducibles para login, oficina y tareas."],
+      ["marketing", "Plan de lanzamiento", "Prepara experimentos orgánicos y mensajes sin publicar nada."],
+      ["strategy", "Prioridades de crecimiento", "Prioriza retención y activación con hipótesis medibles."],
+      ["support", "Experiencia de usuario", "Propón mejoras de onboarding y soporte basadas en problemas reportados."]
     ];
-    for (const [department,title,instructions] of tasks) {
-      this.ctx.storage.sql.exec("INSERT OR IGNORE INTO office_tasks(id,title,instructions,department,priority,status,created_at,updated_at,run_at,repeat_hours,attempts,result,last_error) VALUES(?,?,?,?,3,'draft',?,?,0,0,0,NULL,NULL)", "master-"+department,title,instructions,department,now,now);
-    }
+    tasks.forEach(([department, title, instructions], index) => {
+      const id = "master-" + department;
+      // The first cycle is automatically queued. A CEO approval schedules the
+      // next daily cycle, keeping autonomous analysis continuous but reviewed.
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO office_tasks(id,title,instructions,department,priority,status,created_at,updated_at,run_at,repeat_hours,attempts,result,last_error) VALUES(?,?,?,?,3,'scheduled',?,?,?,24,0,NULL,NULL)",
+        id, title, instructions, department, now, now, now + index * MIN_RUN_INTERVAL_MS
+      );
+      // Upgrade the six untouched draft seeds created by earlier releases.
+      this.ctx.storage.sql.exec(
+        "UPDATE office_tasks SET status='scheduled', repeat_hours=24, run_at=?, updated_at=? WHERE id=? AND status='draft'",
+        now + index * MIN_RUN_INTERVAL_MS, now, id
+      );
+    });
   }
   async snapshot() {
     this.seedMaster();
     const paused = (await this.ctx.storage.get<boolean>("paused")) === true;
+    if (!paused) await this.scheduleNext();
     const tasks = this.ctx.storage.sql.exec(
       "SELECT * FROM office_tasks ORDER BY CASE status WHEN 'draft' THEN -1 WHEN 'running' THEN 0 WHEN 'queued' THEN 1 WHEN 'review' THEN 2 WHEN 'scheduled' THEN 3 WHEN 'failed' THEN 4 ELSE 5 END, priority DESC, created_at DESC LIMIT 100"
     ).toArray() as unknown as TaskRow[];

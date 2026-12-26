@@ -1,0 +1,85 @@
+name: Office isolated development pilot
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/office-development-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number containing one fenced diff block
+        required: true
+        type: number
+permissions:
+  contents: read
+  issues: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read proposal (PR uses fixed fixture issue 53)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event_name == 'workflow_dispatch' && inputs.issue || '53' }}
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[0-9]+$ ]]
+          gh issue view "$ISSUE" --json body --jq .body > /tmp/office-issue.txt
+          python3 - <<'PY'
+          import re, pathlib
+          body = pathlib.Path('/tmp/office-issue.txt').read_text()
+          blocks = re.findall(r'(?ms)^\x60\x60\x60diff\s*\n(.*?)^\x60\x60\x60\s*$', body)
+          if len(blocks) != 1: raise SystemExit('Expected exactly one diff block')
+          patch = blocks[0]
+          if not patch.startswith('diff --git '): raise SystemExit('Patch must begin with a git diff')
+          if re.search(r'^(?:---|\+\+\+) (?![ab]/)', patch, re.M): raise SystemExit('Unexpected file header')
+          if len(patch) > 50000: raise SystemExit('Patch too large')
+          paths = re.findall(r'^diff --git a/(.+) b/(.+)$', patch, re.M)
+          if not paths: raise SystemExit('No changed paths')
+          for a,b in paths:
+              if a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md', a) or '..' in a.split('/'):
+                  raise SystemExit('Pilot permits existing docs/*.md only')
+              if not pathlib.Path(a).is_file() or pathlib.Path(a).is_symlink():
+                  raise SystemExit('Target must be an existing regular file')
+          if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)', patch, re.M):
+              raise SystemExit('File creation, deletion, rename, copy, binary and mode changes forbidden')
+          pathlib.Path('/tmp/office.patch').write_text(patch + '\n')
+          PY
+      - name: Apply and verify proposal
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          allowed = {line.split(' b/', 1)[1] for line in Path('/tmp/office.patch').read_text().splitlines() if line.startswith('diff --git a/')}
+          entries = subprocess.check_output(['git','apply','--numstat','-z','/tmp/office.patch']).decode().split(chr(0))
+          actual = {entry.split(chr(9))[-1] for entry in entries if entry}
+          if actual != allowed: raise SystemExit('Patch path mismatch')
+          PY
+          git apply --check /tmp/office.patch
+          git apply /tmp/office.patch
+          git diff --check
+          git diff --exit-code -- .github workers
+          git diff --binary > office-proposal.patch
+          test -s office-proposal.patch
+          test "$(git diff --name-only | wc -l)" -eq 1
+      - name: Save review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-proposal
+          path: office-proposal.patch
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: error
+      - name: Validate pilot policy
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('.github/workflows/office-development-pilot.yml').read_text()
+          for required in ['contents: read', 'issues: read', 'persist-credentials: false', 'git apply --check', 'timeout-minutes: 10', 'retention-days: 7']:
+              assert required in p, required
+          PY

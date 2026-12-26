@@ -20,11 +20,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Read proposal
-        if: github.event_name == 'workflow_dispatch'
+      - name: Read proposal (PR uses fixed fixture issue 53)
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE: ${{ inputs.issue }}
+          ISSUE: ${{ github.event_name == 'workflow_dispatch' && inputs.issue || '53' }}
         run: |
           set -euo pipefail
           [[ "$ISSUE" =~ ^[0-9]+$ ]]
@@ -35,6 +34,8 @@ jobs:
           blocks = re.findall(r'(?ms)^\x60\x60\x60diff\s*\n(.*?)^\x60\x60\x60\s*$', body)
           if len(blocks) != 1: raise SystemExit('Expected exactly one diff block')
           patch = blocks[0]
+          if not patch.startswith('diff --git '): raise SystemExit('Patch must begin with a git diff')
+          if re.search(r'^(?:---|\+\+\+) (?![ab]/)', patch, re.M): raise SystemExit('Unexpected file header')
           if len(patch) > 50000: raise SystemExit('Patch too large')
           paths = re.findall(r'^diff --git a/(.+) b/(.+)$', patch, re.M)
           if not paths: raise SystemExit('No changed paths')
@@ -48,7 +49,6 @@ jobs:
           pathlib.Path('/tmp/office.patch').write_text(patch + '\n')
           PY
       - name: Apply and verify proposal
-        if: github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -65,12 +65,13 @@ jobs:
           git diff --exit-code -- .github workers
           git diff --binary > office-proposal.patch
           test -s office-proposal.patch
+          test "$(git diff --name-only | wc -l)" -eq 1
       - name: Save review artifact
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: office-proposal
           path: office-proposal.patch
+          overwrite: true
           retention-days: 7
           if-no-files-found: error
       - name: Validate pilot policy

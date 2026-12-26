@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Test sandbox policy
+        run: node .github/rumbo-sandbox/test.cjs
       - name: Validate and apply bounded patch
         env:
           PATCH_BASE64: ${{ inputs.patch_base64 }}

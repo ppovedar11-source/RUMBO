@@ -1,6 +1,6 @@
 # Rumbo — instrucciones para agentes de desarrollo
 
-Estas instrucciones se aplican a cualquier agente que trabaje en este repositorio (ChatGPT, Codex u otro).
+Estas instrucciones se aplican a cualquier agente que trabaje en este repositorio (ChatGPT, Codex u otro). La guía operativa para el fundador está en [OFICINA-CHATGPT.md](OFICINA-CHATGPT.md).
 
 ## Objetivo
 
@@ -8,7 +8,7 @@ Mejorar Rumbo de forma continua con cambios reales, pequeños, comprobables y re
 
 ## Flujo obligatorio
 
-1. Leer este archivo y `README.md`.
+1. Leer este archivo, `README.md` y `OFICINA-CHATGPT.md`.
 2. Consultar el estado actual de `main`, ramas, PR abiertos y ejecuciones CI. No asumir que una conversación anterior describe el estado actual.
 3. Elegir un objetivo concreto que aporte valor al producto o reduzca un riesgo.
 4. Crear una rama nueva desde el `main` actualizado. No trabajar directamente sobre `main`.
@@ -28,7 +28,7 @@ Mejorar Rumbo de forma continua con cambios reales, pequeños, comprobables y re
 - No añadir costes, servicios de pago, claves API o dependencias comerciales sin aprobación explícita.
 - No simular una autenticación con ChatGPT. Una web externa solo puede ofrecer «Entrar con ChatGPT» si existe un cliente OAuth oficial autorizado y configurado; no sustituirlo por Firebase, Google o GitHub y llamarlo equivalente.
 - No usar el plan de ChatGPT como si fuera una API gratuita de uso ilimitado. Explicar límites y autorizaciones de cualquier proveedor de modelos.
-- Si falta un permiso, secreto, cuenta de prueba, autorización del proveedor o dato imprescindible, detener solo esa parte y describir exactamente el bloqueo.
+- Si falta un permiso, secreto, cuenta de prueba, entorno, autorización del proveedor o dato imprescindible, detener solo esa parte y describir exactamente el bloqueo.
 
 ## Criterios de calidad de Rumbo
 

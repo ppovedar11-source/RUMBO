@@ -1,0 +1,117 @@
+name: Rumbo Continuous Quality Watch
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "office-web/**"
+      - "workers/office/**"
+      - ".github/workflows/rumbo-continuous-quality.yml"
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rumbo-continuous-quality
+  cancel-in-progress: true
+
+jobs:
+  quality-watch:
+    name: Daily product and office quality checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/office/package.json
+
+      - name: Audit and type-check the office API
+        working-directory: workers/office
+        run: |
+          npm install
+          npm audit --audit-level=high
+          npx wrangler types
+          npx tsc --noEmit
+
+      - name: Check application and office JavaScript syntax
+        run: |
+          node --check docs/sw.js
+          node --check docs/pwa-install.js
+          node --check docs/motion.js
+          cp office-web/office-operations.js /tmp/office-operations.mjs
+          node --check /tmp/office-operations.mjs
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          let count = 0;
+          for (const file of ['docs/index.html', 'office-web/index.html', 'office-web/office-3d.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            for (const [, attrs, source] of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+              if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:importmap|application\\/(?:ld\\+json|json))["']/i.test(attrs) || !source.trim()) continue;
+              const module = /type\\s*=\\s*["']module["']/i.test(attrs);
+              const target = '/tmp/rumbo-quality-' + count++ + (module ? '.mjs' : '.cjs');
+              fs.writeFileSync(target, source);
+              execFileSync(process.execPath, ['--check', target], { stdio: 'inherit' });
+            }
+          }
+          if (!count) throw new Error('No inline scripts were checked');
+          console.log('Inline scripts checked:', count);
+          NODE
+
+      - name: Validate PWA manifest and assets
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('docs/manifest.webmanifest', 'utf8'));
+          if (manifest.name !== 'Rumbo' || manifest.short_name !== 'Rumbo' || manifest.display !== 'standalone') throw new Error('Invalid PWA manifest');
+          if (!Array.isArray(manifest.icons) || manifest.icons.length < 2) throw new Error('PWA icons missing');
+          for (const icon of manifest.icons) if (!fs.existsSync('docs/' + icon.src.replace(/^\\.\\//, ''))) throw new Error('Missing icon: ' + icon.src);
+          console.log('PWA manifest and referenced icons verified');
+          NODE
+
+      - name: Run 3D office and private-login browser tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --directory office-web >/tmp/rumbo-office-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:4173/office-3d.html >/dev/null && break; sleep 1; done
+          curl --fail --silent http://127.0.0.1:4173/office-3d.html >/dev/null
+          node office-web/office-browser-test.cjs
+
+      - name: Verify live Rumbo and office endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rummbo.web.app/ -o /tmp/rumbo-live.html
+          grep -qi '<title' /tmp/rumbo-live.html
+          curl --fail --silent --show-error https://rumbo-ceo-office.rummbo-app.workers.dev/ -o /tmp/rumbo-office-live.html
+          grep -Fq 'id="office-gate"' /tmp/rumbo-office-live.html
+          curl --fail --silent --show-error https://rumbo-office.rummbo-app.workers.dev/health | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.ok!==true||v.service!=="rumbo-office")process.exit(1);console.log("Office API health OK")})'
+          code=$(curl --silent --show-error -o /tmp/rumbo-auth-check.json -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' https://rumbo-office.rummbo-app.workers.dev/api/office)
+          test "$code" = 401
+          code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' https://rumbo-office.rummbo-app.workers.dev/api/office)
+          test "$code" = 403
+          echo "Production endpoints and access boundaries verified"
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rumbo-quality-evidence-${{ github.run_number }}
+          path: |
+            office-3d.png
+            office-login-gate.png
+          if-no-files-found: ignore
+          retention-days: 7

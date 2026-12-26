@@ -1,0 +1,42 @@
+name: Rumbo Isolated Development Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      patch_base64:
+        description: "Base64-encoded unified diff for docs/ or office-web/ (empty runs sandbox self-test)"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate and apply bounded patch
+        env:
+          PATCH_BASE64: ${{ inputs.patch_base64 }}
+        run: node .github/rumbo-sandbox/apply.cjs
+      - name: Fixed syntax checks
+        run: |
+          node --check docs/sw.js
+          node --check docs/pwa-install.js
+          node --check docs/motion.js
+          node --check office-web/office-browser-test.cjs
+          git diff --check
+      - name: Save reviewable diff
+        if: always()
+        run: git diff > /tmp/rumbo-sandbox.diff
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sandbox-diff
+          path: /tmp/rumbo-sandbox.diff
+          retention-days: 7

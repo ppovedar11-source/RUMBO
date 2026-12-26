@@ -5,6 +5,7 @@ on:
       - "workers/office/**"
       - "docs/oficina.html"
       - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
 jobs:
   validate:
     runs-on: ubuntu-latest

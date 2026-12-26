@@ -33,18 +33,18 @@ const MAX_DAILY_RUNS = 8;
 const MIN_RUN_INTERVAL_MS = 15 * 60 * 1000;
 
 function json(data: unknown, status: number, origin: string): Response {
-  const cors = origin ? {
-    "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "Authorization, Content-Type",
-    "vary": "Origin"
-  } : {};
-  return new Response(JSON.stringify(data), { status, headers: {
+  const headers = new Headers({
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    ...cors,
     "x-content-type-options": "nosniff"
-  }});
+  });
+  if (origin) {
+    headers.set("access-control-allow-origin", origin);
+    headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+    headers.set("access-control-allow-headers", "Authorization, Content-Type");
+    headers.set("vary", "Origin");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
 }
 interface AuthIdentity { uid: string; email: string }
 async function verifyUser(request: Request, env: Env): Promise<AuthIdentity | null> {

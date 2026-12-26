@@ -108,18 +108,18 @@ jobs:
         run: |
           set -euo pipefail
           test -s /tmp/rumbo-sandbox/rumbo-sandbox.diff
-          if [[ "${PROPOSAL_ISSUE:-}" =~ ^[0-9]+$ ]] && [[ "\$PROPOSAL_ISSUE" != "0" ]]; then
-            branch="office/sandbox-proposal-\$PROPOSAL_ISSUE"
-            title="Propuesta de código Rumbo #\$PROPOSAL_ISSUE"
+          if [[ "${PROPOSAL_ISSUE:-}" =~ ^[0-9]+$ ]] && [[ "$PROPOSAL_ISSUE" != "0" ]]; then
+            branch="office/sandbox-proposal-$PROPOSAL_ISSUE"
+            title="Propuesta de código Rumbo #$PROPOSAL_ISSUE"
           else
-            branch="office/sandbox-\$GITHUB_RUN_NUMBER"
-            title="Propuesta de código Rumbo #\$GITHUB_RUN_NUMBER"
+            branch="office/sandbox-$GITHUB_RUN_NUMBER"
+            title="Propuesta de código Rumbo #$GITHUB_RUN_NUMBER"
           fi
-          if gh pr list --head "\$branch" --state all --json number --jq 'length' | grep -qv '^0$'; then
-            echo "A proposal PR already exists for \$branch"; exit 1
+          if gh pr list --head "$branch" --state all --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A proposal PR already exists for $branch"; exit 1
           fi
           git apply --check /tmp/rumbo-sandbox/rumbo-sandbox.diff
-          git switch -c "\$branch"
+          git switch -c "$branch"
           git apply /tmp/rumbo-sandbox/rumbo-sandbox.diff
           git diff --check
           node .github/rumbo-sandbox/test.cjs
@@ -131,5 +131,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs office-web
           git commit -m "feat: office code proposal"
-          git push origin "\$branch"
-          gh pr create --repo "\$GITHUB_REPOSITORY" --head "\$branch" --base main --draft --title "\$title" --body "Propuesta generada desde la oficina de Rumbo y aplicada en sandbox aislado. Las pruebas estáticas y de política se han ejecutado. Revisar el diff y los checks antes de fusionar. No se realiza despliegue de producción desde este flujo."
+          git push origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main --draft --title "$title" --body "Propuesta generada desde la oficina de Rumbo y aplicada en sandbox aislado. Las pruebas estáticas y de política se han ejecutado. Revisar el diff y los checks antes de fusionar. No se realiza despliegue de producción desde este flujo."

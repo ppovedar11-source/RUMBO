@@ -90,7 +90,7 @@ jobs:
           PY
 
   create-pr:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -113,6 +113,10 @@ jobs:
           set -euo pipefail
           [[ "$ISSUE" =~ ^[0-9]+$ ]]
           branch="office/proposal-$ISSUE"
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            echo 'Proposal PR already exists; refusing to overwrite it.'
+            exit 0
+          fi
           git apply --check /tmp/office-review/office-proposal.patch
           git switch -c "$branch"
           git apply /tmp/office-review/office-proposal.patch

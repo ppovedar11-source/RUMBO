@@ -2,6 +2,13 @@ name: Rumbo Continuous Quality Watch
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "office-web/**"
+      - "workers/office/**"
+      - ".github/workflows/rumbo-continuous-quality.yml"
   schedule:
     - cron: "23 4 * * *"
 

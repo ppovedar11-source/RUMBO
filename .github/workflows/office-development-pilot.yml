@@ -1,0 +1,61 @@
+name: Office isolated development pilot
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number containing one fenced diff block
+        required: true
+        type: number
+permissions:
+  contents: read
+  issues: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[0-9]+$ ]]
+          gh issue view "$ISSUE" --json body --jq .body > /tmp/office-issue.txt
+          python3 - <<'PY'
+          import re, pathlib
+          body = pathlib.Path('/tmp/office-issue.txt').read_text()
+          blocks = re.findall(r'(?ms)^\x60\x60\x60diff\s*\n(.*?)^\x60\x60\x60\s*$', body)
+          if len(blocks) != 1: raise SystemExit('Expected exactly one diff block')
+          patch = blocks[0]
+          if len(patch) > 50000: raise SystemExit('Patch too large')
+          paths = re.findall(r'^diff --git a/(.+) b/(.+)$', patch, re.M)
+          if not paths: raise SystemExit('No changed paths')
+          for a,b in paths:
+              if a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md', a) or '..' in a.split('/'):
+                  raise SystemExit('Pilot permits existing docs/*.md only')
+              if not pathlib.Path(a).is_file() or pathlib.Path(a).is_symlink():
+                  raise SystemExit('Target must be an existing regular file')
+          if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)', patch, re.M):
+              raise SystemExit('File creation, deletion, rename, copy, binary and mode changes forbidden')
+          pathlib.Path('/tmp/office.patch').write_text(patch + '\n')
+          PY
+      - name: Apply and verify proposal
+        run: |
+          set -euo pipefail
+          git apply --check /tmp/office.patch
+          git apply /tmp/office.patch
+          git diff --check
+          git diff --exit-code -- .github workers docs/../workers
+          git diff --binary > office-proposal.patch
+          test -s office-proposal.patch
+      - name: Save review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-proposal
+          path: office-proposal.patch
+          retention-days: 7
+          if-no-files-found: error

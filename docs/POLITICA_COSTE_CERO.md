@@ -12,7 +12,7 @@ Rumbo no debe activar nuevas suscripciones, servicios de pago, créditos prepaga
 - Salida limitada a 650 tokens por ejecución.
 - Si se agota la cuota o se recibe un error de límite, la tarea se aplaza al siguiente día UTC.
 - Si el modelo devuelve un error que indica que requiere facturación o un plan de pago, la ejecución se detiene y queda fallida; no se cambia a otro modelo.
-- Los agentes solo redactan entregables. No tienen herramientas para publicar, enviar mensajes, modificar GitHub ni hacer compras.
+- Los agentes de la oficina solo redactan entregables. No tienen herramientas para publicar, enviar mensajes, modificar GitHub ni hacer compras.
 
 Cloudflare publica una asignación gratuita de 10.000 Neurons al día para Workers AI. En Workers Free, las operaciones adicionales fallan al agotarse la cuota; en Workers Paid, el uso que supere la asignación gratuita se factura. Fuente: [precios oficiales de Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 

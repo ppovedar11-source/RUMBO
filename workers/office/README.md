@@ -10,7 +10,9 @@ This Worker turns the virtual office into a persistent, authenticated task runne
 - Departments: Dirección, Desarrollo, Calidad, Marketing and Estrategia. Each department has a distinct role prompt.
 - Stores completed work as **ready for human review**. It does not publish content, modify the Rumbo app, edit Firestore tasks, access GitHub, send messages, deploy code or perform purchases.
 - Supports pause/resume, retry now, cancellation, priority and recurring tasks (daily, every two days or weekly).
-- Recovers stale running tasks after an interrupted execution and retries transient failures with backoff.
+- Allows explicit human approval of one-off deliverables. Approved tasks leave the active-task quota; their output remains visible.
+- Schedules a recovery alarm before calling the external AI provider, recovers stale running tasks after an interrupted execution and retries transient failures with backoff.
+- Keeps the minimum execution interval across UTC day boundaries.
 
 ## Usage guardrails
 
@@ -32,6 +34,7 @@ All API routes require `Authorization: Bearer <Firebase ID token>` and the produ
 - `POST /api/office/resume`
 - `POST /api/office/tasks/:id/run`
 - `POST /api/office/tasks/:id/cancel`
+- `POST /api/office/tasks/:id/approve` — mark a one-off deliverable as reviewed and completed.
 
 ## Owner-only access
 
@@ -51,5 +54,7 @@ Then verify `/health`, sign in to Rumbo, open `/oficina.html`, create a small te
 - Verify two Firebase accounts cannot read each other's office state.
 - Verify alarms survive page closure and a Worker deployment.
 - Verify Workers AI daily quota behavior and cost limits in the Cloudflare dashboard.
+- Verify approval, retry and cancellation state transitions in an authenticated test environment.
+- Recurring tasks currently retain only the latest output; add durable run history and an unread-deliverable policy before relying on recurring tasks for important work.
 
 Do not describe the office as generally available until these checks pass.

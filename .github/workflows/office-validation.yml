@@ -39,8 +39,9 @@ jobs:
           done
           node -e 'const v=require("/tmp/health.json");if(v.ok!==true||v.service!=="rumbo-office")process.exit(1)'
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' http://127.0.0.1:8787/api/office)
-          test "$code" = 410
+          test "$code" = 403
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' http://127.0.0.1:8787/api/office)
-          test "$code" = 410
+          test "$code" = 503
+          # Without the owner secret, fail closed. Production deploy smoke checks 401 with secret configured.
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:8787/api/office)
-          test "$code" = 410
+          test "$code" = 204

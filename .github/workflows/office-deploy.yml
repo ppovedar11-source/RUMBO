@@ -34,19 +34,23 @@ jobs:
         run: |
           test -n "$OFFICE_ADMIN_EMAIL" || (echo "Missing repository secret OFFICE_ADMIN_EMAIL" >&2; exit 1)
           test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing repository secret CLOUDFLARE_API_TOKEN" >&2; exit 1)
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing repository secret CLOUDFLARE_ACCOUNT_ID" >&2; exit 1)
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Account ID secret unavailable; resolving the single authorized account without printing identifiers."
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts > /tmp/office-cf-accounts.json
+            CLOUDFLARE_ACCOUNT_ID=$(node -e 'const r=require("/tmp/office-cf-accounts.json");if(!r.success||r.result.length!==1)process.exit(1);process.stdout.write(r.result[0].id)')
+          fi
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
       # Create/update the Worker first. On a first deployment, secret put
       # cannot target a script that does not exist yet.
       - name: Deploy Durable Objects Worker
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Configure owner-only access
         env:
           OFFICE_ADMIN_EMAIL: ${{ secrets.OFFICE_ADMIN_EMAIL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$OFFICE_ADMIN_EMAIL" || (echo "Missing repository secret OFFICE_ADMIN_EMAIL" >&2; exit 1)
           printf '%s' "$OFFICE_ADMIN_EMAIL" | npx wrangler secret put OFFICE_ADMIN_EMAIL

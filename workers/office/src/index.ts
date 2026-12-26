@@ -9,6 +9,7 @@ interface Env {
   OFFICE_BUDGET: DurableObjectNamespace<OfficeBudget>;
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGIN: string;
+  OFFICE_ADMIN_EMAIL: string;
 }
 interface NewTask {
   title: string;
@@ -42,7 +43,8 @@ function json(data: unknown, status: number, origin: string): Response {
     "x-content-type-options": "nosniff"
   }});
 }
-async function verifyUser(request: Request, env: Env): Promise<string | null> {
+interface AuthIdentity { uid: string; email: string }
+async function verifyUser(request: Request, env: Env): Promise<AuthIdentity | null> {
   const header = request.headers.get("Authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token || token.length > 5000) return null;
@@ -52,7 +54,9 @@ async function verifyUser(request: Request, env: Env): Promise<string | null> {
       issuer: "https://securetoken.google.com/" + env.FIREBASE_PROJECT_ID,
       algorithms: ["RS256"]
     });
-    return typeof payload.sub === "string" && payload.sub.length <= 128 ? payload.sub : null;
+    if (typeof payload.sub !== "string" || payload.sub.length > 128 ||
+        typeof payload.email !== "string" || payload.email_verified !== true) return null;
+    return { uid: payload.sub, email: payload.email.toLowerCase() };
   } catch { return null; }
 }
 async function readJson(request: Request, maxBytes = 6000): Promise<any> {
@@ -259,9 +263,15 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, service: "rumbo-office" }, 200, env.ALLOWED_ORIGIN);
     if (!url.pathname.startsWith("/api/office")) return json({ error: "No encontrado." }, 404, env.ALLOWED_ORIGIN);
     if (request.method !== "GET" && request.method !== "POST") return json({ error: "Método no permitido." }, 405, env.ALLOWED_ORIGIN);
-    const uid = await verifyUser(request, env);
-    if (!uid) return json({ error: "Inicia sesión en Rumbo para continuar." }, 401, env.ALLOWED_ORIGIN);
-    const stub = env.OFFICE_AGENT.get(env.OFFICE_AGENT.idFromName(uid));
+    if (!env.OFFICE_ADMIN_EMAIL || !env.OFFICE_ADMIN_EMAIL.trim()) {
+      return json({ error: "La oficina está pendiente de configurar el acceso de su propietario." }, 503, env.ALLOWED_ORIGIN);
+    }
+    const identity = await verifyUser(request, env);
+    if (!identity) return json({ error: "Inicia sesión en Rumbo con un correo verificado." }, 401, env.ALLOWED_ORIGIN);
+    if (identity.email !== env.OFFICE_ADMIN_EMAIL.trim().toLowerCase()) {
+      return json({ error: "Esta oficina está reservada a la cuenta administradora de Rumbo." }, 403, env.ALLOWED_ORIGIN);
+    }
+    const stub = env.OFFICE_AGENT.get(env.OFFICE_AGENT.idFromName(identity.uid));
     try {
       if (url.pathname === "/api/office" && request.method === "GET") return json(await stub.snapshot(), 200, env.ALLOWED_ORIGIN);
       if (url.pathname === "/api/office/tasks" && request.method === "POST") {

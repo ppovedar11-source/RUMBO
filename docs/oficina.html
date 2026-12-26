@@ -66,7 +66,7 @@ footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
 <div class="agent"><div class="emoji">📣</div><h3>Marketing</h3><p>Contenido, campañas y experimentos.</p></div>
 <div class="agent"><div class="emoji">📈</div><h3>Estrategia</h3><p>Producto, retención y crecimiento.</p></div>
 </div>
-<div class="section-title"><h2>Centro de trabajo</h2><small id="limitLabel">Límites de uso gratuito</small></div>
+<div class="section-title"><h2>Centro de trabajo</h2><small id="limitLabel">Límite interno de ejecución</small></div>
 <div class="layout">
 <section class="panel"><h2>Asignar una tarea</h2>
 <form id="taskForm">
@@ -75,7 +75,7 @@ footer{color:var(--muted);font-size:11px;margin-top:24px;line-height:1.6}
 <label for="instructions">Instrucciones y contexto</label><textarea id="instructions" maxlength="3000" minlength="10" required placeholder="Describe el resultado que esperas, el contexto disponible y cualquier límite importante."></textarea>
 <div class="form-grid"><div><label for="priority">Prioridad</label><select id="priority"><option value="3">Alta</option><option value="2" selected>Normal</option><option value="1">Baja</option></select></div><div><label for="repeat">Repetición</label><select id="repeat"><option value="0">Una sola vez</option><option value="24">Cada día</option><option value="48">Cada dos días</option><option value="168">Cada semana</option></select></div></div>
 <div class="actions"><button class="btn primary" type="submit" id="createBtn">Enviar a la oficina</button></div></form>
-<div class="notice">El equipo genera análisis y entregables escritos. No publica, no modifica la app, no toca tus datos ni despliega código sin una acción humana aprobada. El motor tiene un límite compartido de 8 ejecuciones de IA al día y un intervalo mínimo de 15 minutos para proteger el plan gratuito.</div>
+<div class="notice">El equipo genera análisis y entregables escritos. No publica, no modifica la app, no toca tus datos ni despliega código sin una acción humana aprobada. El motor limita las ejecuciones a 8 al día y deja al menos 15 minutos entre ellas. Es un límite operativo conservador, no una garantía de coste cero: el consumo de Workers AI se comparte con el resto de tu cuenta Cloudflare y debes revisarlo en su panel.</div>
 </section>
 <section class="panel"><div class="section-title" style="margin:0 0 10px"><h2>Tareas y entregables</h2><button class="btn" id="refreshBtn">Actualizar</button></div><div id="taskList"><div class="empty">Cargando tareas…</div></div></section>
 </div>

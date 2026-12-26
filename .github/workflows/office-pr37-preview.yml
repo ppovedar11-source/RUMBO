@@ -20,3 +20,23 @@ jobs:
           npx wrangler deploy --config ../office-frontend/wrangler.pr37.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Smoke-test the deployed office preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://rumbo-office-pr37.rummbo-app.workers.dev"
+          for i in {1..10}; do
+            curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 2 "$base/?release=${GITHUB_SHA}" -o /tmp/office-preview.html && break
+            sleep 2
+          done
+          grep -Fq 'RUMBO — CEO Office' /tmp/office-preview.html
+          grep -Fq 'id="office-gate"' /tmp/office-preview.html
+          grep -Fq 'id="view-operations"' /tmp/office-preview.html
+          grep -Fq 'id="office-budget"' /tmp/office-preview.html
+          curl --fail --silent --show-error "$base/office-operations.js?release=${GITHUB_SHA}" -o /tmp/office-operations.mjs
+          grep -Fq 'office-budget' /tmp/office-operations.mjs
+          node --check /tmp/office-operations.mjs
+          curl --fail --silent --show-error "$base/office-3d.html?release=${GITHUB_SHA}" -o /tmp/office-3d.html
+          grep -Fq 'new THREE.WebGLRenderer' /tmp/office-3d.html
+          grep -Fq 'Atención' /tmp/office-3d.html
+          echo "Deployed CEO office preview smoke test passed"

@@ -1,0 +1,59 @@
+name: Office approved development bridge
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+concurrency:
+  group: office-delivery-bridge
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+  actions: write
+  id-token: write
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch approved development deliveries
+        env:
+          REQUEST_TOKEN: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+          REQUEST_URL: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_URL }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -H "Authorization: Bearer $REQUEST_TOKEN" "${REQUEST_URL}&audience=rumbo-office-development" | jq -er .value)
+          curl -fsS -H "Authorization: Bearer $token" https://rumbo-ceo-office.rummbo-app.workers.dev/internal/github/development > /tmp/deliveries.json
+          jq -e '.deliveries | type == "array"' /tmp/deliveries.json >/dev/null
+      - name: Validate and forward exact documentation diffs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          for delivery in json.load(open('/tmp/deliveries.json'))['deliveries']:
+              did = delivery['id']
+              if not isinstance(did,int) or did < 1: raise SystemExit('Invalid delivery id')
+              marker = f'office-delivery:{did}'
+              existing = subprocess.check_output(['gh','issue','list','--state','all','--search',f'"{marker}" in:body','--json','number,body'],text=True)
+              if any(marker in x['body'] for x in json.loads(existing)): continue
+              content = delivery['content']
+              blocks = re.findall(r'(?ms)^```diff\s*\n(.*?)^```\s*$',content)
+              if len(blocks) != 1: continue
+              patch = blocks[0]
+              paths = re.findall(r'^diff --git a/(.+) b/(.+)$',patch,re.M)
+              if not paths or any(a != b or not re.fullmatch(r'docs/[A-Za-z0-9._/-]+\.md',a) or '..' in a.split('/') for a,b in paths): continue
+              if re.search(r'^(?:old mode|new mode|new file mode|deleted file mode|rename from|rename to|copy from|copy to|GIT binary patch)',patch,re.M): continue
+              p = pathlib.Path('/tmp/office-bridge.patch')
+              p.write_text(patch+'\n')
+              if subprocess.run(['git','apply','--check',str(p)]).returncode: continue
+              body = pathlib.Path('/tmp/office-bridge-issue.md')
+              body.write_text(f'<!-- {marker} -->\n\n```diff\n{patch}\n```\n')
+              url = subprocess.check_output(['gh','issue','create','--title',f'Office development proposal {did}','--body-file',str(body)],text=True).strip()
+              number = url.rsplit('/',1)[1]
+              subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+          PY

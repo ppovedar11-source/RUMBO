@@ -11,7 +11,10 @@ on:
       - "docs/motion.css"
       - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
+      - "workers/office/**"
       - ".github/workflows/pwa-validation.yml"
+      - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
   push:
     branches: [main]
     paths:
@@ -24,7 +27,10 @@ on:
       - "docs/motion.css"
       - "docs/motion.js"
       - "docs/PWA-INSTALACION.md"
+      - "workers/office/**"
       - ".github/workflows/pwa-validation.yml"
+      - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -92,3 +98,10 @@ jobs:
           }
           console.log('Rumbo PWA static checks passed');
           NODE
+      - name: Validate Rumbo Office Worker
+        working-directory: workers/office
+        run: |
+          npm install
+          npm audit --audit-level=high
+          npx wrangler types
+          npx tsc --noEmit

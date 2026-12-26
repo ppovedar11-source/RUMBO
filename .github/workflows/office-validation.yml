@@ -1,0 +1,46 @@
+name: Validate Rumbo Office
+on:
+  pull_request:
+    paths:
+      - "workers/office/**"
+      - "docs/oficina.html"
+      - ".github/workflows/office-validation.yml"
+      - ".github/workflows/office-deploy.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/office
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/office/package.json
+      - run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Generate Wrangler types
+        run: npx wrangler types
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Smoke-test local Worker security and health
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/rumbo-office.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8787/health > /tmp/health.json; then break; fi
+            sleep 1
+          done
+          node -e 'const v=require("/tmp/health.json");if(v.ok!==true||v.service!=="rumbo-office")process.exit(1)'
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' http://127.0.0.1:8787/api/office)
+          test "$code" = 403
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://rummbo.web.app' http://127.0.0.1:8787/api/office)
+          test "$code" = 503
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://rummbo.web.app' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:8787/api/office)
+          test "$code" = 204

@@ -299,7 +299,7 @@ export class OfficeAgent extends DurableObject<Env> {
         if (source.length > 20000 || !source.startsWith("#")) throw new Error("DOC_CONTEXT_INVALID");
         // Deterministic fallback: remove a redundant limitation only when the
         // exact adjacent lines occur once. No model-authored text enters this patch.
-        const duplicate = "La compatibilidad real debe verificarse en dispositivos físicos; las comprobaciones estáticas de CI no sustituyen esa prueba.";
+        const duplicate = "- La compatibilidad real debe verificarse en dispositivos físicos; las comprobaciones estáticas de CI no sustituyen esa prueba.";
         const lines = source.split("\n");
         const index = lines.indexOf(duplicate);
         if (index > 0 && lines.lastIndexOf(duplicate) === index && lines[index - 1].startsWith("- Se incluyen PNG") && lines[index + 1] === "- Esta entrega no es una app nativa publicada en Google Play o App Store.") {

@@ -38,3 +38,10 @@ Cualquier PR que introduzca un nuevo proveedor, API externa, almacenamiento adic
 - incluir un comportamiento de parada al agotar cuota;
 - no introducir fallback de pago;
 - solicitar aprobación antes de activar cualquier facturación.
+
+
+## Ciclo autónomo de departamentos
+
+La oficina inicia automáticamente un primer ciclo de trabajo para los seis departamentos al abrir el panel autenticado. Las tareas iniciales se escalonan con el intervalo mínimo global de 15 minutos para respetar el presupuesto compartido de IA. Cada departamento prepara un entregable y lo deja en revisión. Cuando el CEO aprueba un entregable, esa tarea queda programada para repetirse al día siguiente; la aprobación no publica ni despliega cambios.
+
+Este ciclo permite que la oficina trabaje en segundo plano mediante alarmas de Durable Objects, aunque el navegador esté cerrado, sujeto a las cuotas gratuitas y a la disponibilidad del proveedor. No equivale a inferencia ilimitada ni a desarrollo de código autónomo: los agentes siguen sin acceso de escritura al repositorio, ejecución de comandos o publicación de cambios. El siguiente hito de autonomía técnica requiere un ejecutor aislado y permisos de GitHub mínimos, con Pull Requests y pruebas como salida y sin acceso directo a producción.

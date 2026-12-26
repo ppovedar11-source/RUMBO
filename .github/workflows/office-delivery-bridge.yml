@@ -20,12 +20,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch approved development deliveries
-        env:
-          REQUEST_TOKEN: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
-          REQUEST_URL: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_URL }}
         run: |
           set -euo pipefail
-          token=$(curl -fsS -H "Authorization: Bearer $REQUEST_TOKEN" "${REQUEST_URL}&audience=rumbo-office-development" | jq -er .value)
+          token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=rumbo-office-development" | jq -er .value)
           curl -fsS -H "Authorization: Bearer $token" https://rumbo-ceo-office.rummbo-app.workers.dev/internal/github/development > /tmp/deliveries.json
           jq -e '.deliveries | type == "array"' /tmp/deliveries.json >/dev/null
       - name: Validate and forward exact documentation diffs
@@ -39,8 +36,7 @@ jobs:
               did = delivery['id']
               if not isinstance(did,int) or did < 1: raise SystemExit('Invalid delivery id')
               marker = f'office-delivery:{did}'
-              existing = subprocess.check_output(['gh','issue','list','--state','all','--search',f'"{marker}" in:body','--json','number,body'],text=True)
-              if any(marker in x['body'] for x in json.loads(existing)): continue
+              existing = subprocess.check_output(['gh','issue','list','--state','all','--search',f'"{marker}" in:body','--json','number,body,author'],text=True)
               content = delivery['content']
               blocks = re.findall(r'(?ms)^```diff\s*\n(.*?)^```\s*$',content)
               if len(blocks) != 1: continue
@@ -53,7 +49,15 @@ jobs:
               if subprocess.run(['git','apply','--check',str(p)]).returncode: continue
               body = pathlib.Path('/tmp/office-bridge-issue.md')
               body.write_text(f'<!-- {marker} -->\n\n```diff\n{patch}\n```\n')
-              url = subprocess.check_output(['gh','issue','create','--title',f'Office development proposal {did}','--body-file',str(body)],text=True).strip()
-              number = url.rsplit('/',1)[1]
-              subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
+              expected = body.read_text().strip()
+              matches = [x for x in json.loads(existing) if x['body'].strip() == expected and x['author']['login'] == 'github-actions[bot]']
+              if len(matches) > 1: raise SystemExit('Duplicate bridge issues')
+              if matches:
+                  number = str(matches[0]['number'])
+              else:
+                  url = subprocess.check_output(['gh','issue','create','--title',f'Office development proposal {did}','--body-file',str(body)],text=True).strip()
+                  number = url.rsplit('/',1)[1]
+              pr = subprocess.run(['gh','pr','view',f'office/proposal-{number}','--json','number'],capture_output=True)
+              if pr.returncode != 0:
+                  subprocess.run(['gh','workflow','run','office-development-pilot.yml','--ref','main','-f',f'issue={number}','-f','publish=true'],check=True)
           PY

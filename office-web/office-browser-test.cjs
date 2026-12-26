@@ -23,9 +23,13 @@ const assert = require('node:assert/strict');
   await page.reload();await page.locator('#loading').waitFor({state:'hidden',timeout:30000});
   assert.equal(await page.locator('#deptRail button').count(),7);
   await page.goto('http://127.0.0.1:4173/index.html');
-  await page.locator('[data-view=departments]').click();
-  await page.locator('#all-depts').getByText('Diseño',{exact:true}).waitFor();
-  await page.screenshot({path:'office-dashboard.png'});
+  await page.locator('#office-gate').waitFor({state:'visible'});
+  await page.locator('#op-login').waitFor({state:'visible'});
+  assert.equal(await page.locator('#office-shell').isVisible(),false);
+  assert.equal(await page.locator('#view-overview').isVisible(),false);
+  assert.equal(await page.locator('#view-office3d').isVisible(),false);
+  assert.equal(await page.locator('#view-operations').isVisible(),false);
+  await page.screenshot({path:'office-login-gate.png'});
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

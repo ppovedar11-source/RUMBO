@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10141d">
+<title>RUMBO · Oficina virtual 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#151e2b;--line:#344153;--gold:#e5c181;--muted:#a3afbf;--text:#f4f6f8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.topbar{position:fixed;z-index:3;top:18px;left:20px;right:20px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.brand,.top-actions{pointer-events:auto}.brand{display:flex;align-items:center;gap:11px;padding:10px 14px;border:1px solid #ffffff20;border-radius:14px;background:#111a26df;backdrop-filter:blur(16px)}
+.mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#f3d9a6,#a27a43);color:#18202a;font-weight:900;font-size:19px}
+.brand strong{letter-spacing:.18em;font-size:12px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em}
+.top-actions{margin-left:auto;display:flex;gap:8px}.glass{border:1px solid #ffffff24;background:#111a26e8;color:var(--text);border-radius:11px;padding:10px 13px;text-decoration:none;backdrop-filter:blur(16px);font:inherit;cursor:pointer}.glass:hover{border-color:var(--gold)}
+.heading{position:fixed;z-index:2;left:24px;top:105px;pointer-events:none}.eyebrow{font-size:10px;letter-spacing:.22em;color:var(--gold);font-weight:700}.heading h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;margin:5px 0}.heading p{color:#c0cad6;margin:0;max-width:380px}
+.hint{position:fixed;z-index:2;bottom:20px;left:24px;color:#d4dce6;background:#111a26cf;border:1px solid #ffffff1b;padding:10px 13px;border-radius:12px;backdrop-filter:blur(12px);font-size:12px}
+.dept-rail{position:fixed;z-index:3;right:20px;top:50%;transform:translateY(-50%);display:grid;gap:9px}
+.dept{width:48px;height:48px;border-radius:14px;border:1px solid #ffffff26;background:#111a26e8;color:white;font-size:20px;cursor:pointer;backdrop-filter:blur(14px);transition:.2s}
+.dept:hover,.dept.active{transform:translateX(-4px);border-color:var(--gold);background:#263449}
+.info{position:fixed;z-index:4;right:82px;top:50%;transform:translateY(-50%);width:min(310px,calc(100vw - 120px));padding:20px;border:1px solid #ffffff24;border-radius:18px;background:#111a26ed;backdrop-filter:blur(20px);box-shadow:0 20px 70px #0008;display:none}
+.info.show{display:block}.info .close{float:right;border:0;background:transparent;color:#aab7c8;font-size:20px;cursor:pointer}.info .role{font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:700}.info h2{margin:6px 0 7px;font-size:22px}.info p{color:#c0cad6;margin:0 0 14px}.info .mission{padding:12px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff13;color:#e3e9f0;font-size:12px}
+.footer{position:fixed;z-index:2;bottom:20px;right:20px;color:#aab7c8;font-size:11px;text-align:right}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:10;color:var(--gold);letter-spacing:.16em;font-size:12px;transition:opacity .4s}
+@media(max-width:700px){.topbar{top:10px;left:10px;right:10px}.brand{padding:8px 10px}.heading{left:14px;top:88px}.heading p{max-width:245px;font-size:12px}.dept-rail{right:10px;gap:7px}.dept{width:40px;height:40px;border-radius:12px;font-size:17px}.info{right:58px;width:min(270px,calc(100vw - 85px));padding:15px}.hint{left:12px;bottom:12px;font-size:10px;max-width:60vw}.footer{right:12px;bottom:12px;font-size:9px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="scene"></div><div class="loading" id="loading">PREPARANDO LA OFICINA RUMBO…</div>
+<header class="topbar"><div class="brand"><div class="mark">R</div><div><strong>RUMBO</strong><small>VIRTUAL HQ · 3D SPACE</small></div></div><div class="top-actions"><a class="glass" href="./index.html">← Dashboard</a><button class="glass" id="reset">Vista general</button></div></header>
+<div class="heading"><div class="eyebrow">SEDE CENTRAL · SEVILLA</div><h1>Tu oficina, en movimiento.</h1><p>Explora los departamentos, acércate a cada equipo y entra en sus espacios de trabajo.</p></div>
+<nav class="dept-rail" aria-label="Departamentos"><button class="dept active" data-id="director" title="Dirección">✦</button><button class="dept" data-id="product" title="Producto">✧</button><button class="dept" data-id="engineering" title="Ingeniería">⌘</button><button class="dept" data-id="quality" title="Calidad">⬡</button><button class="dept" data-id="growth" title="Marketing">◈</button><button class="dept" data-id="support" title="Atención">♡</button></nav>
+<aside class="info" id="info"><button class="close" id="close">×</button><div class="role" id="role">DIRECCIÓN</div><h2 id="name">Alex · Dirección</h2><p id="desc">Coordinación y prioridades.</p><div class="mission" id="mission">Misión del departamento</div></aside>
+<div class="hint">Arrastra para girar · Rueda para acercar · Selecciona un personaje o departamento</div><div class="footer">RUMBO CEO OFFICE · ESPACIO INTERACTIVO</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+const data=[
+{id:"director",name:"Alex",role:"DIRECCIÓN",title:"Dirección",desc:"Coordina el rumbo de la empresa, alinea prioridades y conecta a todos los equipos.",mission:"Convertir la visión de Rumbo en objetivos claros y decisiones accionables.",color:0xc9a66b,accent:0x72502c,icon:"✦",pos:[0,0,0]},
+{id:"product",name:"Noa",role:"PRODUCTO Y UX",title:"Producto",desc:"Diseña experiencias útiles, sencillas y agradables para las personas que usan Rumbo.",mission:"Transformar necesidades reales en experiencias intuitivas y accesibles.",color:0x86aee0,accent:0x365a87,icon:"✧",pos:[-5,0,-4]},
+{id:"engineering",name:"Leo",role:"INGENIERÍA",title:"Ingeniería",desc:"Construye, mantiene y mejora la plataforma y sus sistemas.",mission:"Entregar tecnología fiable, rápida, segura y fácil de mantener.",color:0x8fc7ad,accent:0x376d59,icon:"⌘",pos:[5,0,-4]},
+{id:"quality",name:"Vera",role:"CALIDAD Y SEGURIDAD",title:"Calidad",desc:"Comprueba que cada cambio funciona, protege los datos y reduce riesgos.",mission:"Evitar regresiones y garantizar una experiencia estable y segura.",color:0xc39be0,accent:0x654a80,icon:"⬡",pos:[-5,0,4]},
+{id:"growth",name:"Mia",role:"MARKETING Y CRECIMIENTO",title:"Marketing",desc:"Cuenta la historia de Rumbo, atrae nuevas personas y mide qué funciona.",mission:"Hacer crecer Rumbo con comunicación honesta y experimentos medibles.",color:0xe5a28e,accent:0x854d40,icon:"◈",pos:[5,0,4]},
+{id:"support",name:"Sam",role:"ATENCIÓN E INVESTIGACIÓN",title:"Atención",desc:"Escucha a las personas usuarias y convierte su feedback en mejoras.",mission:"Entender necesidades reales y cuidar la relación con la comunidad.",color:0xe1c27e,accent:0x826b35,icon:"♡",pos:[0,0,7]}
+];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b121d);scene.fog=new THREE.Fog(0x0b121d,22,48);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(17,17,22);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.getElementById("scene").appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=10;controls.maxDistance=36;
+scene.add(new THREE.HemisphereLight(0xc9ddff,0x293342,2.1));const key=new THREE.DirectionalLight(0xffe3bd,3.2);key.position.set(-8,18,10);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-22;key.shadow.camera.right=22;key.shadow.camera.top=22;key.shadow.camera.bottom=-22;scene.add(key);
+const fill=new THREE.PointLight(0x6f9fd9,90,35);fill.position.set(10,9,-10);scene.add(fill);
+const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const floorMat=mat(0x293543,.88),wallMat=mat(0x39495a,.8),wood=mat(0x8c6b4c,.65),dark=mat(0x172330,.65),glass= new THREE.MeshPhysicalMaterial({color:0x8ab4d6,roughness:.18,metalness:.1,transparent:true,opacity:.22});
+function box(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,h,m,seg=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+box(scene,0,-.35,0,26,.55,24,floorMat);
+const grid=new THREE.GridHelper(26,26,0x536579,0x354352);grid.position.y=-.065;scene.add(grid);
+// Raised central stage and the open-plan department bays.
+box(scene,0,-.02,0,8,.35,7,mat(0x3c4a59));box(scene,0,.18,0,7.8,.08,6.8,mat(0x596777));
+for(let x=-1;x<=1;x+=2){box(scene,x*11,2,0,.16,4,21,wallMat);for(let z=-8;z<=8;z+=4)box(scene,x*11,1.9,z,.22,3.6,.18,mat(0x7d91a4))}
+for(let z=-10;z<=10;z+=5){box(scene,0,2,z,21,.14,.14,wallMat)}
+// Tall windows along the back wall.
+for(let x=-8;x<=8;x+=4){box(scene,x,2.5,-10.85,3.2,2.5,.08,glass);box(scene,x,1.2,-10.78,3.3,.07,.18,mat(0x8798a8));box(scene,x,3.8,-10.78,3.3,.07,.18,mat(0x8798a8))}
+const avatars=[];
+function makeAvatar(d){
+ const g=new THREE.Group();g.position.set(...d.pos);scene.add(g);
+ const skin=mat(0xd7a987),hair=mat(d.accent),shirt=mat(d.color),pants=mat(0x273446),shoe=mat(0x111923),eye=mat(0x17212b);
+ // round pedestal with a soft department halo
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,8,48),mat(d.color,.4,.15));halo.rotation.x=Math.PI/2;halo.position.y=.12;g.add(halo);
+ cyl(g,0,.12,0,.92,.92,.18,mat(0x344354));
+ // legs and shoes
+ for(const x of [-.23,.23]){box(g,x,.63,0,.2,.9,.24,pants);box(g,x,.18,.1,.28,.2,.48,shoe)}
+ // torso, shoulders and arms
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.58,5,12),shirt);torso.position.y=1.52;torso.castShadow=true;g.add(torso);
+ for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.62,4,10),shirt);arm.position.set(side*.51,1.52,.02);arm.rotation.z=side*-.12;arm.castShadow=true;g.add(arm);sphere(g,side*.52,1.08,.04,.14,.14,.14,skin)}
+ // neck, head, ears
+ cyl(g,0,2.05,0,.13,.14,.25,skin);sphere(g,0,2.43,0,.43,.49,.39,skin);for(const x of [-.42,.42])sphere(g,x,2.42,0,.09,.13,.1,skin);
+ // hair cap and fringe
+ sphere(g,0,2.72,-.035,.45,.28,.42,hair);sphere(g,0,2.58,.29,.34,.13,.16,hair);
+ // eyes, nose, smile
+ for(const x of [-.15,.15])sphere(g,x,2.47,.365,.045,.055,.025,eye);
+ sphere(g,0,2.35,.405,.045,.06,.045,skin);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,16,Math.PI),mat(0x754b40));smile.position.set(0,2.31,.385);smile.rotation.z=Math.PI;g.add(smile);
+ // a little ID badge
+ box(g,.22,1.65,.39,.16,.19,.035,mat(0xf1e8d8));
+ g.userData={dept:d.id,baseY:0};avatars.push(g);return g;
+}
+function makeDesk(x,z,accent){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,1.15,0,2.6,.16,1.25,wood);for(const dx of [-1.08,1.08])for(const dz of [-.45,.45])box(g,dx,.55,dz,.12,1.1,.12,dark);box(g,0,1.7,-.34,1.05,.65,.08,dark);box(g,0,1.7,-.285,.92,.5,.025,mat(accent,.3,.2));box(g,0,1.27,.34,.45,.04,.3,mat(0x222d39));return g}
+function plant(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,0,.35,0,.28,.22,.7,mat(0x92745b));for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=sphere(g,Math.cos(a)*.25,.95+Math.sin(i)*.12,Math.sin(a)*.25,.13,.52,.13,mat(0x4c8b70));leaf.rotation.z=Math.cos(a)*-.5;leaf.rotation.x=Math.sin(a)*.5}}
+for(const d of data){const [x,,z]=d.pos;makeAvatar(d);if(d.id!=="director"){makeDesk(x+(x<0?1.8:-1.8),z-.5,d.color)}else{makeDesk(0,-2.4,d.color)}plant(x+(x<0?-2.1:2.1),z+1.4)}
+// Meeting table, chairs and ceiling lights.
+cyl(scene,0,.72,0,1.8,1.8,.18,wood,48);cyl(scene,0,.32,0,.18,.3,.65,dark);
+for(let i=0;i<6;i++){const a=i*Math.PI/3;const chair=new THREE.Group();chair.position.set(Math.cos(a)*2.25,0,Math.sin(a)*2.25);scene.add(chair);cyl(chair,0,.55,0,.42,.42,.12,mat(0x52667c));box(chair,0,.95,-.3,.72,.75,.12,mat(0x52667c))}
+for(let x=-8;x<=8;x+=4){const lamp=new THREE.PointLight(0xffdca9,22,8);lamp.position.set(x,5,0);scene.add(lamp);cyl(scene,x,4.7,0,.45,.45,.08,mat(0xe4c58e,.35,.3))}
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected="director";
+function select(id){const d=data.find(x=>x.id===id);if(!d)return;selected=id;document.querySelectorAll(".dept").forEach(b=>b.classList.toggle("active",b.dataset.id===id));document.getElementById("role").textContent=d.role;document.getElementById("name").textContent=d.name+" · "+d.title;document.getElementById("desc").textContent=d.desc;document.getElementById("mission").textContent=d.mission;document.getElementById("info").classList.add("show");const a=avatars.find(x=>x.userData.dept===id);if(a){const target=new THREE.Vector3(a.position.x,1.2,a.position.z);controls.target.lerp(target,.7);camera.position.lerp(new THREE.Vector3(a.position.x+7,7,a.position.z+8),.55)}}
+document.querySelectorAll(".dept").forEach(b=>b.addEventListener("click",()=>select(b.dataset.id)));document.getElementById("close").addEventListener("click",()=>document.getElementById("info").classList.remove("show"));
+document.getElementById("reset").addEventListener("click",()=>{controls.target.set(0,0,0);camera.position.set(17,17,22);document.getElementById("info").classList.remove("show");selected="director";document.querySelectorAll(".dept").forEach(b=>b.classList.toggle("active",b.dataset.id==="director"))});
+renderer.domElement.addEventListener("pointerdown",e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(avatars,true);if(hits.length){let o=hits[0].object;while(o.parent&&!o.userData.dept)o=o.parent;if(o.userData.dept)select(o.userData.dept)}});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();avatars.forEach((a,i)=>{a.position.y=.035+Math.sin(t*1.7+i)*.045;a.rotation.y=Math.sin(t*.45+i)*.06});controls.update();renderer.render(scene,camera)}animate();
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+document.getElementById("loading").style.opacity="0";setTimeout(()=>document.getElementById("loading").remove(),500);
+</script>
+</body></html>

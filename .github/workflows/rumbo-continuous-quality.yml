@@ -56,9 +56,9 @@ jobs:
           let count = 0;
           for (const file of ['docs/index.html', 'office-web/index.html', 'office-web/office-3d.html']) {
             const html = fs.readFileSync(file, 'utf8');
-            for (const [, attrs, source] of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
-              if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:importmap|application\\/(?:ld\\+json|json))["']/i.test(attrs) || !source.trim()) continue;
-              const module = /type\\s*=\\s*["']module["']/i.test(attrs);
+            for (const [, attrs, source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+              if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["'](?:importmap|application\/(?:ld\+json|json))["']/i.test(attrs) || !source.trim()) continue;
+              const module = /type\s*=\s*["']module["']/i.test(attrs);
               const target = '/tmp/rumbo-quality-' + count++ + (module ? '.mjs' : '.cjs');
               fs.writeFileSync(target, source);
               execFileSync(process.execPath, ['--check', target], { stdio: 'inherit' });
@@ -75,7 +75,7 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync('docs/manifest.webmanifest', 'utf8'));
           if (manifest.name !== 'Rumbo' || manifest.short_name !== 'Rumbo' || manifest.display !== 'standalone') throw new Error('Invalid PWA manifest');
           if (!Array.isArray(manifest.icons) || manifest.icons.length < 2) throw new Error('PWA icons missing');
-          for (const icon of manifest.icons) if (!fs.existsSync('docs/' + icon.src.replace(/^\\.\\//, ''))) throw new Error('Missing icon: ' + icon.src);
+          for (const icon of manifest.icons) if (!fs.existsSync('docs/' + icon.src.replace(/^\.\//, ''))) throw new Error('Missing icon: ' + icon.src);
           console.log('PWA manifest and referenced icons verified');
           NODE
 

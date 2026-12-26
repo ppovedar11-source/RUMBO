@@ -24,7 +24,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('#deptRail button').count(),7);
   await page.goto('http://127.0.0.1:4173/index.html');
   await page.locator('[data-view=departments]').click();
-  await page.getByText('Diseño',{exact:true}).waitFor();
+  await page.locator('#all-depts').getByText('Diseño',{exact:true}).waitFor();
   await page.screenshot({path:'office-dashboard.png'});
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

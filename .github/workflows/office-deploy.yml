@@ -21,6 +21,13 @@ jobs:
         run: npx wrangler types
       - name: Type-check
         run: npx tsc --noEmit
+      # Create/update the Worker first. On a first deployment, secret put
+      # cannot target a script that does not exist yet.
+      - name: Deploy Durable Objects Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Configure owner-only access
         env:
           OFFICE_ADMIN_EMAIL: ${{ secrets.OFFICE_ADMIN_EMAIL }}
@@ -29,8 +36,7 @@ jobs:
         run: |
           test -n "$OFFICE_ADMIN_EMAIL" || (echo "Missing repository secret OFFICE_ADMIN_EMAIL" >&2; exit 1)
           printf '%s' "$OFFICE_ADMIN_EMAIL" | npx wrangler secret put OFFICE_ADMIN_EMAIL
-      - name: Deploy Durable Objects Worker
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify deployed health endpoint
+        run: |
+          curl --fail --silent --show-error https://rumbo-office.rummbo-app.workers.dev/health \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.ok!==true||v.service!=="rumbo-office")process.exit(1);console.log("Rumbo Office health check passed")})'

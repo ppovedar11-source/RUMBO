@@ -2,6 +2,8 @@ name: Rumbo Isolated Development Sandbox
 on:
   pull_request:
     paths:
+      - 'docs/**'
+      - 'office-web/**'
       - '.github/rumbo-sandbox/**'
       - '.github/workflows/rumbo-development-sandbox.yml'
   workflow_dispatch:
@@ -10,6 +12,15 @@ on:
         description: "Base64-encoded unified diff for docs/ or office-web/ (empty runs sandbox self-test)"
         required: false
         type: string
+      publish:
+        description: "Create a draft pull request after sandbox validation"
+        required: false
+        default: false
+        type: boolean
+      proposal_issue:
+        description: "Optional originating Rumbo office issue number"
+        required: false
+        type: number
 permissions:
   contents: read
 jobs:
@@ -47,6 +58,22 @@ jobs:
           node --check docs/pwa-install.js
           node --check docs/motion.js
           node --check office-web/office-browser-test.cjs
+          node <<'NODE'
+          const fs=require('node:fs');
+          const cp=require('node:child_process');
+          const html=fs.readFileSync('docs/index.html','utf8');
+          const blocks=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked=0;
+          for(const [,attrs,source] of blocks){
+            if(/\bsrc\s*=/.test(attrs)||/type\s*=\s*["']application\/(ld\+json|json)["']/i.test(attrs)||!source.trim())continue;
+            const file='/tmp/rumbo-inline-'+checked+++'.mjs';
+            fs.writeFileSync(file,source);
+            cp.execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
+          }
+          if(!checked)throw new Error('No inline app scripts found');
+          console.log('Validated '+checked+' inline scripts');
+          NODE
+          node .github/rumbo-sandbox/test.cjs
           git diff --check
       - name: Save reviewable diff
         if: always()
@@ -57,3 +84,52 @@ jobs:
           name: sandbox-diff
           path: /tmp/rumbo-sandbox.diff
           retention-days: 7
+
+  create-pr:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.patch_base64 != '' && github.ref == 'refs/heads/main'
+    needs: sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: sandbox-diff
+          path: /tmp/rumbo-sandbox
+      - name: Publish validated proposal as a draft PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROPOSAL_ISSUE: ${{ inputs.proposal_issue }}
+        run: |
+          set -euo pipefail
+          test -s /tmp/rumbo-sandbox/rumbo-sandbox.diff
+          if [[ "${PROPOSAL_ISSUE:-}" =~ ^[0-9]+$ ]] && [[ "\$PROPOSAL_ISSUE" != "0" ]]; then
+            branch="office/sandbox-proposal-\$PROPOSAL_ISSUE"
+            title="Propuesta de código Rumbo #\$PROPOSAL_ISSUE"
+          else
+            branch="office/sandbox-\$GITHUB_RUN_NUMBER"
+            title="Propuesta de código Rumbo #\$GITHUB_RUN_NUMBER"
+          fi
+          if gh pr list --head "\$branch" --state all --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A proposal PR already exists for \$branch"; exit 1
+          fi
+          git apply --check /tmp/rumbo-sandbox/rumbo-sandbox.diff
+          git switch -c "\$branch"
+          git apply /tmp/rumbo-sandbox/rumbo-sandbox.diff
+          git diff --check
+          node .github/rumbo-sandbox/test.cjs
+          node --check docs/sw.js
+          node --check docs/pwa-install.js
+          node --check docs/motion.js
+          git diff --quiet && { echo "No code changes to publish"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs office-web
+          git commit -m "feat: office code proposal"
+          git push origin "\$branch"
+          gh pr create --repo "\$GITHUB_REPOSITORY" --head "\$branch" --base main --draft --title "\$title" --body "Propuesta generada desde la oficina de Rumbo y aplicada en sandbox aislado. Las pruebas estáticas y de política se han ejecutado. Revisar el diff y los checks antes de fusionar. No se realiza despliegue de producción desde este flujo."

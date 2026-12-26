@@ -41,6 +41,10 @@ jobs:
           fi
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
+      - name: Deploy independent CEO frontend
+        run: npx wrangler deploy --config ../office-frontend/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # Create/update the Worker first. On a first deployment, secret put
       # cannot target a script that does not exist yet.
       - name: Deploy Durable Objects Worker
@@ -62,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          code=$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -o /tmp/office-auth.json -w '%{http_code}' -H 'Origin: https://rummbo.web.app' https://rumbo-office.rummbo-app.workers.dev/api/office)
+          code=$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -o /tmp/office-auth.json -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' https://rumbo-office.rummbo-app.workers.dev/api/office)
           test "$code" = 401
           code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' https://rumbo-office.rummbo-app.workers.dev/api/office)
           test "$code" = 403

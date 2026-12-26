@@ -355,7 +355,7 @@ export default {
       }
       if (url.pathname === "/api/office/pause" && request.method === "POST") return json(await stub.pause(), 200, env.ALLOWED_ORIGIN);
       if (url.pathname === "/api/office/resume" && request.method === "POST") return json(await stub.resume(), 200, env.ALLOWED_ORIGIN);
-      const action = url.pathname.match(/^\/api\/office\/tasks\/([a-f0-9-]{36})\/(run|cancel|approve)$/i);
+      const action = url.pathname.match(/^\/api\/office\/tasks\/((?:[a-f0-9-]{36}|master-(?:direction|development|quality|marketing|strategy|support)))\/(run|cancel|approve)$/i);
       if (action && request.method === "POST") {
         return json(action[2] === "run" ? await stub.runNow(action[1]) : action[2] === "approve" ? await stub.approve(action[1]) : await stub.cancel(action[1]), 200, env.ALLOWED_ORIGIN);
       }

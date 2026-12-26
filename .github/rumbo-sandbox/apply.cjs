@@ -11,8 +11,8 @@ const headers=[...text.matchAll(/^diff --git a\/(\S+) b\/(\S+)$/gm)];
 if(!headers.length||headers.length>5)throw Error('Expected 1–5 changed files');
 const seen=new Set();
 for(const [,a,b] of headers){
- if(a!==b||seen.has(a)||! /^(docs|office-web)\/[A-Za-z0-9._/-]+$/.test(a)||a.split('/').some(x=>x.startsWith('.'))||/\.(?:json|ya?ml|lock)$/i.test(a))throw Error('Path not allowed: '+a);
- if(!fs.existsSync(a)||!fs.statSync(a).isFile())throw Error('Only existing files may be edited: '+a);
+ if(a!==b||seen.has(a)||! /^(docs|office-web)\/[A-Za-z0-9._/-]+$/.test(a)||a.split('/').some(x=>x.startsWith('.'))||! /\.(?:md|html|js|css|svg|txt|cjs)$/i.test(a))throw Error('Path not allowed: '+a);
+ if(!fs.existsSync(a)||fs.lstatSync(a).isSymbolicLink()||!fs.statSync(a).isFile())throw Error('Only existing regular files may be edited: '+a);
  seen.add(a);
 }
 const file='/tmp/rumbo-input.patch';fs.writeFileSync(file,patch);

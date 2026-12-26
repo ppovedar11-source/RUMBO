@@ -10,6 +10,7 @@ interface Env {
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGIN: string;
   OFFICE_ADMIN_EMAIL: string;
+  OFFICE_ENABLED: string;
 }
 interface NewTask {
   title: string;
@@ -212,6 +213,8 @@ export class OfficeAgent extends DurableObject<Env> {
     return { cancelled: true };
   }
   async alarm() {
+    // Legacy Firebase office is retired; preserve data but stop background work.
+    if (this.env.OFFICE_ENABLED !== "true") { await this.ctx.storage.deleteAlarm(); return; }
     if ((await this.ctx.storage.get<boolean>("paused")) === true) return;
     const now = Date.now();
     // Recover a task left in "running" by an interrupted alarm invocation.
@@ -295,6 +298,7 @@ export default {
       if (origin && origin !== env.ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
       return json({ ok: true, service: "rumbo-office" }, 200, origin);
     }
+    if (env.OFFICE_ENABLED !== "true") return json({ error: "La oficina antigua está desactivada. El desarrollo continúa desde ChatGPT." }, 410, origin === env.ALLOWED_ORIGIN ? origin : "");
     if (origin !== env.ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       "access-control-allow-origin": env.ALLOWED_ORIGIN,

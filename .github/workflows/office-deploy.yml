@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'workers/office/**'
+      - 'office-web/**'
+      - 'workers/office-frontend/**'
       - '.github/workflows/office-deploy.yml'
 jobs:
   deploy:
@@ -62,11 +64,11 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 https://rumbo-office.rummbo-app.workers.dev/health \
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.ok!==true||v.service!=="rumbo-office")process.exit(1);console.log("Rumbo Office health check passed")})'
-      - name: Verify live API fails closed without Firebase session
+      - name: Verify retired API rejects all origins
         shell: bash
         run: |
           set -euo pipefail
           code=$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -o /tmp/office-auth.json -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' https://rumbo-office.rummbo-app.workers.dev/api/office)
-          test "$code" = 401
+          test "$code" = 410
           code=$(curl --silent --show-error -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' https://rumbo-office.rummbo-app.workers.dev/api/office)
-          test "$code" = 403
+          test "$code" = 410

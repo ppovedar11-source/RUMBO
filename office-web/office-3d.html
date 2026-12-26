@@ -66,7 +66,7 @@ const roomPositions=[[-10,-9],[-4,-9],[2,-9],[8,-9],[ -10,9],[-4,9],[2,9],[8,9],
 for(let i=0;i<roomPositions.length;i++)desk(...roomPositions[i],departments[i%departments.length].color);
 // stylised chibi staff models; each department can have several.
 const staff=[],pickables=[];
-function makeWorker(d,a,index){const g=new THREE.Group();const [rx,rz]=roomPositions[(departments.indexOf(d)*2+index)%roomPositions.length];g.position.set(rx+(index%2)*1.1,.05,rz+(index%2)*.5);scene.add(g);const skin=mat(0xe5b995),hair=mat((d.color^0x5a3820)&0xffffff),shirt=mat(d.color),trousers=mat(0x334052),eyes=mat(0x17202b);
+function makeWorker(d,a,index){const g=new THREE.Group();const [rx,rz]=roomPositions[departments.indexOf(d)%roomPositions.length];g.position.set(rx+(index%2)*1.1,.05,rz+(index%2)*.5);scene.add(g);const skin=mat(0xe5b995),hair=mat((d.color^0x5a3820)&0xffffff),shirt=mat(d.color),trousers=mat(0x334052),eyes=mat(0x17202b);
 cyl(g,0,.16,0,.56,.56,.2,mat(0x344354));for(const s of [-1,1]){box(g,s*.17,.57,0,.16,.72,.2,trousers);box(g,s*.17,.18,.1,.23,.16,.35,dark)}
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.48,4,10),shirt);body.position.y=1.25;g.add(body);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.45,4,8),shirt);arm.position.set(s*.4,1.28,0);arm.rotation.z=s*-.18;g.add(arm);sphere(g,s*.42,1.02,.04,.12,.12,.12,skin)}
 sphere(g,0,2.02,0,.39,.43,.36,skin);sphere(g,0,2.3,-.03,.4,.23,.38,hair);sphere(g,0,2.18,.27,.3,.11,.13,hair);for(const s of [-1,1])sphere(g,s*.14,2.04,.33,.045,.06,.025,eyes);sphere(g,0,1.93,.36,.04,.05,.04,skin);

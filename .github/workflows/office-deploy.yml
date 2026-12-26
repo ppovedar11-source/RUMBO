@@ -47,6 +47,20 @@ jobs:
         run: npx wrangler deploy --config ../office-frontend/wrangler.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Verify independent CEO frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 https://rumbo-ceo-office.rummbo-app.workers.dev/ -o /tmp/rumbo-office-frontend.html
+          grep -Fq 'Tu equipo de desarrollo, separado de la app.' /tmp/rumbo-office-frontend.html
+          grep -Fq 'https://chatgpt.com/' /tmp/rumbo-office-frontend.html
+          grep -Fq 'https://github.com/ppovedar11-source/RUMBO/pulls' /tmp/rumbo-office-frontend.html
+          grep -Fq 'Esta página no inicia sesión en ChatGPT' /tmp/rumbo-office-frontend.html
+          if grep -Eiq 'firebase-auth|signInWithEmailAndPassword|officePassword' /tmp/rumbo-office-frontend.html; then
+            echo "Retired Firebase login found in office frontend" >&2
+            exit 1
+          fi
+          echo "Independent CEO frontend smoke test passed"
       # Create/update the Worker first. On a first deployment, secret put
       # cannot target a script that does not exist yet.
       - name: Deploy Durable Objects Worker

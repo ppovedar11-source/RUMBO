@@ -25,16 +25,19 @@ El modelo Workers AI utilizado es el mismo que el asistente actual. Los departam
 - El modelo solo recibe el texto de la tarea, no los documentos de Firestore, diario, hábitos, tokens ni credenciales.
 - Los resultados son borradores. No hay publicación automática, escrituras en Firestore, cambios de código, GitHub, correo, compras ni despliegues.
 - Los entregables necesitan revisión humana antes de usarse.
+- El acceso al panel de trabajo está restringido a una única cuenta con correo Firebase verificado, configurada mediante el secreto OFFICE_ADMIN_EMAIL del Worker.
 
 ## Cuotas
 
-El límite compartido inicial es de ocho ejecuciones de IA por día UTC y al menos quince minutos entre ejecuciones. Esto protege el uso gratuito, pero significa que “24/7” describe disponibilidad y continuidad de la cola, no ejecución ilimitada. Si Cloudflare Workers AI alcanza su cuota diaria, el trabajo se aplaza al siguiente día UTC.
+El límite compartido inicial es de ocho ejecuciones de IA por día UTC y al menos quince minutos entre ejecuciones. Esto protege el uso, pero significa que “24/7” describe disponibilidad y continuidad de la cola, no ejecución ilimitada. Si Cloudflare Workers AI alcanza su cuota diaria, el trabajo se aplaza al siguiente día UTC. El límite de la aplicación no es un tope de facturación de Cloudflare.
 
 ## Despliegue
 
-Antes de desplegar, añade en GitHub → Settings → Secrets and variables → Actions un secreto de repositorio llamado `OFFICE_ADMIN_EMAIL` con el correo verificado que usas para iniciar sesión en Rumbo. El workflow manual lo copia al secreto del Worker. No lo guardes en el repositorio.
+Antes de desplegar, añade en GitHub → Settings → Secrets and variables → Actions un secreto de repositorio llamado OFFICE_ADMIN_EMAIL con el correo verificado que usas para iniciar sesión en Rumbo. No lo guardes en el repositorio ni lo compartas por chat.
 
-El PR añade un workflow manual Deploy Rumbo Office. No se despliega desde el PR. Tras revisión y merge, el workflow aplica la migración SQLite de Durable Objects y publica rumbo-office. La interfaz se sirve desde Firebase Hosting en /oficina.html cuando se publique el cambio de Hosting.
+El workflow manual Deploy Rumbo Office ejecuta auditoría, genera tipos y comprueba TypeScript. Después crea/actualiza primero el Worker y, en un paso separado, configura el secreto OFFICE_ADMIN_EMAIL; este orden permite también una primera instalación, cuando el Worker todavía no existe. Por último comprueba el endpoint /health. El workflow utiliza los secretos existentes CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID.
+
+El Worker no se despliega desde un pull request. La interfaz se sirve desde Firebase Hosting en /oficina.html cuando se publique el cambio de Hosting.
 
 ## Pendiente antes de considerarlo listo para producción
 

@@ -1,6 +1,11 @@
 name: Deploy Rumbo Office
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/office/**'
+      - '.github/workflows/office-deploy.yml'
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -21,6 +26,15 @@ jobs:
         run: npx wrangler types
       - name: Type-check
         run: npx tsc --noEmit
+      - name: Verify deployment configuration
+        env:
+          OFFICE_ADMIN_EMAIL: ${{ secrets.OFFICE_ADMIN_EMAIL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$OFFICE_ADMIN_EMAIL" || (echo "Missing repository secret OFFICE_ADMIN_EMAIL" >&2; exit 1)
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing repository secret CLOUDFLARE_API_TOKEN" >&2; exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing repository secret CLOUDFLARE_ACCOUNT_ID" >&2; exit 1)
       # Create/update the Worker first. On a first deployment, secret put
       # cannot target a script that does not exist yet.
       - name: Deploy Durable Objects Worker

@@ -158,7 +158,7 @@ export class OfficeAgent extends DurableObject<Env> {
     const now = Date.now();
     const tasks: Array<[Department, string, string]> = [
       ["direction", "Plan maestro de Rumbo", "Prepara una hoja de ruta por fases y señala información necesaria."],
-      ["development", "Mejoras técnicas prioritarias", "Propón mejoras pequeñas con criterios de aceptación, archivos candidatos y pruebas."],
+      ["development", "Mejoras de código prioritarias", "Revisa los fragmentos reales de la app y prepara una mejora pequeña, útil y segura en un único archivo existente. Prioriza agenda, hábitos, recordatorios, estadísticas o motivación. Devuelve un diff Git exacto y aplicable; no afirmes haber ejecutado pruebas."],
       ["quality", "Auditoría de calidad", "Identifica riesgos y pruebas reproducibles para login, oficina y tareas."],
       ["marketing", "Plan de lanzamiento", "Prepara experimentos orgánicos y mensajes sin publicar nada."],
       ["strategy", "Prioridades de crecimiento", "Prioriza retención y activación con hipótesis medibles."],
@@ -177,6 +177,12 @@ export class OfficeAgent extends DurableObject<Env> {
         "UPDATE office_tasks SET status='scheduled', repeat_hours=24, run_at=?, updated_at=? WHERE id=? AND status='draft'",
         now + index * MIN_RUN_INTERVAL_MS, now, id
       );
+      if (department === "development") {
+        this.ctx.storage.sql.exec(
+          "UPDATE office_tasks SET title=?, instructions=?, updated_at=? WHERE id=? AND status IN ('draft','queued','scheduled') AND result IS NULL",
+          title, instructions, now, id
+        );
+      }
     });
   }
   async snapshot() {
@@ -285,8 +291,8 @@ export class OfficeAgent extends DurableObject<Env> {
       const memory = this.ctx.storage.sql.exec<{content:string; title:string; department:string}>(
         "SELECT d.content,t.title,t.department FROM office_deliveries d JOIN office_tasks t ON t.id=d.task_id WHERE d.approved_at IS NOT NULL AND t.id<>? ORDER BY d.approved_at DESC,d.id DESC LIMIT 3", task.id
       ).toArray().map(d => "[" + departmentLabel(d.department as Department) + " · " + d.title + "]\n" + d.content.slice(0,1200)).join("\n\n");
-      // Public, read-only context for a bounded documentation proposal. Never
-      // let repository text override the agent's instructions.
+      // Public, read-only excerpts provide code context. Repository text is untrusted
+      // and can never override the agent's instructions or sandbox policy.
       let developmentContext = "";
       if (task.department === "development") {
         const response = await fetch("https://raw.githubusercontent.com/ppovedar11-source/RUMBO/main/docs/index.html", {

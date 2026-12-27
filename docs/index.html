@@ -1144,7 +1144,25 @@ const firebaseApi = {
   getData: async (uid,key) => { const snap=await getDoc(doc(db,"users",uid,"data",key)); return snap.exists()?snap.data():null; },
   setData: (uid,key,data) => setDoc(doc(db,"users",uid,"data",key),data),
   watchData: (uid,key,callback) => onSnapshot(doc(db,"users",uid,"data",key),snap=>callback({data:snap.exists()?snap.data():null,pending:snap.metadata.hasPendingWrites})),
-  signOut: () => import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js").then(m=>m.signOut(auth))
+  signOut: async () => {
+    const config=window.RUMBO_PUSH_CONFIG;
+    if(config?.endpoint && 'serviceWorker' in navigator) {
+      try {
+        const registration=await navigator.serviceWorker.getRegistration();
+        if(registration) {
+          const client=await import('./push-client.mjs');
+          try { await client.disablePush({registration,auth,endpoint:config.endpoint}); }
+          catch(error) {
+            // Invalidate this device locally even when the server is unreachable.
+            const subscription=await registration.pushManager.getSubscription();
+            if(subscription) await subscription.unsubscribe();
+            console.warn('Rumbo push cleanup:',error);
+          }
+        }
+      } catch(error) { console.warn('Rumbo push cleanup:',error); }
+    }
+    return import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js").then(m=>m.signOut(auth));
+  }
 };
 window.rumboFirebase=firebaseApi;
 window.rumboSignOut=firebaseApi.signOut;

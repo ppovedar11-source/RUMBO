@@ -6,6 +6,7 @@ on:
       - '.github/workflows/push-preview-deploy.yml'
       - 'workers/push/**'
       - 'docs/push-client.mjs'
+      - 'docs/push-config.js'
       - 'docs/index.html'
   workflow_dispatch:
 permissions:

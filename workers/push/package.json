@@ -1,0 +1,11 @@
+{
+  "name": "rumbo-push",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../../tests/push-sw.test.mjs ../../tests/push-subscriptions.test.mjs ../../tests/push-webpush.test.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

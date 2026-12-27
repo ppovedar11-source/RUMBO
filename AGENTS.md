@@ -17,11 +17,15 @@ Mejorar Rumbo de forma continua con cambios reales, pequeños, comprobables y re
 7. Ejecutar las comprobaciones pertinentes y añadir pruebas si faltan. Nunca afirmar que una prueba se ha ejecutado si no se ha ejecutado realmente.
 8. Revisar el diff buscando regresiones, secretos, datos personales, cambios ajenos al objetivo y efectos en producción.
 9. Abrir un Pull Request con resumen, motivación, pruebas ejecutadas, riesgos y pasos manuales pendientes.
-10. Dejar el PR sin fusionar. La publicación a producción requiere aprobación humana.
+10. Revisar el estado final del PR, las comprobaciones y el impacto. Si cumple la política de publicación autónoma descrita abajo, el agente puede fusionarlo y desplegarlo sin pedir una autorización adicional para ese cambio.
 
 ## Límites no negociables
 
-- Nunca hacer push directo a `main`, fusionar PR ni desplegar a producción.
+- Nunca hacer push directo a `main`: todo cambio debe entrar mediante Pull Request.
+- El agente tiene autorización permanente del CEO para decidir y ejecutar el merge de PR y el despliegue a producción cuando el cambio sea de riesgo bajo o medio, esté dentro del objetivo aprobado/roadmap, tenga revisión de diff satisfactoria y todas las comprobaciones pertinentes pasen. No necesita pedir permiso para cada publicación.
+- Antes de fusionar, comprobar que el PR apunta a la rama correcta, que no contiene cambios ajenos, que CI está verde, que no hay conflictos ni revisiones bloqueantes y que existe un plan de reversión razonable. Tras el despliegue, verificar el estado del servicio y las rutas críticas.
+- Detenerse y pedir autorización humana específica para cambios de alto riesgo: autenticación/autorización, reglas de seguridad o acceso, secretos/credenciales/tokens, migraciones destructivas o cambios de esquema con riesgo de pérdida, pagos/facturación, costes o servicios de pago nuevos, datos reales/personales, dominios/DNS, cambios de infraestructura irreversibles o cualquier acción fuera del alcance del producto acordado.
+- No desactivar ni saltarse protecciones de GitHub, revisiones obligatorias, CI, controles de entorno o aprobaciones de despliegue. Si la plataforma exige una aprobación humana o carece de permisos, explicar el bloqueo y preparar el cambio para que el CEO lo complete manualmente.
 - No modificar, revelar ni rotar secretos, tokens, credenciales, reglas de acceso o permisos sin una instrucción específica y una revisión humana.
 - No usar cuentas, datos personales ni entornos reales para pruebas. Preferir fixtures y cuentas de prueba.
 - No borrar datos, colecciones, recursos Cloudflare/Firebase ni historiales.

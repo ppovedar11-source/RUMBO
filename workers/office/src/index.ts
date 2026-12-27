@@ -472,6 +472,7 @@ export default {
       if (message.includes("DELIVERY_NOT_FOUND")) return json({ error: "No se ha encontrado el entregable." }, 404, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_LIMIT")) return json({ error: "La oficina ha alcanzado el límite de 100 tareas. Cancela o revisa tareas antiguas." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_FOUND")) return json({ error: "No se ha encontrado esa tarea." }, 404, env.ALLOWED_ORIGIN);
+      if (message.includes("TASK_NOT_RUNNABLE")) return json({ error: "Esta tarea ya no se puede poner en cola. Revisa su estado." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_REVIEWABLE")) return json({ error: "Solo se pueden aprobar entregables pendientes de revisión." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_CANCELLABLE")) return json({ error: "La tarea ya está ejecutándose o no se puede cancelar." }, 409, env.ALLOWED_ORIGIN);
       return json({ error: "No se ha podido completar la operación de la oficina." }, 500, env.ALLOWED_ORIGIN);

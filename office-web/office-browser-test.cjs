@@ -143,6 +143,7 @@ const assert = require('node:assert/strict');
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
   await dashboard.locator('[data-view="tasks"]').click();
   await dashboard.locator('#all-tasks').getByText('Revisar propuestas de desarrollo').waitFor();
+  await dashboard.locator('[data-view="operations"]').click();
   await dashboard.locator('#op-logout').click();
   await dashboard.locator('#office-gate').waitFor({state:'visible'});
   await dashboard.locator('#op-google').click();

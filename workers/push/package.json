@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test ../../tests/push-sw.test.mjs ../../tests/push-subscriptions.test.mjs ../../tests/push-webpush.test.mjs ../../tests/push-client.test.mjs"
+    "test": "node --test ../../tests/push-sw.test.mjs ../../tests/push-subscriptions.test.mjs ../../tests/push-webpush.test.mjs ../../tests/push-client.test.mjs ../../tests/push-reminders.test.mjs"
   },
   "dependencies": {
     "jose": "^6.1.0"

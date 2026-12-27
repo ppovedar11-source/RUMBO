@@ -27,3 +27,13 @@ test('real SQLite migrations support idempotent and tenant-isolated reminders',a
  assert.equal(sqlite.prepare("SELECT state FROM push_reminders WHERE user_id='b'").get().state,'pending');
  sqlite.close();
 });
+
+test('explicit sign out removes push subscription before Firebase sign out',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ const start=html.indexOf('signOut: async () => {');
+ assert.ok(start>=0);
+ const end=html.indexOf('\n  }',start);
+ const handler=html.slice(start,end);
+ assert.ok(handler.indexOf('client.disablePush')<handler.indexOf('m.signOut(auth)'));
+ assert.match(handler,/subscription\.unsubscribe\(\)/);
+});

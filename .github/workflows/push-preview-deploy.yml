@@ -8,6 +8,7 @@ on:
       - 'docs/push-client.mjs'
       - 'docs/push-config.js'
       - 'docs/index.html'
+      - 'tests/push-client.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read

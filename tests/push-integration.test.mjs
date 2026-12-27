@@ -7,7 +7,7 @@ import { scheduleReminder,cancelReminder } from '../workers/push/src/reminders.m
 
 test('all classic inline application scripts parse and push integration is wired',async()=>{
  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
- const scripts=[...html.matchAll(/<script(?![^>]*type=["']module["'])[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(Boolean);
+ const scripts=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!m[1].includes('src=')&&!/type=["'](?:module|application\/ld\+json)["']/.test(m[1])).map(m=>m[2]).filter(Boolean);
  assert.ok(scripts.length>0);
  for(const script of scripts)new Script(script);
  assert.match(html,/enableBackgroundPush/);

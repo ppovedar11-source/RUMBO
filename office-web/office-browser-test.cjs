@@ -139,10 +139,12 @@ const assert = require('node:assert/strict');
   await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina activa'));
 
   await dashboard.locator('[data-view="tasks"]').click();
-  await dashboard.locator('#cards-in-progress').getByText('Terminar notificaciones push').waitFor();
-  assert.equal(await dashboard.locator('#count-pending').innerText(),'2');
+  await dashboard.locator('#cards-in-progress').getByText('Terminar notificaciones push',{exact:true}).waitFor();
+  const pendingBefore=Number(await dashboard.locator('#count-pending').innerText());
+  assert.ok(pendingBefore>=2,'The full roadmap should include the two next phases and the remaining product work.');
   await dashboard.locator('[data-task-status="phase-office"]').selectOption('in-progress');
-  await dashboard.locator('#cards-in-progress').getByText('Revisar y pulir Rumbo CEO Office').waitFor();
+  await dashboard.locator('#cards-in-progress').getByText('Revisar y pulir Rumbo CEO Office',{exact:true}).waitFor();
+  assert.equal(Number(await dashboard.locator('#count-pending').innerText()),pendingBefore-1);
   await dashboard.locator('#task-input').fill('Revisar propuestas de desarrollo');
   await dashboard.locator('#task-dept').selectOption({label:'Dirección'});
   await dashboard.locator('#task-form button[type=submit]').click();

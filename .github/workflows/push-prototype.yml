@@ -5,6 +5,7 @@ on:
     paths:
       - 'workers/push/**'
       - 'docs/sw.js'
+      - 'docs/index.html'
       - 'docs/push-client.mjs'
       - 'tests/push-*.test.mjs'
       - '.github/workflows/push-prototype.yml'

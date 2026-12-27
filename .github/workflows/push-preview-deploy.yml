@@ -47,9 +47,13 @@ jobs:
           PUBLIC_KEY=$(node --input-type=module -e '
             import {readFileSync} from "node:fs";
             const source=readFileSync("../../docs/push-config.js","utf8");
-            const match=source.match(/publicKey:\s*'([^']+)'/);
-            if(!match) process.exit(1);
-            process.stdout.write(match[1]);
+            const marker="publicKey: ";
+            const start=source.indexOf(marker);
+            const quote=String.fromCharCode(39);
+            const valueStart=source.indexOf(quote,start)+1;
+            const valueEnd=source.indexOf(quote,valueStart);
+            if(start<0 || valueStart===0 || valueEnd<0) process.exit(1);
+            process.stdout.write(source.slice(valueStart,valueEnd));
           ')
           test -n "$PUBLIC_KEY"
           echo "PUBLIC_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"

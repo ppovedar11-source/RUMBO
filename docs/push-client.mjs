@@ -78,6 +78,13 @@ export async function sendTestPush({auth,endpoint}) {
   const response=await fetch(endpoint+'/v1/test-send',{method:'POST',headers:{
     Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'application/json'
   },body:'{}'});
+  let result={};
+  try { result=await response.json(); } catch {}
   if(response.status===409) throw new Error('subscription_missing');
-  if(!response.ok) throw new Error('test_push_failed');
+  if(!response.ok) {
+    const code=result.reason||result.error||'test_push_failed';
+    const detail=result.providerStatus?' (HTTP '+result.providerStatus+')':result.detail?' ('+result.detail+')':'';
+    throw new Error(code+detail);
+  }
+  if(!result.providerAccepted) throw new Error('provider_acceptance_unknown');
 }

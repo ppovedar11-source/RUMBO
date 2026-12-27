@@ -42,10 +42,13 @@ jobs:
           }
           check_contains 'RUMBO — CEO Office' /tmp/office-preview.html 'CEO office title'
           check_contains 'id="office-gate"' /tmp/office-preview.html 'private login gate'
+          check_contains 'id="office-preview-notice"' /tmp/office-preview.html 'isolated preview safety notice'
           check_contains 'id="view-operations"' /tmp/office-preview.html 'operations workspace'
           check_contains 'id="op-budget"' /tmp/office-preview.html 'AI usage panel'
           curl --location --fail --silent --show-error "$base/office-operations.js?release=${GITHUB_SHA}" -o /tmp/office-operations.mjs
           check_contains 'op-budget' /tmp/office-operations.mjs 'live AI usage rendering'
+          check_contains 'previewOnly' /tmp/office-operations.mjs 'preview read-only guard'
+          check_contains 'op-login' /tmp/office-operations.mjs 'preview sign-in disabled'
           node --check /tmp/office-operations.mjs
           curl --location --fail --silent --show-error "$base/office-3d.html?release=${GITHUB_SHA}" -o /tmp/office-3d.html
           test -s /tmp/office-3d.html || { echo '3D page response is empty'; exit 1; }

@@ -1,7 +1,7 @@
 import { authenticate } from './auth.mjs';
 import { registerSubscription, removeSubscription, allowedEndpoint } from './subscriptions.mjs';
 import { scheduleReminder, cancelReminder } from './reminders.mjs';
-import { dispatchDue } from './dispatch.mjs';
+import { dispatchDue, sendTestPush } from './dispatch.mjs';
 
 const reply = (data,status=200) => Response.json(data,{status});
 
@@ -17,7 +17,7 @@ export default {
       return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, DELETE','Access-Control-Allow-Headers':'Authorization, Content-Type'}});
     }
     const url=new URL(request.url);
-    if(!['/v1/subscription','/v1/reminder'].includes(url.pathname)) return respond({error:'not_found'},404);
+    if(!['/v1/subscription','/v1/reminder','/v1/test-send'].includes(url.pathname)) return respond({error:'not_found'},404);
     if(!['POST','DELETE'].includes(request.method)) return respond({error:'method'},405);
     if(!env.DB || !env.FIREBASE_PROJECT_ID) return respond({error:'unavailable'},503);
     const uid=await authenticate(request,env.FIREBASE_PROJECT_ID);
@@ -40,6 +40,14 @@ export default {
       for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
       value=JSON.parse(new TextDecoder().decode(bytes));
     } catch { return respond({error:'invalid_json'},400); }
+    if(url.pathname==='/v1/test-send') {
+      if(request.method!=='POST' || env.ALLOW_TEST_PUSH!=='true') return respond({error:'not_found'},404);
+      if(!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) return respond({error:'unavailable'},503);
+      const result=await sendTestPush(env.DB,uid,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
+      if(result.ok) return respond({ok:true});
+      if(result.reason==='no_subscription') return respond({error:'no_subscription'},409);
+      return respond({error:'push_delivery_failed'},502);
+    }
     if(url.pathname==='/v1/reminder') {
       const ok=request.method==='POST' ? await scheduleReminder(env.DB,uid,value) : await cancelReminder(env.DB,uid,value?.id);
       return ok ? respond({ok:true}) : respond({error:'invalid_or_duplicate_reminder'},400);

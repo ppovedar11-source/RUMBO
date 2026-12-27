@@ -6,7 +6,7 @@ import { dispatchDue, sendTestPush } from './dispatch.mjs';
 const reply = (data,status=200) => Response.json(data,{status});
 
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     const origin=request.headers.get('Origin');
     if (!origin || origin!==env.APP_ORIGIN) return reply({error:'forbidden'},403);
     const headers={'Access-Control-Allow-Origin':origin,'Vary':'Origin'};
@@ -43,10 +43,14 @@ export default {
     if(url.pathname==='/v1/test-send') {
       if(request.method!=='POST' || env.ALLOW_TEST_PUSH!=='true') return respond({error:'not_found'},404);
       if(!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) return respond({error:'unavailable'},503);
-      const result=await sendTestPush(env.DB,uid,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
-      if(result.ok) return respond({ok:true});
-      if(result.reason==='no_subscription') return respond({error:'no_subscription'},409);
-      return respond({error:'push_delivery_failed'},502);
+      const subscription=await env.DB.prepare('SELECT endpoint FROM push_subscriptions WHERE user_id=? LIMIT 1').bind(uid).first();
+      if(!subscription) return respond({error:'no_subscription'},409);
+      ctx.waitUntil((async()=>{
+        await new Promise(resolve=>setTimeout(resolve,10000));
+        const result=await sendTestPush(env.DB,uid,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
+        if(!result.ok) console.error('Rumbo preview test push failed:',result.reason||'unknown');
+      })());
+      return respond({ok:true,scheduled:true,delaySeconds:10},202);
     }
     if(url.pathname==='/v1/reminder') {
       const ok=request.method==='POST' ? await scheduleReminder(env.DB,uid,value) : await cancelReminder(env.DB,uid,value?.id);

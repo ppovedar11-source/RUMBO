@@ -97,6 +97,6 @@ test('expired real test push removes only that user subscription',async()=>{
   async run(){deletedArgs=args;return {success:true}}
  }}}}};
  const result=await sendTestPush(db,'user-a',{},async()=>({ok:false,expired:true,status:410}));
- assert.equal(result.reason,'delivery_failed');
+ assert.equal(result.reason,'subscription_expired');
  assert.deepEqual(deletedArgs,['https://fcm.googleapis.com/fcm/send/expired','user-a']);
 });

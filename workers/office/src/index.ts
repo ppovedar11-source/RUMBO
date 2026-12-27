@@ -257,11 +257,20 @@ export class OfficeAgent extends DurableObject<Env> {
     return { paused: false };
   }
   async runNow(id: string) {
-    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, attempts=0, result=NULL, last_error=NULL WHERE id=? AND status IN ('draft','scheduled','failed','review','queued')", Date.now() + 1000, Date.now(), id);
-    if (result.rowsWritten < 1) throw new Error("TASK_NOT_FOUND");
-    this.event(id, "queued", "Tarea puesta en cola manualmente.");
+    // Repeated clicks or retried requests must not move an existing queue
+    // deadline, reset attempts, erase a deliverable, or create duplicate events.
+    const now = Date.now();
+    const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, attempts=0, result=NULL, last_error=NULL WHERE id=? AND status IN ('draft','scheduled','failed')", now + 1000, now, id);
+    if (result.rowsWritten === 1) {
+      this.event(id, "queued", "Tarea puesta en cola manualmente.");
+    } else {
+      const existing = this.ctx.storage.sql.exec<{status:TaskStatus;run_at:number}>("SELECT status,run_at FROM office_tasks WHERE id=?", id).toArray()[0];
+      if (!existing) throw new Error("TASK_NOT_FOUND");
+      if (existing.status !== "queued" && existing.status !== "running") throw new Error("TASK_NOT_RUNNABLE");
+    }
     await this.scheduleNext();
-    return { queued: true };
+    const task = this.ctx.storage.sql.exec<{status:TaskStatus;run_at:number}>("SELECT status,run_at FROM office_tasks WHERE id=?", id).toArray()[0];
+    return { queued: task?.status === "queued", status: task?.status, runAt: task?.run_at };
   }
   async approve(id: string) {
     const result = this.ctx.storage.sql.exec("UPDATE office_tasks SET status=CASE WHEN repeat_hours>0 THEN 'scheduled' ELSE 'completed' END, run_at=CASE WHEN repeat_hours>0 THEN ? + repeat_hours*3600000 ELSE run_at END, updated_at=? WHERE id=? AND status='review'", Date.now(), Date.now(), id);
@@ -463,6 +472,7 @@ export default {
       if (message.includes("DELIVERY_NOT_FOUND")) return json({ error: "No se ha encontrado el entregable." }, 404, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_LIMIT")) return json({ error: "La oficina ha alcanzado el límite de 100 tareas. Cancela o revisa tareas antiguas." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_FOUND")) return json({ error: "No se ha encontrado esa tarea." }, 404, env.ALLOWED_ORIGIN);
+      if (message.includes("TASK_NOT_RUNNABLE")) return json({ error: "Esta tarea ya no se puede poner en cola. Revisa su estado." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_REVIEWABLE")) return json({ error: "Solo se pueden aprobar entregables pendientes de revisión." }, 409, env.ALLOWED_ORIGIN);
       if (message.includes("TASK_NOT_CANCELLABLE")) return json({ error: "La tarea ya está ejecutándose o no se puede cancelar." }, 409, env.ALLOWED_ORIGIN);
       return json({ error: "No se ha podido completar la operación de la oficina." }, 500, env.ALLOWED_ORIGIN);

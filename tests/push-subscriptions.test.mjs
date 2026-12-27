@@ -6,11 +6,11 @@ const key = (n,first=0) => {
   const b=new Uint8Array(n); b[0]=first;
   return btoa(String.fromCharCode(...b)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 };
-const valid = {endpoint:'https://push.example.test/device',keys:{p256dh:key(65,4),auth:key(16)}};
+const valid = {endpoint:'https://fcm.googleapis.com/fcm/send/device',keys:{p256dh:key(65,4),auth:key(16)}};
 
 test('accepts valid subscription',()=>assert.equal(parseSubscription(valid).endpoint,valid.endpoint));
 test('rejects insecure or malformed subscriptions',()=>{
-  assert.equal(parseSubscription({...valid,endpoint:'http://push.example.test/device'}),null);
+  assert.equal(parseSubscription({...valid,endpoint:'http://fcm.googleapis.com/fcm/send/device'}),null);
   assert.equal(parseSubscription({...valid,keys:{...valid.keys,auth:'x'}}),null);
 });
 test('upsert cannot change endpoint ownership',async()=>{

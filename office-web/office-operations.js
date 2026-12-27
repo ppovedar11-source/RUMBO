@@ -11,10 +11,12 @@ const escape=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">"
 let currentUser=null, snapshot=null, refreshTimer=null;
 function status(message,error=false){el("op-status").textContent=message;el("op-status").style.color=error?"#e78d8d":""}
 function setOfficeHealth(label,note,tone=""){
- const value=el("office-health"),detail=el("office-health-note");
+ const value=el("office-health"),detail=el("office-health-note"),side=el("side-health"),dot=el("side-health-dot");
  if(value)value.textContent=label;
  if(detail)detail.textContent=note;
  if(value)value.style.color=tone==="fail"?"#e78d8d":tone==="wait"?"var(--gold)":"var(--green)";
+ if(side)side.textContent=label==="Activa"?"Oficina disponible":label;
+ if(dot)dot.style.background=tone==="fail"?"#e78d8d":tone==="wait"?"var(--gold)":"var(--green)";
 }
 function authError(e){const code=e?.code||"sin-codigo";const messages={"auth/unauthorized-domain":"Firebase no tiene autorizado el dominio de esta oficina.","auth/popup-blocked":"El navegador bloqueó la ventana emergente. Permite ventanas emergentes para esta página.","auth/popup-closed-by-user":"Se cerró la ventana de Google antes de terminar el acceso.","auth/cancelled-popup-request":"Se canceló una solicitud de acceso de Google anterior.","auth/operation-not-allowed":"El acceso con Google no está habilitado en Firebase Authentication.","auth/operation-not-supported-in-this-environment":"Este navegador no admite este método de acceso.","auth/invalid-credential":"Google/Firebase rechazó las credenciales. Comprueba el proveedor Google y su configuración.","auth/too-many-requests":"Demasiados intentos. Espera antes de volver a probar.","auth/network-request-failed":"No se pudo conectar con Firebase. Comprueba la conexión o bloqueadores del navegador.","auth/internal-error":"Firebase devolvió un error interno. Revisa la configuración del proveedor Google."};el("op-auth-error").textContent=(messages[code]||"Error de acceso: "+code+(e?.message?" — "+e.message:""))+" Si necesitas ayuda, comparte este código, nunca tu contraseña."}
 async function request(path="",method="GET",body){if(!currentUser)throw Error("Inicia sesión.");const token=await currentUser.getIdToken();const r=await fetch(api+path,{method,headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});let data;try{data=await r.json()}catch{throw Error("La oficina no responde.")}if(!r.ok)throw Error(data.error||"No se pudo completar la operación.");return data}

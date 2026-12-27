@@ -9,7 +9,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   const summary={sent:0,failed:0,skipped:0};
   for(const item of due.results||[]) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
-      lease_until=?,updated_at=? WHERE id=? AND state='pending'`).bind(now+60000,now,item.id).run();
+      lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+60000,now,item.id,item.user_id).run();
     if(claim.meta.changes!==1){summary.skipped++;continue;}
     let failed=false;
     try {
@@ -26,7 +26,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
       }
     } catch {failed=true;}
     await db.prepare(`UPDATE push_reminders SET state=?,lease_until=NULL,updated_at=?
-      WHERE id=? AND state='claimed' AND lease_until=?`).bind(failed?'failed':'sent',now,item.id,now+60000).run();
+      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?'failed':'sent',now,item.id,item.user_id,now+60000).run();
     if(failed) summary.failed++; else summary.sent++;
   }
   return summary;

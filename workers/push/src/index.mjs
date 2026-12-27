@@ -43,14 +43,12 @@ export default {
     if(url.pathname==='/v1/test-send') {
       if(request.method!=='POST' || env.ALLOW_TEST_PUSH!=='true') return respond({error:'not_found'},404);
       if(!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) return respond({error:'unavailable'},503);
-      const subscription=await env.DB.prepare('SELECT endpoint FROM push_subscriptions WHERE user_id=? LIMIT 1').bind(uid).first();
-      if(!subscription) return respond({error:'no_subscription'},409);
-      ctx.waitUntil((async()=>{
-        await new Promise(resolve=>setTimeout(resolve,10000));
-        const result=await sendTestPush(env.DB,uid,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
-        if(!result.ok) console.error('Rumbo preview test push failed:',result.reason||'unknown');
-      })());
-      return respond({ok:true,scheduled:true,delaySeconds:10},202);
+      const result=await sendTestPush(env.DB,uid,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT});
+      if(!result.ok) {
+        console.error('Rumbo preview test push failed:',result.reason||'unknown',result.status||'',result.detail||'');
+        return respond({error:'push_delivery_failed',reason:result.reason||'unknown',providerStatus:result.status||null,detail:result.detail||null},502);
+      }
+      return respond({ok:true,providerAccepted:true,providerStatus:result.status},200);
     }
     if(url.pathname==='/v1/reminder') {
       const ok=request.method==='POST' ? await scheduleReminder(env.DB,uid,value) : await cancelReminder(env.DB,uid,value?.id);

@@ -39,3 +39,18 @@ export async function disablePush({registration,auth,endpoint}) {
   if(!response.ok) throw new Error('removal_failed');
   await subscription.unsubscribe();
 }
+
+async function reminderRequest({auth,endpoint},method,body) {
+  const user=auth.currentUser;
+  if(!user) throw new Error('sign_in_required');
+  const response=await fetch(endpoint+'/v1/reminder',{method,headers:{
+    Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'application/json'
+  },body:JSON.stringify(body)});
+  if(!response.ok) throw new Error(method==='POST'?'reminder_registration_failed':'reminder_cancellation_failed');
+}
+export function schedulePushReminder(options,reminder) {
+  return reminderRequest(options,'POST',reminder);
+}
+export function cancelPushReminder(options,id) {
+  return reminderRequest(options,'DELETE',{id});
+}

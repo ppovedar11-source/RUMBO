@@ -9,7 +9,8 @@ on:
       - 'docs/push-config.js'
       - 'docs/index.html'
       - 'tests/push-client.test.mjs'
-      - 'tests/push-integration.test.mjs'
+      - 'tests/push-*.test.mjs'
+      - 'workers/push/package.json'
   workflow_dispatch:
 permissions:
   contents: read

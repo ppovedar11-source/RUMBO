@@ -51,7 +51,14 @@ export async function sendTestPush(db,uid,config,sender=sendPush) {
   if(!subscription) return {ok:false,reason:'no_subscription'};
   if(!allowedEndpoint(subscription.endpoint)) return {ok:false,reason:'invalid_subscription'};
   const payload={id:'push-test',title:'Rumbo · Prueba real',body:'¡Funciona! Este aviso ha llegado desde el servidor, incluso con Rumbo en segundo plano.',url:'/#hoy'};
-  const result=await sender(subscription,payload,config);
-  if(result.expired) await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(subscription.endpoint,uid).run();
-  return result.ok?{ok:true}:{ok:false,reason:'delivery_failed',status:result.status};
+  try {
+    const result=await sender(subscription,payload,config);
+    if(result.expired) {
+      await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(subscription.endpoint,uid).run();
+      return {ok:false,reason:'subscription_expired',status:result.status};
+    }
+    return result.ok?{ok:true,status:result.status}:{ok:false,reason:'provider_rejected',status:result.status};
+  } catch(error) {
+    return {ok:false,reason:'sender_error',detail:String(error?.message||error).slice(0,240)};
+  }
 }

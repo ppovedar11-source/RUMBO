@@ -31,7 +31,7 @@ test('sender reports expired endpoint without retrying',async()=>{
   const vapidPub=await crypto.subtle.exportKey('raw',pair.publicKey);
   let calls=0;
   const result=await sendPush({endpoint:'https://push.example.test/device',p256dh:b64(pub),auth:b64(crypto.getRandomValues(new Uint8Array(16)))},{title:'Rumbo'},{publicKey:b64(vapidPub),privateKey:jwk.d,subject:'mailto:test@example.test'},async(url,options)=>{
-    calls++;assert.equal(options.headers['Content-Encoding'],'aes128gcm');return new Response(null,{status:410});
+    calls++;assert.equal(options.redirect,'manual');assert.equal(options.headers['Content-Encoding'],'aes128gcm');return new Response(null,{status:410});
   });
   assert.equal(calls,1);assert.equal(result.expired,true);
 });

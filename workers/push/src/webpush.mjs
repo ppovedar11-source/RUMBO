@@ -44,7 +44,7 @@ export async function sendPush(subscription,payload,config,fetcher=fetch) {
   if(endpoint.protocol!=='https:' || endpoint.username || endpoint.password) throw new Error('invalid endpoint');
   const body=await encryptPush(subscription,JSON.stringify(payload));
   const token=await vapidToken(endpoint.href,config,config.subject);
-  const response=await fetcher(endpoint.href,{method:'POST',redirect:'error',headers:{
+  const response=await fetcher(endpoint.href,{method:'POST',redirect:'manual',headers:{
     Authorization:'vapid t='+token+', k='+config.publicKey,
     'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','TTL':'300'
   },body});

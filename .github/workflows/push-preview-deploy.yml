@@ -2,7 +2,11 @@ name: Push isolated preview deploy
 on:
   push:
     branches: [feat/push-service-worker]
-    paths: ['.github/workflows/push-preview-deploy.yml']
+    paths:
+      - '.github/workflows/push-preview-deploy.yml'
+      - 'workers/push/**'
+      - 'docs/push-client.mjs'
+      - 'docs/index.html'
   workflow_dispatch:
 permissions:
   contents: read
@@ -61,6 +65,7 @@ jobs:
           FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
           VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
           VAPID_SUBJECT = "$PREVIEW_ORIGIN"
+  ALLOW_TEST_PUSH = "true"
           [[d1_databases]]
           binding = "DB"
           database_name = "rumbo-push-preview"

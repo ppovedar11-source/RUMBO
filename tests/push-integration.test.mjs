@@ -60,7 +60,6 @@ test('first-run notification prompt is one-time, explicit and user-controlled',a
  assert.match(html,/id="push-later"/);
  assert.match(html,/localStorage\.setItem\(promptKey,'1'\)/);
  assert.match(html,/window\.rumboRequestNotifications\(\)/);
- const promptAt=html.indexOf('function maybePrompt()');
- const requestAt=html.indexOf('Notification.requestPermission()',html.indexOf('enableNotifications:async'));
- assert.ok(promptAt>=0&&requestAt>promptAt);
+ assert.match(html,/document\.getElementById\('push-accept'\)\.onclick=\(\)=>\{window\.rumboGuideModal\.close\(\);window\.rumboRequestNotifications\(\)\}/);
+ assert.match(html,/enableNotifications:async\(\)=>\{[\s\S]*Notification\.requestPermission\(\)/);
 });

@@ -47,7 +47,7 @@ jobs:
           PUBLIC_KEY=$(node --input-type=module -e '
             import {readFileSync} from "node:fs";
             const source=readFileSync("../../docs/push-config.js","utf8");
-            const match=source.match(/publicKey:\\s*'([^']+)'/);
+            const match=source.match(/publicKey:\s*'([^']+)'/);
             if(!match) process.exit(1);
             process.stdout.write(match[1]);
           ')

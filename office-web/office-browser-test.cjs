@@ -43,13 +43,24 @@ const assert = require('node:assert/strict');
   await dashboard.route('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js',route=>route.fulfill({
    status:200,contentType:'application/javascript',
    body:`
+    globalThis.__officeAuthTest = {callbacks:[],calls:[]};
+    const testUser = {getIdToken: async () => 'office-test-token'};
     export const getAuth = () => ({});
-    export const signInWithEmailAndPassword = async () => ({});
-    export const signInWithPopup = async () => ({});
+    export const signInWithEmailAndPassword = async (_auth,email,password) => {
+     globalThis.__officeAuthTest.calls.push({method:'password',email,password});
+     globalThis.__officeAuthTest.callbacks[0]?.(testUser);
+    };
+    export const signInWithPopup = async (_auth) => {
+     globalThis.__officeAuthTest.calls.push({method:'google'});
+     globalThis.__officeAuthTest.callbacks[0]?.(testUser);
+    };
     export class GoogleAuthProvider {}
-    export const signOut = async () => ({});
+    export const signOut = async () => {
+     globalThis.__officeAuthTest.callbacks[0]?.(null);
+    };
     export const onAuthStateChanged = (_auth, callback) => {
-     queueMicrotask(() => callback({getIdToken: async () => 'office-test-token'}));
+     globalThis.__officeAuthTest.callbacks.push(callback);
+     queueMicrotask(() => callback(null));
      return () => {};
     };
    `
@@ -86,7 +97,13 @@ const assert = require('node:assert/strict');
   });
 
   await dashboard.goto('http://127.0.0.1:4173/index.html');
+  await dashboard.locator('#office-gate').waitFor({state:'visible'});
+  await dashboard.locator('#op-email').fill('ceo@example.com');
+  await dashboard.locator('#op-password').fill('not-a-real-password');
+  await dashboard.locator('#op-login button').click();
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
+  await dashboard.waitForFunction(()=>window.__officeAuthTest.calls.some(x=>x.method==='password'&&x.email==='ceo@example.com'&&x.password==='not-a-real-password'));
+  await dashboard.waitForFunction(()=>document.getElementById('op-password')?.value==='');
   await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina activa'));
   await dashboard.waitForFunction(()=>document.getElementById('side-health')?.textContent==='Oficina disponible');
   await dashboard.waitForFunction(()=>document.getElementById('op-budget')?.textContent.includes('2/8 ejecuciones hoy'));
@@ -121,6 +138,11 @@ const assert = require('node:assert/strict');
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
   await dashboard.locator('[data-view="tasks"]').click();
   await dashboard.locator('#all-tasks').getByText('Revisar propuestas de desarrollo').waitFor();
+  await dashboard.locator('#op-logout').click();
+  await dashboard.locator('#office-gate').waitFor({state:'visible'});
+  await dashboard.locator('#op-google').click();
+  await dashboard.locator('#office-shell').waitFor({state:'visible'});
+  await dashboard.waitForFunction(()=>window.__officeAuthTest.calls.some(x=>x.method==='google'));
 
   assert.deepEqual(errors,[]);
   assert.deepEqual(dashboardErrors,[]);

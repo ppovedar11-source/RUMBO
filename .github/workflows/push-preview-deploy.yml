@@ -1,4 +1,4 @@
-name: Push isolated preview deploy
+name: Push isolated preview deploy and delivery diagnostics
 on:
   push:
     branches: [feat/push-service-worker]

@@ -45,3 +45,22 @@ test('push configuration enables only the exact isolated preview origin',async()
   assert.equal(Boolean(window.RUMBO_PUSH_CONFIG.endpoint),enabled);
  }
 });
+
+test('quick guide stays manual and is never auto-opened on entering Hoy',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.match(html,/window\.rumboShowGuide=guide/);
+ assert.match(html,/window\.addEventListener\('rumbo-modal-closed',[\s\S]*maybePrompt/);
+ assert.doesNotMatch(html,/function maybeGuide\(/);
+ assert.match(html,/const key='rumbo-quick-guide-v1'/);
+});
+test('first-run notification prompt is one-time, explicit and user-controlled',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ assert.match(html,/¿Quieres recibir avisos de Rumbo\?/);
+ assert.match(html,/id="push-accept"/);
+ assert.match(html,/id="push-later"/);
+ assert.match(html,/localStorage\.setItem\(promptKey,'1'\)/);
+ assert.match(html,/window\.rumboRequestNotifications\(\)/);
+ const promptAt=html.indexOf('function maybePrompt()');
+ const requestAt=html.indexOf('Notification.requestPermission()',html.indexOf('enableNotifications:async'));
+ assert.ok(promptAt>=0&&requestAt>promptAt);
+});

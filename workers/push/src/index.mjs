@@ -29,8 +29,18 @@ export default {
     if(Number(request.headers.get('Content-Length')||0)>4096) return respond({error:'too_large'},413);
     let value;
     try {
-      const bytes=await request.arrayBuffer();
-      if(bytes.byteLength>4096) return respond({error:'too_large'},413);
+      const reader=request.body?.getReader();
+      if(!reader) return respond({error:'invalid_json'},400);
+      const chunks=[]; let size=0;
+      while(true) {
+        const {done,value}=await reader.read();
+        if(done) break;
+        size+=value.byteLength;
+        if(size>4096) { await reader.cancel(); return respond({error:'too_large'},413); }
+        chunks.push(value);
+      }
+      const bytes=new Uint8Array(size); let offset=0;
+      for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
       value=JSON.parse(new TextDecoder().decode(bytes));
     } catch { return respond({error:'invalid_json'},400); }
     if(request.method==='POST') {
@@ -38,7 +48,7 @@ export default {
       return ok ? respond({ok:true}) : respond({error:'invalid_or_conflicting_subscription'},400);
     }
     if(!endpointOk(value?.endpoint)) return respond({error:'invalid_endpoint'},400);
-    await removeSubscription(env.DB,uid,value.endpoint);
+    if(!await removeSubscription(env.DB,uid,value.endpoint)) return respond({error:'storage_error'},503);
     return respond({ok:true});
   }
 };

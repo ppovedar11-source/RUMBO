@@ -1,0 +1,9 @@
+# Prototype only. Do not deploy until the dedicated database and secrets are approved.
+name = "rumbo-push"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Set APP_ORIGIN and FIREBASE_PROJECT_ID for the target environment.
+# Bind a dedicated D1 database as DB; never reuse office storage.
+# VAPID_PRIVATE_KEY must be configured as a secret.

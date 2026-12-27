@@ -148,7 +148,7 @@ const assert = require('node:assert/strict');
   await dashboard.locator('#task-input').fill('Revisar propuestas de desarrollo');
   await dashboard.locator('#task-dept').selectOption({label:'Dirección'});
   await dashboard.locator('#task-form button[type=submit]').click();
-  await dashboard.locator('#cards-pending').getByText('Revisar propuestas de desarrollo').waitFor();
+  await dashboard.locator('#cards-pending').getByText('Revisar propuestas de desarrollo',{exact:true}).waitFor();
   await dashboard.reload();
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
   await dashboard.locator('[data-view="tasks"]').click();

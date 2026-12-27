@@ -544,7 +544,7 @@ async function connect(){
  window.rumboAuthChanged=async user=>{
   const generation=++authSyncGeneration;
   DB.unsubs.forEach(unsub=>{try{unsub()}catch{}});DB.unsubs=[];
-  if(!user){DB.ref=null;DB.state='signedout';DB.sync='local';return}
+  if(!user){backgroundPushActive=false;DB.ref=null;DB.state='signedout';DB.sync='local';return}
   DB.state='connecting';render();
   // La sesión ya está restaurada por Firebase: no bloquear la entrada
   // mientras Firestore descarga los datos remotos.
@@ -566,6 +566,7 @@ async function connect(){
     if((d._u||0)>(S[k]._u||0)){applyRemote(k,d);softRender()}
    });DB.unsubs.push(unsubscribe)});
    if(changed)lastLevel=levelInfo().lv;
+   if(pushConfig()?.endpoint&&typeof Notification!=='undefined'&&Notification.permission==='granted')enableBackgroundPush().catch(e=>console.warn('Rumbo push restore:',e));
   }catch(e){
    if(generation!==authSyncGeneration)return;
    DB.unsubs.forEach(unsub=>{try{unsub()}catch{}});DB.unsubs=[];
@@ -902,7 +903,7 @@ startDemo:()=>{S.meta.name=($('#w-name')||{value:''}).value.trim();loadDemo();re
 startDemo2:()=>{closeModal();loadDemo();render()},
 wipe:(d,el)=>twoStep('wipe',el,()=>{KEYS.forEach(k=>{const n=S[k]===S.meta?{name:S.meta.name}:{};S[k]={...DEF[k](),...n}});lastLevel=0;save(...KEYS);closeModal();ui.tab='hoy';location.hash='hoy';render()}),
 export:()=>{const data=JSON.stringify({app:'rumbo',v:1,exported:new Date().toISOString(),data:S},null,2);const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`rumbo-copia-${TODAY()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Copia descargada')},
-saveNotificationPrefs:()=>{const p=notificationPrefs();S.meta.notifications={agenda:$('#notif-agenda').checked,habits:$('#notif-habits').checked,summaryTime:$('#notif-summary').value||'',quietStart:$('#notif-quiet-start').value||'22:00',quietEnd:$('#notif-quiet-end').value||'08:00',lastSummaryDate:p.lastSummaryDate||''};save('meta');syncBackgroundReminders();toast('Preferencias de avisos guardadas');settingsModal()},
+saveNotificationPrefs:()=>{const p=notificationPrefs();S.meta.notifications={agenda:$('#notif-agenda').checked,habits:$('#notif-habits').checked,summaryTime:$('#notif-summary').value||'',quietStart:$('#notif-quiet-start').value||'22:00',quietEnd:$('#notif-quiet-end').value||'08:00',lastSummaryDate:p.lastSummaryDate||''};save('meta');syncBackgroundReminders().catch(e=>console.warn('Rumbo push sync:',e));toast('Preferencias de avisos guardadas');settingsModal()},
 enableNotifications:async()=>{if(!('Notification' in window)){toast('Este navegador no admite notificaciones');return}try{const p=await Notification.requestPermission();if(p==='granted'){try{await enableBackgroundPush();toast('Permiso concedido y avisos en segundo plano activados.')}catch(e){console.warn('Rumbo push:',e);toast('Permiso concedido. Los avisos en segundo plano aún no están disponibles.')}checkTaskReminders()}else toast(p==='denied'?'Permiso denegado en el navegador':'No se activaron las notificaciones');settingsModal()}catch(e){toast('No se pudo solicitar el permiso')}},
 testNotification:async()=>{if(!('Notification' in window)||Notification.permission!=='granted'){toast('Concede primero el permiso de notificaciones');return}const ok=await showRumboNotification('Rumbo · Todo listo','Este es un aviso de prueba. Puedes cambiar tus preferencias en Ajustes.','rumbo-test');toast(ok?'Notificación de prueba enviada':'No se pudo mostrar la notificación')},
 installApp:async()=>{if(window.rumboInstallPrompt){window.rumboInstallPrompt.prompt();await window.rumboInstallPrompt.userChoice;window.rumboInstallPrompt=null}else toast(/iphone|ipad|ipod/i.test(navigator.userAgent)?'En Safari: Compartir → Añadir a pantalla de inicio':'Si no aparece la instalación, usa el menú del navegador y elige Instalar app o Añadir a pantalla de inicio')}};
@@ -1053,7 +1054,7 @@ async function syncBackgroundReminders(){
  backgroundSyncBusy=true;
  try{
   const client=await import('./push-client.mjs'),options=pushOptions(),p=notificationPrefs(),today=TODAY(),desired=[];
-  const add=(id,kind,date,time,title,body)=>{if(!time)return;const due=reminderDate(date,time);if(due<=new Date()||inQuietHours(due,p))return;desired.push({id:id.replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80),kind,dueAt:due.getTime(),title,body,url:'./#hoy'})};
+  const add=(id,kind,date,time,title,body)=>{if(!time)return;const due=reminderDate(date,time);if(due<=new Date()||inQuietHours(due,p))return;desired.push({id:id.replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80),kind,dueAt:due.getTime(),title,body,url:'/#hoy'})};
   if(p.agenda)S.tasks.list.filter(t=>t.reminder&&!t.done&&t.date>=today).forEach(t=>add('task-'+t.id+'-'+t.date+'-'+(t.time||'').replace(':',''),'agenda',t.date,t.time,'Rumbo · Agenda','Tienes una prioridad programada para ahora.'));
   for(let offset=0;offset<7;offset++){const d=new Date();d.setDate(d.getDate()+offset);const date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
    if(p.habits)act().filter(h=>h.reminderTime&&date>=h.created&&sched(h,date)&&!isDone(h,date)).forEach(h=>add('habit-'+h.id+'-'+date+'-'+h.reminderTime.replace(':',''),'habit',date,h.reminderTime,'Rumbo · Hábitos','Es el momento que elegiste para dedicar unos minutos a un hábito.'));

@@ -1,12 +1,9 @@
 import { authenticate } from './auth.mjs';
-import { registerSubscription, removeSubscription } from './subscriptions.mjs';
+import { registerSubscription, removeSubscription, allowedEndpoint } from './subscriptions.mjs';
+import { scheduleReminder, cancelReminder } from './reminders.mjs';
+import { dispatchDue } from './dispatch.mjs';
 
 const reply = (data,status=200) => Response.json(data,{status});
-const endpointOk = value => {
-  if (typeof value !== 'string' || value.length > 2048) return false;
-  try { const u=new URL(value); return u.protocol==='https:' && !u.username && !u.password && !u.hash; }
-  catch { return false; }
-};
 
 export default {
   async fetch(request,env) {
@@ -20,7 +17,7 @@ export default {
       return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, DELETE','Access-Control-Allow-Headers':'Authorization, Content-Type'}});
     }
     const url=new URL(request.url);
-    if(url.pathname!=='/v1/subscription') return respond({error:'not_found'},404);
+    if(!['/v1/subscription','/v1/reminder'].includes(url.pathname)) return respond({error:'not_found'},404);
     if(!['POST','DELETE'].includes(request.method)) return respond({error:'method'},405);
     if(!env.DB || !env.FIREBASE_PROJECT_ID) return respond({error:'unavailable'},503);
     const uid=await authenticate(request,env.FIREBASE_PROJECT_ID);
@@ -43,12 +40,20 @@ export default {
       for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
       value=JSON.parse(new TextDecoder().decode(bytes));
     } catch { return respond({error:'invalid_json'},400); }
+    if(url.pathname==='/v1/reminder') {
+      const ok=request.method==='POST' ? await scheduleReminder(env.DB,uid,value) : await cancelReminder(env.DB,uid,value?.id);
+      return ok ? respond({ok:true}) : respond({error:'invalid_or_duplicate_reminder'},400);
+    }
     if(request.method==='POST') {
       const ok=await registerSubscription(env.DB,uid,value);
       return ok ? respond({ok:true}) : respond({error:'invalid_or_conflicting_subscription'},400);
     }
-    if(!endpointOk(value?.endpoint)) return respond({error:'invalid_endpoint'},400);
+    if(!allowedEndpoint(value?.endpoint)) return respond({error:'invalid_endpoint'},400);
     if(!await removeSubscription(env.DB,uid,value.endpoint)) return respond({error:'storage_error'},503);
     return respond({ok:true});
+  },
+  async scheduled(controller,env,ctx) {
+    if(!env.DB || !env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) throw new Error('push configuration missing');
+    ctx.waitUntil(dispatchDue(env.DB,{privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT}));
   }
 };

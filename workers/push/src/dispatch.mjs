@@ -1,4 +1,5 @@
 import { sendPush } from './webpush.mjs';
+import { allowedEndpoint } from './subscriptions.mjs';
 
 export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   // A bounded batch avoids unbounded work on the free tier.
@@ -42,4 +43,15 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     if(failed) summary.failed++; else summary.sent++;
   }
   return summary;
+}
+
+
+export async function sendTestPush(db,uid,config,sender=sendPush) {
+  const subscription=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1').bind(uid).first();
+  if(!subscription) return {ok:false,reason:'no_subscription'};
+  if(!allowedEndpoint(subscription.endpoint)) return {ok:false,reason:'invalid_subscription'};
+  const payload={id:'push-test',title:'Rumbo · Prueba real',body:'¡Funciona! Este aviso ha llegado desde el servidor, incluso con Rumbo en segundo plano.',url:'/#hoy'};
+  const result=await sender(subscription,payload,config);
+  if(result.expired) await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(subscription.endpoint,uid).run();
+  return result.ok?{ok:true}:{ok:false,reason:'delivery_failed',status:result.status};
 }

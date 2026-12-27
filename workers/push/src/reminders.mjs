@@ -18,7 +18,9 @@ export async function scheduleReminder(db,uid,v,now=Date.now()) {
     VALUES(?,?,?,?,?,'pending',0,?,?) ON CONFLICT(user_id,id) DO NOTHING`)
     .bind(item.id,uid,item.kind,item.dueAt,item.payload,now,now).run();
   if(!r.success) throw new Error('storage');
-  return r.meta.changes===1;
+  if(r.meta.changes===1) return true;
+  const existing=await db.prepare('SELECT kind,due_at,payload FROM push_reminders WHERE user_id=? AND id=?').bind(uid,item.id).first();
+  return !!existing && existing.kind===item.kind && existing.due_at===item.dueAt && existing.payload===item.payload;
 }
 export async function cancelReminder(db,uid,id,now=Date.now()) {
   if(typeof id!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return false;

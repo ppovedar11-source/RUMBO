@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           base="https://rumbo-office-pr37.rummbo-app.workers.dev"
           for i in {1..10}; do
-            curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 2 "$base/?release=${GITHUB_SHA}" -o /tmp/office-preview.html && break
+            curl --location --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 2 "$base/?release=${GITHUB_SHA}" -o /tmp/office-preview.html && break
             sleep 2
           done
           check_contains() {
@@ -44,10 +44,11 @@ jobs:
           check_contains 'id="office-gate"' /tmp/office-preview.html 'private login gate'
           check_contains 'id="view-operations"' /tmp/office-preview.html 'operations workspace'
           check_contains 'id="op-budget"' /tmp/office-preview.html 'AI usage panel'
-          curl --fail --silent --show-error "$base/office-operations.js?release=${GITHUB_SHA}" -o /tmp/office-operations.mjs
+          curl --location --fail --silent --show-error "$base/office-operations.js?release=${GITHUB_SHA}" -o /tmp/office-operations.mjs
           check_contains 'op-budget' /tmp/office-operations.mjs 'live AI usage rendering'
           node --check /tmp/office-operations.mjs
-          curl --fail --silent --show-error "$base/office-3d.html?release=${GITHUB_SHA}" -o /tmp/office-3d.html
+          curl --location --fail --silent --show-error "$base/office-3d.html?release=${GITHUB_SHA}" -o /tmp/office-3d.html
+          test -s /tmp/office-3d.html || { echo '3D page response is empty'; exit 1; }
           check_contains 'new THREE.WebGLRenderer' /tmp/office-3d.html '3D renderer'
           check_contains 'Atención' /tmp/office-3d.html 'sixth department'
           echo "Deployed CEO office preview smoke test passed"

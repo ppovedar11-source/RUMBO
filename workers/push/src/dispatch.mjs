@@ -37,8 +37,8 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
       }
       if(!delivered) failed=true;
     } catch {failed=true;transient=true;}
-    await db.prepare(`UPDATE push_reminders SET state=?,lease_until=NULL,due_at=CASE WHEN ?='pending' THEN ? ELSE due_at END,updated_at=?
-      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',now+300000,now,item.id,item.user_id,now+60000).run();
+    await db.prepare(`UPDATE push_reminders SET state=CASE WHEN ?='pending' AND attempts>=3 THEN 'failed' ELSE ? END,lease_until=NULL,due_at=CASE WHEN ?='pending' THEN ? ELSE due_at END,updated_at=?
+      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',now+300000,now,item.id,item.user_id,now+60000).run();
     if(failed) summary.failed++; else summary.sent++;
   }
   return summary;

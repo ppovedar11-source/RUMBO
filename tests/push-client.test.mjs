@@ -5,7 +5,7 @@ function setup(existing=false){
  globalThis.window={PushManager:function(){},Notification:function(){}};
  globalThis.Notification={permission:'granted'};
  let calls=0;
- const sub={endpoint:'https://push.example/device',toJSON(){return {endpoint:this.endpoint}},async unsubscribe(){calls++;return true}};
+ const sub={endpoint:'https://push.example/device',options:{applicationServerKey:Uint8Array.from([4])},toJSON(){return {endpoint:this.endpoint}},async unsubscribe(){calls++;return true}};
  const registration={pushManager:{async getSubscription(){return existing?sub:null},async subscribe(){return sub}}};
  const auth={currentUser:{async getIdToken(){return 'token'}}};
  return {sub,registration,auth,endpoint:'https://worker.example',publicKey:'BA',calls:()=>calls};
@@ -18,6 +18,19 @@ test('failed registration rolls back only new subscription',async()=>{
 test('successful registration uses bearer token',async()=>{
  let headers;globalThis.fetch=async(u,i)=>{headers=i.headers;return new Response('{}')};
  const a=setup();assert.equal(await enablePush(a),a.sub);assert.equal(headers.Authorization,'Bearer token');assert.equal(a.calls(),0);
+});
+test('stale VAPID subscription is removed and recreated with the new public key',async()=>{
+ const a=setup(true);a.sub.options.applicationServerKey=Uint8Array.from([9]);
+ const methods=[];globalThis.fetch=async(u,i)=>{methods.push(i.method);return new Response('{}')};
+ await enablePush(a);
+ assert.deepEqual(methods,['DELETE','POST']);
+ assert.equal(a.calls(),1);
+});
+test('failed stale-subscription cleanup preserves the existing subscription',async()=>{
+ const a=setup(true);a.sub.options.applicationServerKey=Uint8Array.from([9]);
+ globalThis.fetch=async()=>new Response(null,{status:503});
+ await assert.rejects(enablePush(a),/registration_cleanup_failed/);
+ assert.equal(a.calls(),0);
 });
 test('failed removal preserves local subscription',async()=>{
  globalThis.fetch=async()=>new Response(null,{status:503});

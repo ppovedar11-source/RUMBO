@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enablePush,disablePush} from '../docs/push-client.mjs';
+import {enablePush,disablePush,schedulePushReminder,cancelPushReminder} from '../docs/push-client.mjs';
 function setup(existing=false){
  globalThis.window={PushManager:function(){},Notification:function(){}};
  globalThis.Notification={permission:'granted'};
@@ -22,4 +22,13 @@ test('successful registration uses bearer token',async()=>{
 test('failed removal preserves local subscription',async()=>{
  globalThis.fetch=async()=>new Response(null,{status:503});
  const a=setup(true);await assert.rejects(disablePush(a),/removal_failed/);assert.equal(a.calls(),0);
+});
+
+test('reminder helpers send authenticated create and cancel requests',async()=>{
+ const calls=[];globalThis.fetch=async(u,i)=>{calls.push({u,i});return new Response('{}')};
+ const a=setup();const reminder={id:'r',kind:'agenda',dueAt:123,body:'hola'};
+ await schedulePushReminder(a,reminder);await cancelPushReminder(a,'r');
+ assert.equal(calls[0].i.method,'POST');assert.equal(calls[1].i.method,'DELETE');
+ assert.equal(calls[0].i.headers.Authorization,'Bearer token');
+ assert.deepEqual(JSON.parse(calls[1].i.body),{id:'r'});
 });

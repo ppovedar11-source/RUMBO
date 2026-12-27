@@ -175,7 +175,8 @@ export class OfficeAgent extends DurableObject<Env> {
       return;
     }
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
-      "SELECT COALESCE(MIN(CASE WHEN status='running' THEN updated_at+${EXECUTION_STALE_AFTER_MS} END),MIN(CASE WHEN status IN ('queued','scheduled') THEN run_at END)) AS next_at FROM office_tasks"
+      "SELECT COALESCE(MIN(CASE WHEN status='running' THEN updated_at+? END),MIN(CASE WHEN status IN ('queued','scheduled') THEN run_at END)) AS next_at FROM office_tasks",
+      EXECUTION_STALE_AFTER_MS
     ).toArray()[0]?.next_at;
     if (next === null || next === undefined) {
       await this.ctx.storage.deleteAlarm();

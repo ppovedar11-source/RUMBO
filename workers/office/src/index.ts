@@ -312,7 +312,7 @@ export class OfficeAgent extends DurableObject<Env> {
         : "Ejecución interrumpida; se reintentará automáticamente.";
       const recovered = this.ctx.storage.sql.exec(
         "UPDATE office_tasks SET status=?, run_at=?, updated_at=?, last_error=? WHERE id=? AND status='running' AND updated_at < ?",
-        status, exhausted ? now : now + 60_000, now, errorText, stale.id, now - 10 * 60_000
+        status, exhausted ? now : now + 60_000, now, errorText, stale.id, now - EXECUTION_STALE_AFTER_MS
       );
       if (recovered.rowsWritten === 1) {
         this.event(stale.id, exhausted ? "failed" : "retry", exhausted

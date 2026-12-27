@@ -34,6 +34,10 @@ const DEPARTMENTS: Department[] = ["direction", "development", "quality", "marke
 const MAX_TASKS = 100;
 const MAX_DAILY_RUNS = 8;
 const MAX_EXECUTION_ATTEMPTS = 3;
+// AI inference is an external wait and can outlast a short watchdog window.
+// Keep the recovery alarm comfortably beyond normal inference latency to avoid
+// re-entering alarm() and falsely reclaiming a task that is still running.
+const EXECUTION_STALE_AFTER_MS = 30 * 60_000;
 const MIN_RUN_INTERVAL_MS = 15 * 60 * 1000;
 
 function json(data: unknown, status: number, origin: string): Response {
@@ -171,7 +175,7 @@ export class OfficeAgent extends DurableObject<Env> {
       return;
     }
     const next = this.ctx.storage.sql.exec<{ next_at: number | null }>(
-      "SELECT COALESCE(MIN(CASE WHEN status='running' THEN updated_at+600000 END),MIN(CASE WHEN status IN ('queued','scheduled') THEN run_at END)) AS next_at FROM office_tasks"
+      "SELECT COALESCE(MIN(CASE WHEN status='running' THEN updated_at+${EXECUTION_STALE_AFTER_MS} END),MIN(CASE WHEN status IN ('queued','scheduled') THEN run_at END)) AS next_at FROM office_tasks"
     ).toArray()[0]?.next_at;
     if (next === null || next === undefined) {
       await this.ctx.storage.deleteAlarm();
@@ -297,7 +301,7 @@ export class OfficeAgent extends DurableObject<Env> {
     // so an invocation that is interrupted still consumes one of its bounded attempts.
     const staleTasks = this.ctx.storage.sql.exec<{id:string; attempts:number}>(
       "SELECT id, attempts FROM office_tasks WHERE status='running' AND updated_at < ?",
-      now - 10 * 60_000
+      now - EXECUTION_STALE_AFTER_MS
     ).toArray();
     for (const stale of staleTasks) {
       const exhausted = stale.attempts >= MAX_EXECUTION_ATTEMPTS;

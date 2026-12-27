@@ -7,11 +7,22 @@ function validKey(value, bytes) {
   } catch { return false; }
 }
 
+export function allowedEndpoint(value) {
+  if(typeof value !== 'string' || value.length>2048) return false;
+  try {
+    const u=new URL(value), h=u.hostname;
+    const hosts=['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com'];
+    return u.protocol==='https:' && !u.username && !u.password && !u.hash &&
+      (!u.port || u.port==='443') &&
+      (hosts.includes(h) || h.endsWith('.notify.windows.com')) &&
+      u.pathname.length>1;
+  } catch {return false;}
+}
 export function parseSubscription(value) {
   if (!value || typeof value.endpoint !== 'string' || value.endpoint.length > 2048) return null;
   let url;
   try { url = new URL(value.endpoint); } catch { return null; }
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash) return null;
+  if (!allowedEndpoint(value.endpoint)) return null;
   if (!validKey(value.keys?.p256dh, 65) || !validKey(value.keys?.auth, 16)) return null;
   if (value.expirationTime != null && (!Number.isSafeInteger(value.expirationTime) || value.expirationTime <= 0)) return null;
   return {endpoint:url.href, p256dh:value.keys.p256dh, auth:value.keys.auth, expiresAt:value.expirationTime ?? null};

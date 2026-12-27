@@ -88,6 +88,7 @@ const assert = require('node:assert/strict');
   await dashboard.goto('http://127.0.0.1:4173/index.html');
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
   await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina activa'));
+  await dashboard.waitForFunction(()=>document.getElementById('side-health')?.textContent==='Oficina disponible');
   await dashboard.waitForFunction(()=>document.getElementById('op-budget')?.textContent.includes('2/8 ejecuciones hoy'));
   await dashboard.screenshot({path:'office-dashboard-smoke.png',fullPage:true});
   assert.match(await dashboard.locator('#op-budget').innerText(),/quedan 6/);

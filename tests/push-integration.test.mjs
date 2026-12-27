@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Script } from 'node:vm';
+import { Script,runInNewContext } from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import { scheduleReminder,cancelReminder } from '../workers/push/src/reminders.mjs';
 
@@ -36,4 +36,12 @@ test('explicit sign out removes push subscription before Firebase sign out',asyn
  const handler=html.slice(start,end);
  assert.ok(handler.indexOf('client.disablePush')<handler.indexOf('m.signOut(auth)'));
  assert.match(handler,/subscription\.unsubscribe\(\)/);
+});
+
+test('push configuration enables only the exact isolated preview origin',async()=>{
+ const source=await readFile(new URL('../docs/push-config.js',import.meta.url),'utf8');
+ for(const [origin,enabled] of [['https://rummbo--pr-68-review-v2-4ujn0p67.web.app',true],['https://rummbo.web.app',false],['https://example.com',false]]){
+  const window={};runInNewContext(source,{window,location:{origin}});
+  assert.equal(Boolean(window.RUMBO_PUSH_CONFIG.endpoint),enabled);
+ }
 });

@@ -1,0 +1,33 @@
+import { sendPush } from './webpush.mjs';
+
+export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
+  // A bounded batch avoids unbounded work on the free tier.
+  await db.prepare(`UPDATE push_reminders SET state=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END,
+    lease_until=NULL,updated_at=? WHERE state='claimed' AND lease_until<?`).bind(now,now).run();
+  const due=await db.prepare(`SELECT id,user_id,payload FROM push_reminders
+    WHERE state='pending' AND due_at<=? AND attempts<3 ORDER BY due_at LIMIT 10`).bind(now).all();
+  const summary={sent:0,failed:0,skipped:0};
+  for(const item of due.results||[]) {
+    const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
+      lease_until=?,updated_at=? WHERE id=? AND state='pending'`).bind(now+60000,now,item.id).run();
+    if(claim.meta.changes!==1){summary.skipped++;continue;}
+    let failed=false;
+    try {
+      const payload=JSON.parse(item.payload);
+      const subscriptions=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
+      if(!subscriptions.results?.length) failed=true;
+      for(const sub of subscriptions.results||[]) {
+        try {
+          const result=await sender(sub,payload,config);
+          if(result.expired) {
+            await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,item.user_id).run();
+          } else if(!result.ok) failed=true;
+        } catch {failed=true;}
+      }
+    } catch {failed=true;}
+    await db.prepare(`UPDATE push_reminders SET state=?,lease_until=NULL,updated_at=?
+      WHERE id=? AND state='claimed' AND lease_until=?`).bind(failed?'failed':'sent',now,item.id,now+60000).run();
+    if(failed) summary.failed++; else summary.sent++;
+  }
+  return summary;
+}

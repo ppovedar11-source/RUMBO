@@ -8,6 +8,8 @@ on:
       - 'docs/push-client.mjs'
       - 'docs/push-config.js'
       - 'docs/index.html'
+      - 'docs/sw.js'
+      - 'docs/push-badge.svg'
       - 'tests/push-client.test.mjs'
       - 'tests/push-*.test.mjs'
       - 'workers/push/package.json'

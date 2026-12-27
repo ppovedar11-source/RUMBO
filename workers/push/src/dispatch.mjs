@@ -11,22 +11,34 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
       lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+60000,now,item.id,item.user_id).run();
     if(claim.meta.changes!==1){summary.skipped++;continue;}
-    let failed=false;
+    let failed=false, transient=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
       const subscriptions=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
-      if(!subscriptions.results?.length) failed=true;
+      const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
+      const completed=new Set((receipts.results||[]).map(r=>r.endpoint));
+      delivered=completed.size;
+      if(!subscriptions.results?.length && !delivered) failed=true;
       for(const sub of subscriptions.results||[]) {
+        if(completed.has(sub.endpoint)) continue;
         try {
           const result=await sender(sub,payload,config);
           if(result.expired) {
             await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,item.user_id).run();
-          } else if(!result.ok) failed=true;
-        } catch {failed=true;}
+          } else if(result.ok) {
+            await db.prepare('INSERT OR IGNORE INTO push_deliveries(user_id,reminder_id,endpoint,delivered_at) VALUES(?,?,?,?)')
+              .bind(item.user_id,item.id,sub.endpoint,now).run();
+            delivered++;
+          } else {
+            failed=true;
+            if(result.status===429 || result.status>=500) transient=true;
+          }
+        } catch {failed=true;transient=true;}
       }
-    } catch {failed=true;}
-    await db.prepare(`UPDATE push_reminders SET state=?,lease_until=NULL,updated_at=?
-      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?'failed':'sent',now,item.id,item.user_id,now+60000).run();
+      if(!delivered) failed=true;
+    } catch {failed=true;transient=true;}
+    await db.prepare(`UPDATE push_reminders SET state=?,lease_until=NULL,due_at=CASE WHEN ?='pending' THEN ? ELSE due_at END,updated_at=?
+      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',now+300000,now,item.id,item.user_id,now+60000).run();
     if(failed) summary.failed++; else summary.sent++;
   }
   return summary;

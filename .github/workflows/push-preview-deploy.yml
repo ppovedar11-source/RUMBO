@@ -58,7 +58,7 @@ jobs:
           workers_dev = true
           [vars]
           APP_ORIGIN = "$PREVIEW_ORIGIN"
-          FIREBASE_PROJECT_ID = "rummbo"
+          FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
           VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
           VAPID_SUBJECT = "$PREVIEW_ORIGIN"
           [[d1_databases]]
@@ -72,9 +72,17 @@ jobs:
         run: cat /tmp/rumbo-vapid-private | npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY --config wrangler.preview.toml
       - name: Verify CORS and authentication boundary
         run: |
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $PREVIEW_ORIGIN" -H 'Access-Control-Request-Method: POST' "$PUSH_ENDPOINT/v1/subscription")" = 204
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/subscription")" = 401
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' "$PUSH_ENDPOINT/v1/subscription")" = 403
+          for i in {1..10}; do
+            preflight=$(curl -sS -o /tmp/push-preflight -w '%{http_code}' -X OPTIONS -H "Origin: $PREVIEW_ORIGIN" -H 'Access-Control-Request-Method: POST' "$PUSH_ENDPOINT/v1/subscription" || true)
+            [ "$preflight" = 204 ] && break
+            sleep 3
+          done
+          auth=$(curl -sS -o /tmp/push-auth -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/subscription" || true)
+          foreign=$(curl -sS -o /tmp/push-foreign -w '%{http_code}' -H 'Origin: https://example.com' "$PUSH_ENDPOINT/v1/subscription" || true)
+          echo "HTTP checks: preflight=$preflight unauthenticated=$auth foreign=$foreign"
+          [ "$preflight" = 204 ] || { head -c 300 /tmp/push-preflight; exit 1; }
+          [ "$auth" = 401 ] || { head -c 300 /tmp/push-auth; exit 1; }
+          [ "$foreign" = 403 ] || { head -c 300 /tmp/push-foreign; exit 1; }
       - name: Publish public preview configuration
         run: |
           echo "Endpoint: $PUSH_ENDPOINT" >> "$GITHUB_STEP_SUMMARY"

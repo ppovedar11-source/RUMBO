@@ -3,6 +3,13 @@ function applicationKey(value) {
   return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
 }
 
+function sameApplicationKey(subscription,publicKey) {
+  const current=subscription?.options?.applicationServerKey;
+  if(!current) return false;
+  const actual=new Uint8Array(current), expected=applicationKey(publicKey);
+  return actual.length===expected.length && actual.every((byte,index)=>byte===expected[index]);
+}
+
 export async function enablePush({registration,auth,endpoint,publicKey}) {
   if(!('PushManager' in window) || !('Notification' in window)) throw new Error('push_unsupported');
   if(Notification.permission==='denied') throw new Error('permission_denied');
@@ -10,15 +17,24 @@ export async function enablePush({registration,auth,endpoint,publicKey}) {
   if(permission!=='granted') throw new Error('permission_denied');
   const user=auth.currentUser;
   if(!user) throw new Error('sign_in_required');
+  const token=await user.getIdToken();
   let subscription=await registration.pushManager.getSubscription();
   let created=false;
+  if(subscription && !sameApplicationKey(subscription,publicKey)) {
+    const removed=await fetch(endpoint+'/v1/subscription',{method:'DELETE',headers:{
+      'Authorization':'Bearer '+token,'Content-Type':'application/json'
+    },body:JSON.stringify({endpoint:subscription.endpoint})});
+    if(!removed.ok) throw new Error('registration_cleanup_failed');
+    await subscription.unsubscribe();
+    subscription=null;
+  }
   if(!subscription) {
     subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationKey(publicKey)});
     created=true;
   }
   try {
     const response=await fetch(endpoint+'/v1/subscription',{method:'POST',headers:{
-      'Authorization':'Bearer '+await user.getIdToken(),'Content-Type':'application/json'
+      'Authorization':'Bearer '+token,'Content-Type':'application/json'
     },body:JSON.stringify(subscription)});
     if(!response.ok) throw new Error('registration_failed');
     return subscription;

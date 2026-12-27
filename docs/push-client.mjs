@@ -54,3 +54,14 @@ export function schedulePushReminder(options,reminder) {
 export function cancelPushReminder(options,id) {
   return reminderRequest(options,'DELETE',{id});
 }
+
+
+export async function sendTestPush({auth,endpoint}) {
+  const user=auth.currentUser;
+  if(!user) throw new Error('sign_in_required');
+  const response=await fetch(endpoint+'/v1/test-send',{method:'POST',headers:{
+    Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'application/json'
+  },body:'{}'});
+  if(response.status===409) throw new Error('subscription_missing');
+  if(!response.ok) throw new Error('test_push_failed');
+}

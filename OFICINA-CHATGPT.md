@@ -42,11 +42,11 @@ El departamento de Desarrollo recibe fragmentos acotados del código público de
 
 El flujo previsto es:
 
-`Encargo → ejecución IA → entregable → aprobación del CEO → GitHub OIDC → sandbox aislado → pruebas → PR borrador → revisión humana → merge → despliegue`
+`Encargo → ejecución IA → entregable → aprobación del CEO → GitHub OIDC → sandbox aislado → pruebas → PR → revisión automatizada y de riesgo → merge autónomo (si cumple la política) → despliegue → verificación`
 
 El puente programado de GitHub Actions consulta únicamente entregables de Desarrollo aprobados. Se autentica con GitHub OIDC; no utiliza un PAT guardado en el repositorio. El sandbox solo admite cambios sobre archivos de texto existentes dentro de `docs/` y `office-web/`, aplica el diff y ejecuta comprobaciones antes de abrir un pull request en borrador.
 
-**No hay merge ni despliegue de producción automático desde la oficina.** En este repositorio, los cambios en `main` pueden activar Firebase Hosting o el despliegue del Worker. La revisión y publicación deben ser decisiones humanas explícitas.
+**La autorización permanente del CEO permite al agente fusionar y desplegar cambios de riesgo bajo o medio sin pedir permiso en cada ocasión**, siempre que el PR esté dentro del objetivo acordado, el diff sea limpio, todas las pruebas y protecciones pasen y exista una verificación posterior. Los cambios de alto riesgo (seguridad, autenticación, secretos, datos, migraciones destructivas, pagos, costes o infraestructura irreversible) siguen requiriendo autorización humana específica. Nunca se deben omitir las protecciones obligatorias de GitHub o del entorno. Si GitHub o el proveedor exige aprobación humana o el agente no tiene permisos, se detiene y se deja el paso preparado para que el CEO lo complete.
 
 ## Cómo usar la oficina
 
@@ -54,7 +54,7 @@ El puente programado de GitHub Actions consulta únicamente entregables de Desar
 2. Entra en **Agentes IA** y asigna un encargo concreto con resultado esperado y criterios de aceptación.
 3. Espera a que aparezca como **Esperando aprobación**. Revisa primero el entregable completo.
 4. Aprueba solo los entregables que quieras convertir en propuestas de trabajo. Para Desarrollo, el puente programado los recogerá y el sandbox intentará crear un PR borrador si el diff cumple la política.
-5. Revisa el PR y sus comprobaciones antes de decidir si se fusiona.
+5. El agente revisa el PR y sus comprobaciones. Si cumple la política de publicación autónoma, puede fusionarlo y desplegarlo; si detecta un riesgo reservado o un bloqueo de permisos, te pedirá intervención.
 
 No apruebes contenido que no hayas revisado. Una recomendación, un análisis o un diff propuesto no demuestran por sí mismos que el cambio se haya aplicado o probado.
 

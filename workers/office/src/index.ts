@@ -33,6 +33,7 @@ const FIREBASE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/ser
 const DEPARTMENTS: Department[] = ["direction", "development", "quality", "marketing", "strategy", "support"];
 const MAX_TASKS = 100;
 const MAX_DAILY_RUNS = 8;
+const MAX_EXECUTION_ATTEMPTS = 3;
 const MIN_RUN_INTERVAL_MS = 15 * 60 * 1000;
 
 function json(data: unknown, status: number, origin: string): Response {
@@ -292,11 +293,28 @@ export class OfficeAgent extends DurableObject<Env> {
     if (this.env.OFFICE_ENABLED !== "true") { await this.ctx.storage.deleteAlarm(); return; }
     if ((await this.ctx.storage.get<boolean>("paused")) === true) return;
     const now = Date.now();
-    // Recover a task left in "running" by an interrupted alarm invocation.
-    this.ctx.storage.sql.exec(
-      "UPDATE office_tasks SET status='queued', run_at=?, updated_at=?, last_error='Ejecución interrumpida; se reintentará.' WHERE status='running' AND updated_at < ?",
-      now + 60_000, now, now - 10 * 60_000
-    );
+    // Recover stale executions. Attempts are counted when a task is claimed,
+    // so an invocation that is interrupted still consumes one of its bounded attempts.
+    const staleTasks = this.ctx.storage.sql.exec<{id:string; attempts:number}>(
+      "SELECT id, attempts FROM office_tasks WHERE status='running' AND updated_at < ?",
+      now - 10 * 60_000
+    ).toArray();
+    for (const stale of staleTasks) {
+      const exhausted = stale.attempts >= MAX_EXECUTION_ATTEMPTS;
+      const status: TaskStatus = exhausted ? "failed" : "queued";
+      const errorText = exhausted
+        ? "La ejecución se ha interrumpido 3 veces. Se detiene para evitar reintentos infinitos; requiere revisión."
+        : "Ejecución interrumpida; se reintentará automáticamente.";
+      const recovered = this.ctx.storage.sql.exec(
+        "UPDATE office_tasks SET status=?, run_at=?, updated_at=?, last_error=? WHERE id=? AND status='running' AND updated_at < ?",
+        status, exhausted ? now : now + 60_000, now, errorText, stale.id, now - 10 * 60_000
+      );
+      if (recovered.rowsWritten === 1) {
+        this.event(stale.id, exhausted ? "failed" : "retry", exhausted
+          ? "La tarea agotó sus tres intentos por interrupción y necesita revisión."
+          : "La ejecución se interrumpió; se reintentará en un minuto.");
+      }
+    }
     const task = this.ctx.storage.sql.exec(
       "SELECT * FROM office_tasks WHERE status IN ('queued','scheduled') AND run_at <= ? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running') ORDER BY priority DESC, created_at ASC LIMIT 1", now
     ).toArray()[0] as unknown as TaskRow | undefined;
@@ -315,7 +333,7 @@ export class OfficeAgent extends DurableObject<Env> {
     }
     // Re-check after the cross-object budget await: pause/cancel/requeue may have interleaved.
     if ((await this.ctx.storage.get<boolean>("paused")) === true) return;
-    const claimed = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=? WHERE id=? AND status IN ('queued','scheduled') AND run_at<=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running')", now, task.id, now, task.updated_at);
+    const claimed = this.ctx.storage.sql.exec("UPDATE office_tasks SET status='running', attempts=attempts+1, updated_at=?, last_error=NULL WHERE id=? AND status IN ('queued','scheduled') AND run_at<=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM office_tasks WHERE status='running')", now, task.id, now, task.updated_at);
     if (claimed.rowsWritten !== 1) { await this.scheduleNext(); return; }
     this.event(task.id, "started", departmentLabel(task.department) + " ha empezado a trabajar.");
     // Persist a recovery wake-up before awaiting the external AI provider.
@@ -387,7 +405,7 @@ export class OfficeAgent extends DurableObject<Env> {
       // Never keep retrying a model that requires paid billing. Free-tier quota
       // exhaustion is deferred until the next UTC day; transient failures are bounded.
       const retryAt = paidModel ? failedAt : quota ? nextUtcDay(failedAt) : failedAt + Math.min(6, attempts) * 15 * 60 * 1000;
-      const nextStatus: TaskStatus = paidModel || (attempts >= 3 && !quota) ? "failed" : "queued";
+      const nextStatus: TaskStatus = paidModel || (attempts >= MAX_EXECUTION_ATTEMPTS && !quota) ? "failed" : "queued";
       const errorText = paidModel ? "El modelo requiere un plan de pago. Ejecución detenida para evitar costes." : quota ? "Cuota gratuita de IA agotada; se reintentará mañana." : "No se pudo completar; se reintentará automáticamente.";
       this.ctx.storage.sql.exec("UPDATE office_tasks SET status=?, run_at=?, updated_at=?, last_error=? WHERE id=?", nextStatus, retryAt, failedAt, errorText, task.id);
       this.event(task.id, nextStatus === "failed" ? "failed" : quota ? "quota_wait" : "retry", paidModel ? "Modelo de pago detectado: ejecución detenida." : nextStatus === "failed" ? "La tarea ha fallado tras tres intentos y requiere revisión." : quota ? "La cuota gratuita de IA está agotada; se reintentará mañana." : "Ha habido un error temporal; se programará un reintento.");

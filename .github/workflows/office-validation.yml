@@ -42,6 +42,11 @@ jobs:
           test "$code" = 403
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' http://127.0.0.1:8787/api/office)
           test "$code" = 503
+          # The internal GitHub bridge must fail closed without an OIDC token.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/internal/github/development)
+          test "$code" = 401
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer not-a-jwt' http://127.0.0.1:8787/internal/github/development)
+          test "$code" = 401
           # Without the owner secret, fail closed. Production deploy smoke checks 401 with secret configured.
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://rumbo-ceo-office.rummbo-app.workers.dev' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:8787/api/office)
           test "$code" = 204

@@ -1,49 +1,69 @@
-# Oficina de Rumbo desde ChatGPT
+# Oficina CEO de Rumbo
 
-## Qué es y dónde se entra
+## Acceso
 
-La oficina operativa se utiliza desde ChatGPT, con la sesión de ChatGPT del fundador. El repositorio de trabajo es [ppovedar11-source/RUMBO](https://github.com/ppovedar11-source/RUMBO).
+La oficina de dirección tiene un panel web privado:
 
-No hay una segunda página web que pida una contraseña de Rumbo. ChatGPT es la interfaz de trabajo y la conexión autorizada de GitHub proporciona acceso al repositorio. La disponibilidad de las acciones depende de que la integración de GitHub esté conectada y tenga permisos para el repositorio.
+- **Oficina CEO:** https://rumbo-ceo-office.rummbo-app.workers.dev
+- **Aplicación Rumbo:** https://rummbo.web.app
+- **Repositorio:** https://github.com/ppovedar11-source/RUMBO
+- **Propuestas de código:** https://github.com/ppovedar11-source/RUMBO/pulls
+- **Ejecuciones automáticas:** https://github.com/ppovedar11-source/RUMBO/actions
 
-**Importante:** una página alojada en Cloudflare no puede inventar un botón «Entrar con ChatGPT». El inicio de sesión web de OpenAI requiere que la aplicación esté autorizada para utilizar esa modalidad. La autenticación de una conexión MCP de GitHub desde ChatGPT tampoco equivale a habilitar el inicio de sesión de ChatGPT en una web independiente.
+El panel CEO utiliza Firebase Authentication (correo y contraseña o Google) y la API privada de Cloudflare Workers. Solo puede entrar el correo verificado configurado como propietario mediante el secreto `OFFICE_ADMIN_EMAIL`. No crees una cuenta nueva ni compartas contraseñas, tokens o códigos de acceso.
 
-## Qué puede hacer el flujo de trabajo
+**El acceso a la oficina no es “Entrar con ChatGPT”.** La sesión de ChatGPT, la sesión Firebase y la autorización de GitHub son identidades distintas. Una web externa no debe fingir ser un cliente OAuth oficial de OpenAI.
 
-Cuando la integración de GitHub está disponible, el agente puede:
+## Departamentos y trabajo automático
 
-- Inspeccionar archivos, ramas, commits, incidencias, PR y CI.
-- Crear ramas y modificar archivos del repositorio.
-- Preparar cambios reales y abrir Pull Requests.
-- Revisar resultados de GitHub Actions y corregir fallos de código.
-- Mantener documentación, pruebas y un registro de decisiones.
+La oficina dispone de seis departamentos:
 
-El agente debe seguir las reglas de [AGENTS.md](AGENTS.md).
+1. Dirección: prioridades, decisiones y hoja de ruta.
+2. Desarrollo: análisis del código real y propuestas de cambios pequeños.
+3. Calidad: riesgos, pruebas y fiabilidad.
+4. Marketing: marca, comunicación y crecimiento orgánico.
+5. Estrategia: investigación y priorización.
+6. Atención: experiencia, feedback y soporte.
 
-## Qué no debe prometer
+El panel permite crear encargos puntuales o recurrentes, ver la actividad, consultar entregables, aprobarlos, cancelar/reintentar tareas y pausar o reanudar el servicio.
 
-- No es un proceso que esté ejecutándose de forma continua dentro de esta página.
-- Una tarea programada de ChatGPT puede revisar y avanzar trabajo cuando se ejecute, pero no equivale a un agente 24/7 ni garantiza ejecución ininterrumpida.
-- GitHub Actions ejecuta CI y despliegues configurados, pero no genera por sí mismo cambios de código con IA.
-- No se debe consumir una API de pago ni desplegar un modelo remoto sin autorización y control de costes.
-- El plan de ChatGPT no es una API gratuita e ilimitada para Workers o aplicaciones externas.
+Los encargos y entregables se guardan en Durable Objects de Cloudflare, separados por UID Firebase. Las alarmas persistentes del Worker permiten ejecutar tareas programadas aunque el navegador esté cerrado. La interfaz consulta el estado de la API cada 30 segundos mientras está abierta.
 
-## Ciclo de trabajo seguro
+## Presupuesto y límites
 
-`ChatGPT → GitHub branch → cambios de código → GitHub Actions/CI → Pull Request → revisión humana → main → despliegue`
+- Modelo configurado: GLM-4.7 Flash mediante Workers AI.
+- Límite interno de la oficina: 8 ejecuciones de IA por día UTC y un intervalo mínimo de 15 minutos.
+- La oficina no tiene un proveedor de pago alternativo: si se agota la cuota o el proveedor rechaza una ejecución, el trabajo se aplaza o se marca para revisión.
+- El límite interno es un control de la aplicación, **no un tope de facturación de Cloudflare** ni una garantía absoluta de coste cero. La cuota incluida depende del plan y del consumo total de la cuenta. No cambies a un plan de pago ni añadas APIs comerciales para resolver un límite.
 
-Los cambios del agente se mantienen fuera de `main`. En este repositorio, los pushes a `main` pueden activar el despliegue de Firebase Hosting, por lo que la fusión a `main` es una acción de publicación y requiere aprobación humana.
+## Flujo de programación de código
 
-## Cómo pedir trabajo a la oficina
+El departamento de Desarrollo recibe fragmentos acotados del código público de Rumbo y puede proponer un diff de un único archivo. Un entregable de IA **no cambia el repositorio por sí solo**.
 
-En ChatGPT, con GitHub conectado, una instrucción útil es:
+El flujo previsto es:
 
-> Continúa Rumbo. Inspecciona primero main, los PR y las pruebas actuales. Elige la mejora de mayor valor que puedas completar con seguridad. Implementa el cambio en una rama nueva, ejecuta las pruebas reales y abre un PR. No hagas merge ni despliegues. Informa de los resultados y de cualquier bloqueo.
+`Encargo → ejecución IA → entregable → aprobación del CEO → GitHub OIDC → sandbox aislado → pruebas → PR borrador → revisión humana → merge → despliegue`
 
-Para una tarea concreta, indicar el resultado esperado y los criterios de aceptación. El agente debe hacer preguntas solo cuando falte una decisión imprescindible.
+El puente programado de GitHub Actions consulta únicamente entregables de Desarrollo aprobados. Se autentica con GitHub OIDC; no utiliza un PAT guardado en el repositorio. El sandbox solo admite cambios sobre archivos de texto existentes dentro de `docs/` y `office-web/`, aplica el diff y ejecuta comprobaciones antes de abrir un pull request en borrador.
 
-## Estado de la integración de identidad
+**No hay merge ni despliegue de producción automático desde la oficina.** En este repositorio, los cambios en `main` pueden activar Firebase Hosting o el despliegue del Worker. La revisión y publicación deben ser decisiones humanas explícitas.
 
-La identidad usada para entrar en ChatGPT es la cuenta de ChatGPT del usuario. La conexión de GitHub es una autorización independiente para que ChatGPT trabaje con el repositorio. No se almacena la contraseña de ChatGPT en Rumbo ni se copia a Firebase.
+## Cómo usar la oficina
 
-Una futura oficina web independiente con inicio de sesión oficial de ChatGPT queda condicionada a la disponibilidad y autorización de OpenAI para esa aplicación. No se debe publicar como operativa hasta completar OAuth oficial, pruebas de seguridad y pruebas de extremo a extremo.
+1. Abre la Oficina CEO e inicia sesión con la cuenta propietaria ya autorizada.
+2. Entra en **Agentes IA** y asigna un encargo concreto con resultado esperado y criterios de aceptación.
+3. Espera a que aparezca como **Esperando aprobación**. Revisa primero el entregable completo.
+4. Aprueba solo los entregables que quieras convertir en propuestas de trabajo. Para Desarrollo, el puente programado los recogerá y el sandbox intentará crear un PR borrador si el diff cumple la política.
+5. Revisa el PR y sus comprobaciones antes de decidir si se fusiona.
+
+No apruebes contenido que no hayas revisado. Una recomendación, un análisis o un diff propuesto no demuestran por sí mismos que el cambio se haya aplicado o probado.
+
+## Límites conocidos y validación pendiente
+
+- Los recordatorios de Rumbo se comprueban mientras la aplicación está abierta. No se garantiza una notificación push con la app cerrada.
+- La estructura visual 3D y las tareas personales del dashboard se guardan en el navegador; los encargos y entregables de agentes se guardan en el backend.
+- Los horarios de GitHub Actions son programados y pueden retrasarse; no garantizan ejecución ininterrumpida al segundo.
+- Las pruebas automáticas del panel usan fixtures para simular Firebase y la API. No sustituyen una prueba de inicio de sesión con la cuenta real del propietario.
+- Antes de declarar la oficina plenamente operativa hay que ejecutar con la cuenta real una entrega de Desarrollo aprobada y comprobar el recorrido completo hasta un PR borrador, además de verificar alarmas persistentes y aislamiento entre cuentas.
+
+Nunca compartas secretos o credenciales para facilitar estas pruebas. Si falta una autorización, debe indicarse como bloqueo y no simularse.

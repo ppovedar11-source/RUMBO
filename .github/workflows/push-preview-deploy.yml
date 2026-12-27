@@ -25,7 +25,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+      - name: Resolve Cloudflare account without exposing credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts > /tmp/rumbo-cf-accounts.json
+            CLOUDFLARE_ACCOUNT_ID=$(node -e 'const r=require("/tmp/rumbo-cf-accounts.json");if(!r.success||r.result.length!==1)process.exit(1);process.stdout.write(r.result[0].id)')
+          fi
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
       - run: npm install --ignore-scripts
       - name: Run prototype tests
         run: node --test ../../tests/push-*.test.mjs

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Script,runInNewContext } from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import { scheduleReminder,cancelReminder } from '../workers/push/src/reminders.mjs';
+import { sendTestPush } from '../workers/push/src/dispatch.mjs';
 
 test('all classic inline application scripts parse and push integration is wired',async()=>{
  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
@@ -11,6 +12,8 @@ test('all classic inline application scripts parse and push integration is wired
  assert.ok(scripts.length>0);
  for(const script of scripts)new Script(script);
  assert.match(html,/enableBackgroundPush/);
+ assert.match(html,/Probar push real/);
+ assert.match(html,/sendTestPush/);
  assert.match(html,/push-config\.js/);
  assert.match(html,/url:'\/#hoy'/);
 });
@@ -62,4 +65,38 @@ test('first-run notification prompt is one-time, explicit and user-controlled',a
  assert.match(html,/window\.rumboRequestNotifications\(\)/);
  assert.match(html,/document\.getElementById\('push-accept'\)\.onclick=\(\)=>\{window\.rumboGuideModal\.close\(\);window\.rumboRequestNotifications\(\)\}/);
  assert.match(html,/enableNotifications:async\(\)=>\{[\s\S]*Notification\.requestPermission\(\)/);
+});
+
+
+test('real test push only targets the authenticated user subscription',async()=>{
+ let queriedUid=null,sent=null,deleted=false;
+ const db={prepare(sql){return{bind(...args){return{
+  async first(){queriedUid=args[0];return {endpoint:'https://fcm.googleapis.com/fcm/send/test-device',p256dh:'key',auth:'auth'}},
+  async run(){deleted=true;return {success:true}}
+ }}}}};
+ const result=await sendTestPush(db,'user-a',{publicKey:'public',privateKey:'private',subject:'https://preview.example'},async(sub,payload)=>{
+  sent={sub,payload};return {ok:true,status:201,expired:false};
+ });
+ assert.equal(queriedUid,'user-a');
+ assert.equal(result.ok,true);
+ assert.equal(sent.payload.id,'push-test');
+ assert.match(sent.payload.body,/desde el servidor/);
+ assert.equal(deleted,false);
+});
+test('real test push handles missing subscriptions without sending',async()=>{
+ let sent=false;
+ const db={prepare(){return{bind(){return{async first(){return null}}}}}};
+ const result=await sendTestPush(db,'user-a',{},async()=>{sent=true;return{ok:true}});
+ assert.deepEqual(result,{ok:false,reason:'no_subscription'});
+ assert.equal(sent,false);
+});
+test('expired real test push removes only that user subscription',async()=>{
+ let deletedArgs=null;
+ const db={prepare(sql){return{bind(...args){return{
+  async first(){return {endpoint:'https://fcm.googleapis.com/fcm/send/expired',p256dh:'key',auth:'auth'}},
+  async run(){deletedArgs=args;return {success:true}}
+ }}}}};
+ const result=await sendTestPush(db,'user-a',{},async()=>({ok:false,expired:true,status:410}));
+ assert.equal(result.reason,'delivery_failed');
+ assert.deepEqual(deletedArgs,['https://fcm.googleapis.com/fcm/send/expired','user-a']);
 });

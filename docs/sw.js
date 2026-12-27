@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v29";
+const CACHE_NAME = "rumbo-shell-v30";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
+  "./push-badge.svg",
   "./motion.css?v=20261224-1",
   "./motion.js?v=20261224-1",
   "./pwa-install.js"
@@ -135,7 +136,7 @@ self.addEventListener("push", event => {
     const tag = typeof payload.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(payload.id)
       ? "rumbo-" + payload.id : undefined;
     await self.registration.showNotification(title, {
-      body, tag, icon: "./icon-192.png", badge: "./icon-192.png",
+      body, tag, icon: "./icon-192.png", badge: "./push-badge.svg",
       data: { url: target }
     });
   })());

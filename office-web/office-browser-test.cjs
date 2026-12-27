@@ -45,22 +45,27 @@ const assert = require('node:assert/strict');
    body:`
     globalThis.__officeAuthTest = {callbacks:[],calls:[]};
     const testUser = {getIdToken: async () => 'office-test-token'};
+    const setTestUser = user => {
+     if(user)localStorage.setItem('rumbo-office-auth-test','1');
+     else localStorage.removeItem('rumbo-office-auth-test');
+     globalThis.__officeAuthTest.callbacks[0]?.(user);
+    };
     export const getAuth = () => ({});
     export const signInWithEmailAndPassword = async (_auth,email,password) => {
      globalThis.__officeAuthTest.calls.push({method:'password',email,password});
-     globalThis.__officeAuthTest.callbacks[0]?.(testUser);
+     setTestUser(testUser);
     };
     export const signInWithPopup = async (_auth) => {
      globalThis.__officeAuthTest.calls.push({method:'google'});
-     globalThis.__officeAuthTest.callbacks[0]?.(testUser);
+     setTestUser(testUser);
     };
     export class GoogleAuthProvider {}
     export const signOut = async () => {
-     globalThis.__officeAuthTest.callbacks[0]?.(null);
+     setTestUser(null);
     };
     export const onAuthStateChanged = (_auth, callback) => {
      globalThis.__officeAuthTest.callbacks.push(callback);
-     queueMicrotask(() => callback(null));
+     queueMicrotask(() => callback(localStorage.getItem('rumbo-office-auth-test')==='1'?testUser:null));
      return () => {};
     };
    `

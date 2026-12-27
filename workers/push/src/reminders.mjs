@@ -15,7 +15,7 @@ export async function scheduleReminder(db,uid,v,now=Date.now()) {
   const item=parseReminder(v,now);
   if(!item) return false;
   const r=await db.prepare(`INSERT INTO push_reminders(id,user_id,kind,due_at,payload,state,attempts,created_at,updated_at)
-    VALUES(?,?,?,?,?,'pending',0,?,?) ON CONFLICT(id) DO NOTHING`)
+    VALUES(?,?,?,?,?,'pending',0,?,?) ON CONFLICT(user_id,id) DO NOTHING`)
     .bind(item.id,uid,item.kind,item.dueAt,item.payload,now,now).run();
   if(!r.success) throw new Error('storage');
   return r.meta.changes===1;

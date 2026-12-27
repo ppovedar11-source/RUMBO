@@ -116,6 +116,9 @@ const assert = require('node:assert/strict');
   assert.match(await dashboard.locator('#op-budget').innerText(),/quedan 6/);
   await dashboard.locator('[data-view="overview"]').click();
   await dashboard.waitForFunction(()=>document.getElementById('office-health')?.textContent==='Activa');
+  await dashboard.locator('#development-percent').getByText('71%').waitFor();
+  assert.match(await dashboard.locator('#development-gauge').getAttribute('aria-label'),/71 por ciento/);
+  assert.match(await dashboard.locator('#development-encouragement').innerText(),/Rumbo|construir|paso/i);
   await dashboard.locator('[data-view="operations"]').click();
 
   await dashboard.locator('[data-op="delivery"][data-id="task-review"]').click();
@@ -145,6 +148,7 @@ const assert = require('node:assert/strict');
   await dashboard.locator('[data-task-status="phase-office"]').selectOption('in-progress');
   await dashboard.locator('#cards-in-progress').getByText('Revisar y pulir Rumbo CEO Office',{exact:true}).waitFor();
   assert.equal(Number(await dashboard.locator('#count-pending').innerText()),pendingBefore-1);
+  assert.equal(await dashboard.locator('#development-percent').innerText(),'71%','Product progress must not change when roadmap task statuses change.');
   await dashboard.locator('#task-input').fill('Revisar propuestas de desarrollo');
   await dashboard.locator('#task-dept').selectOption({label:'Dirección'});
   await dashboard.locator('#task-form button[type=submit]').click();

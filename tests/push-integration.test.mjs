@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { Script } from 'node:vm';
+import { DatabaseSync } from 'node:sqlite';
+import { scheduleReminder,cancelReminder } from '../workers/push/src/reminders.mjs';
+
+test('all classic inline application scripts parse and push integration is wired',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ const scripts=[...html.matchAll(/<script(?![^>]*type=["']module["'])[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(Boolean);
+ assert.ok(scripts.length>0);
+ for(const script of scripts)new Script(script);
+ assert.match(html,/enableBackgroundPush/);
+ assert.match(html,/push-config\.js/);
+ assert.match(html,/url:'\/#hoy'/);
+});
+test('real SQLite migrations support idempotent and tenant-isolated reminders',async()=>{
+ const sqlite=new DatabaseSync(':memory:');
+ for(const name of ['0001_push.sql','0002_delivery_receipts.sql'])sqlite.exec(await readFile(new URL('../workers/push/migrations/'+name,import.meta.url),'utf8'));
+ const db={prepare(sql){return{bind(...args){return{async run(){const r=sqlite.prepare(sql).run(...args);return{success:true,meta:{changes:Number(r.changes)}}},async first(){return sqlite.prepare(sql).get(...args)}}}}}};
+ const now=Date.now(),v={id:'task-1',kind:'agenda',dueAt:now+60000,body:'Aviso',url:'/#hoy'};
+ assert.equal(await scheduleReminder(db,'a',v,now),true);
+ assert.equal(await scheduleReminder(db,'a',v,now),true);
+ assert.equal(await scheduleReminder(db,'b',v,now),true);
+ assert.equal(await scheduleReminder(db,'a',{...v,body:'Distinto'},now),false);
+ assert.equal(await cancelReminder(db,'a','task-1',now),true);
+ assert.equal(sqlite.prepare("SELECT state FROM push_reminders WHERE user_id='b'").get().state,'pending');
+ sqlite.close();
+});

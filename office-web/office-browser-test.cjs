@@ -116,7 +116,7 @@ const assert = require('node:assert/strict');
   assert.match(await dashboard.locator('#op-budget').innerText(),/quedan 6/);
   await dashboard.locator('[data-view="overview"]').click();
   await dashboard.waitForFunction(()=>document.getElementById('office-health')?.textContent==='Activa');
-  await dashboard.locator('#development-percent').getByText('71%').waitFor();
+  await dashboard.waitForFunction(()=>document.getElementById('development-percent')?.textContent==='71%');
   assert.match(await dashboard.locator('#development-gauge').getAttribute('aria-label'),/71 por ciento/);
   assert.match(await dashboard.locator('#development-encouragement').innerText(),/Rumbo|construir|paso/i);
   await dashboard.locator('[data-view="operations"]').click();

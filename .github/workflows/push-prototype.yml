@@ -8,6 +8,8 @@ on:
       - 'docs/push-client.mjs'
       - 'tests/push-*.test.mjs'
       - '.github/workflows/push-prototype.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm install --prefix workers/push --ignore-scripts
       - run: node --check workers/push/src/index.mjs
       - run: node --check workers/push/src/auth.mjs
       - run: node --check workers/push/src/dispatch.mjs

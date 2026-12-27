@@ -35,3 +35,26 @@ test('sender reports expired endpoint without retrying',async()=>{
   });
   assert.equal(calls,1);assert.equal(result.expired,true);
 });
+
+test('recipient decrypts encrypted payload using RFC 8291 derivation',async()=>{
+  const receiver=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const pub=new Uint8Array(await crypto.subtle.exportKey('raw',receiver.publicKey));
+  const auth=crypto.getRandomValues(new Uint8Array(16));
+  const record=await encryptPush({p256dh:b64(pub),auth:b64(auth)},'{"title":"Rumbo"}');
+  const salt=record.slice(0,16), sender=record.slice(21,86), ciphertext=record.slice(86);
+  const remote=await crypto.subtle.importKey('raw',sender,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const secret=await crypto.subtle.deriveBits({name:'ECDH',public:remote},receiver.privateKey,256);
+  const enc=s=>new TextEncoder().encode(s);
+  const join=(...parts)=>Buffer.concat(parts.map(p=>Buffer.from(p)));
+  const hkdf=async(ikm,salt,info,n)=>{
+    const key=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);
+    return crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},key,n*8);
+  };
+  const ikm=await hkdf(secret,auth,join(enc('WebPush: info\0'),pub,sender),32);
+  const cek=await hkdf(ikm,salt,enc('Content-Encoding: aes128gcm\0'),16);
+  const nonce=await hkdf(ikm,salt,enc('Content-Encoding: nonce\0'),12);
+  const key=await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['decrypt']);
+  const plaintext=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:nonce},key,ciphertext));
+  assert.equal(plaintext.at(-1),2);
+  assert.equal(new TextDecoder().decode(plaintext.slice(0,-1)),'{"title":"Rumbo"}');
+});

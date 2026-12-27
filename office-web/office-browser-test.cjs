@@ -152,7 +152,7 @@ const assert = require('node:assert/strict');
   await dashboard.reload();
   await dashboard.locator('#office-shell').waitFor({state:'visible'});
   await dashboard.locator('[data-view="tasks"]').click();
-  await dashboard.locator('#cards-pending').getByText('Revisar propuestas de desarrollo').waitFor();
+  await dashboard.locator('#cards-pending').getByText('Revisar propuestas de desarrollo',{exact:true}).waitFor();
   assert.equal(await dashboard.locator('#count-in-progress').innerText(),'2');
   await dashboard.locator('[data-view="operations"]').click();
   await dashboard.locator('#op-logout').click();

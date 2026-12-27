@@ -17,7 +17,7 @@ CREATE TABLE push_subscriptions (
 CREATE INDEX push_subscriptions_user ON push_subscriptions(user_id);
 
 CREATE TABLE push_reminders (
-  id TEXT PRIMARY KEY NOT NULL,
+  id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   kind TEXT NOT NULL CHECK(kind IN ('agenda','habit','summary')),
   due_at INTEGER NOT NULL,
@@ -27,6 +27,6 @@ CREATE TABLE push_reminders (
   lease_until INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  UNIQUE(user_id, kind, id)
+  PRIMARY KEY(user_id, id)
 );
 CREATE INDEX push_reminders_due ON push_reminders(state,due_at);

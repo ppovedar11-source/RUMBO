@@ -42,19 +42,19 @@ jobs:
       - run: npm install --ignore-scripts
       - name: Run prototype tests
         run: node --test ../../tests/push-*.test.mjs
-      - name: Generate preview-only VAPID key
+      - name: Read stable public VAPID key from preview client config
         run: |
-          node --input-type=module -e '
-            import {generateKeyPairSync} from "node:crypto";
-            import {writeFileSync} from "node:fs";
-            const {privateKey}=generateKeyPairSync("ec",{namedCurve:"prime256v1"});
-            const j=privateKey.export({format:"jwk"});
-            const pub=Buffer.concat([Buffer.from([4]),Buffer.from(j.x,"base64url"),Buffer.from(j.y,"base64url")]).toString("base64url");
-            console.log("::add-mask::"+j.d);
-            writeFileSync("/tmp/rumbo-vapid-private",j.d,{mode:0o600});
-            writeFileSync("/tmp/rumbo-vapid-public",pub);
-          '
-          PUBLIC_KEY=$(cat /tmp/rumbo-vapid-public)
+          PUBLIC_KEY=$(node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const source=readFileSync("../../docs/push-config.js","utf8");
+            const match=source.match(/publicKey:\\s*'([^']+)'/);
+            if(!match) process.exit(1);
+            process.stdout.write(match[1]);
+          ')
+          test -n "$PUBLIC_KEY"
+          echo "PUBLIC_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"
+      - name: Write preview Worker configuration
+        run: |
           cat > wrangler.preview.toml <<EOF
           name = "rumbo-push-preview"
           main = "src/index.mjs"
@@ -73,8 +73,6 @@ jobs:
           EOF
       - name: Deploy isolated Worker without cron
         run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
-      - name: Store private key as Worker secret
-        run: cat /tmp/rumbo-vapid-private | npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY --config wrangler.preview.toml
       - name: Verify CORS and authentication boundary
         run: |
           for i in {1..10}; do
@@ -83,12 +81,14 @@ jobs:
             sleep 3
           done
           auth=$(curl -sS -o /tmp/push-auth -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/subscription" || true)
+          test_auth=$(curl -sS -o /tmp/push-test-auth -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/test-send" || true)
           foreign=$(curl -sS -o /tmp/push-foreign -w '%{http_code}' -H 'Origin: https://example.com' "$PUSH_ENDPOINT/v1/subscription" || true)
-          echo "HTTP checks: preflight=$preflight unauthenticated=$auth foreign=$foreign"
+          echo "HTTP checks: preflight=$preflight unauthenticated=$auth test-send-unauthenticated=$test_auth foreign=$foreign"
           [ "$preflight" = 204 ] || { head -c 300 /tmp/push-preflight; exit 1; }
           [ "$auth" = 401 ] || { head -c 300 /tmp/push-auth; exit 1; }
+          [ "$test_auth" = 401 ] || { head -c 300 /tmp/push-test-auth; exit 1; }
           [ "$foreign" = 403 ] || { head -c 300 /tmp/push-foreign; exit 1; }
       - name: Publish public preview configuration
         run: |
           echo "Endpoint: $PUSH_ENDPOINT" >> "$GITHUB_STEP_SUMMARY"
-          echo "Public VAPID key: $(cat /tmp/rumbo-vapid-public)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Public VAPID key: $PUBLIC_KEY" >> "$GITHUB_STEP_SUMMARY"

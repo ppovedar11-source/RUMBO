@@ -128,6 +128,10 @@ const assert = require('node:assert/strict');
   await dashboard.locator('#op-instructions').fill('Crear una tarea de prueba para validar el flujo del panel.');
   await dashboard.locator('#op-task-form button.primary').click();
   await dashboard.locator('#op-tasks').getByText('Preparar prueba del equipo').waitFor();
+   const queuedCard=dashboard.locator('#op-tasks article').filter({hasText:'Preparar prueba del equipo'});
+   assert.equal(await queuedCard.getByRole('button',{name:'Ya está en cola'}).isDisabled(),true);
+   assert.equal(await queuedCard.getByRole('button',{name:'Aceptar y ejecutar'}).count(),0);
+   assert.match(await queuedCard.innerText(),/Esperando turno/);
 
   await dashboard.locator('#op-pause').click();
   await dashboard.waitForFunction(()=>document.getElementById('op-status')?.textContent.includes('Oficina pausada'));

@@ -25,7 +25,8 @@ jobs:
       - run: node --check workers/push/src/index.mjs
       - run: node --check workers/push/src/auth.mjs
       - run: node --check workers/push/src/dispatch.mjs
+      - run: node --check workers/push/src/reminders.mjs
       - run: node --check workers/push/src/webpush.mjs
       - run: node --check workers/push/src/subscriptions.mjs
       - run: node --check docs/push-client.mjs
-      - run: node --test tests/push-sw.test.mjs tests/push-subscriptions.test.mjs tests/push-webpush.test.mjs
+      - run: node --test tests/push-*.test.mjs

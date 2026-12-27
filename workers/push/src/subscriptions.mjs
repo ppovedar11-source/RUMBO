@@ -3,7 +3,7 @@ function validKey(value, bytes) {
   if (typeof value !== 'string' || !b64url.test(value) || value.length % 4 === 1) return false;
   try {
     const decoded = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
-    return decoded.length === bytes;
+    return decoded.length === bytes && (bytes !== 65 || decoded.charCodeAt(0) === 4);
   } catch { return false; }
 }
 

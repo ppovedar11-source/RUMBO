@@ -1,6 +1,15 @@
 import { sendPush } from './webpush.mjs';
 import { allowedEndpoint } from './subscriptions.mjs';
 
+export function quietAt(policy,now) {
+  if(!policy?.start||!policy?.end||policy.start===policy.end)return false;
+  const minute=s=>{const [h,m]=s.split(':').map(Number);return h*60+m;};
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:policy.timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const current=Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);
+  const start=minute(policy.start),end=minute(policy.end);
+  return start<end?current>=start&&current<end:current>=start||current<end;
+}
+
 export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   // A preview-only allowlist prevents a temporary cron from processing unrelated reminders.
   const onlyId=config.onlyReminderId;
@@ -29,6 +38,14 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     let failed=false, transient=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
+      if(quietAt(payload.quiet,now)) {
+        const limit=payload.quiet.kind==='summary'?86400000:payload.quiet.kind==='habit'?43200000:3600000;
+        let next=now;
+        while(quietAt(payload.quiet,next)&&next-now<=limit)next+=60000;
+        const expired=next-now>limit;
+        await db.prepare("UPDATE push_reminders SET state=?,attempts=attempts-1,lease_until=NULL,due_at=?,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(expired?'cancelled':'pending',expired?now:next,now,item.id,item.user_id,now+60000).run();
+        summary.skipped++;continue;
+      }
       const subscriptions=await db.prepare(onlyId ? 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1' : 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
       const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
       const completed=new Set((receipts.results||[]).map(r=>r.endpoint));

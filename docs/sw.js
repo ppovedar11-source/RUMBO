@@ -137,7 +137,7 @@ self.addEventListener("push", event => {
     const tag = typeof payload.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(payload.id)
       ? "rumbo-" + payload.id : undefined;
     await self.registration.showNotification(title, {
-      body, tag, icon: "./push-icon.svg", badge: "./push-badge.svg",
+      body, tag, icon: "./icon.svg", badge: "./push-badge.svg",
       data: { url: target }
     });
   })());

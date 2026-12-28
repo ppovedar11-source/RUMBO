@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {parseReminder} from '../workers/push/src/reminders.mjs';
 import {allowedEndpoint} from '../workers/push/src/subscriptions.mjs';
 const now=1700000000000;

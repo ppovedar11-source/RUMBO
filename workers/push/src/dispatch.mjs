@@ -12,6 +12,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     lease_until=NULL,updated_at=? WHERE state='claimed' AND lease_until<?${filter}`).bind(now,...args).run();
   const due=await db.prepare(`SELECT id,user_id,payload FROM push_reminders
     WHERE state='pending' AND due_at<=? AND attempts<3${filter} ORDER BY due_at LIMIT 10`).bind(...args).all();
+  if(onlyId && (due.results||[]).length>1) throw new Error('ambiguous preview reminder');
   const summary={sent:0,failed:0,skipped:0};
   for(const item of due.results||[]) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,

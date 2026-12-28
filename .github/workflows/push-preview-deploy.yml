@@ -119,6 +119,9 @@ jobs:
           echo "::add-mask::$PREVIEW_DIAGNOSTICS_TOKEN"
           echo "PREVIEW_DIAGNOSTICS_TOKEN=$PREVIEW_DIAGNOSTICS_TOKEN" >> "$GITHUB_ENV"
           printf '%s' "$PREVIEW_DIAGNOSTICS_TOKEN" | npx --yes wrangler@4 secret put PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
+      - name: Deploy preview Worker with diagnostics secret
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Verify reminder and subscription before activating cron
         if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
         env:

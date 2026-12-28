@@ -79,6 +79,7 @@ jobs:
           VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
           VAPID_SUBJECT = "$PREVIEW_ORIGIN"
           ALLOW_TEST_PUSH = "true"
+          PREVIEW_REMINDER_ID = "ceo-preview-test-20261228"
           [[d1_databases]]
           binding = "DB"
           database_name = "rumbo-push-preview"

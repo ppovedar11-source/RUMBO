@@ -18,6 +18,11 @@ on:
       - 'workers/push/package.json'
   workflow_dispatch:
     inputs:
+      test_cron:
+        description: Temporarily activate cron for one isolated reminder (after quiet hours)
+        required: false
+        type: boolean
+        default: false
       reminder_id:
         description: Opaque preview reminder ID (leave empty for disabled sentinel)
         required: false
@@ -95,6 +100,27 @@ jobs:
           EOF
       - name: Deploy isolated Worker without cron
         run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
+      - name: Run bounded isolated cron and restore no-cron configuration
+        if: ${{ inputs.test_cron }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
+          NOW_HOUR=$(TZ=Europe/Madrid date +%H)
+          NOW_HOUR=$((10#$NOW_HOUR))
+          (( NOW_HOUR >= 8 && NOW_HOUR < 22 )) || { echo "Quiet hours: refusing activation"; exit 1; }
+          cp wrangler.preview.toml wrangler.no-cron.toml
+          cleanup() {
+            cp wrangler.no-cron.toml wrangler.preview.toml
+            npx --yes wrangler@4 deploy --config wrangler.preview.toml
+          }
+          trap cleanup EXIT
+          printf '\n[triggers]\ncrons = ["* * * * *"]\n' >> wrangler.preview.toml
+          npx --yes wrangler@4 deploy --config wrangler.preview.toml
+          sleep 180
+          cleanup
+          trap - EXIT
       - name: Verify CORS and authentication boundary
         run: |
           for i in {1..10}; do

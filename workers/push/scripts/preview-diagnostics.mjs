@@ -5,7 +5,7 @@ const id=process.env.TEST_ID;
 const mode=process.env.PREVIEW_CHECK_MODE;
 if(!endpoint||!origin||!token||!id||!['before','after'].includes(mode)) throw new Error('Missing preview diagnostic configuration');
 const response=await fetch(`${endpoint}/_preview/diagnostics`,{method:'POST',headers:{Origin:origin,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:'{}'});
-if(!response.ok) throw new Error(`Worker diagnostics HTTP ${response.status}`);
+if(!response.ok){const detail=await response.text();throw new Error(`Worker diagnostics HTTP ${response.status}: ${detail.slice(0,240)}`);}
 const payload=await response.json();
 if(!payload.ok||!payload.reminder) throw new Error('Worker diagnostics response was invalid');
 const row=payload.reminder;

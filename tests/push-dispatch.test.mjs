@@ -37,15 +37,15 @@ test('permanent failure is not retried',async()=>{
 
 test('preview allowlist scopes lease recovery and selection to one reminder',async()=>{
  const calls=[];
- const db={prepare(sql){return {bind(...args){calls.push({sql,args});return {async run(){return {success:true,meta:{changes:0}};},async all(){return {results:[]};}};}};}};
+ const db={prepare(sql){return {bind(...args){calls.push({sql,args});return {async run(){return {success:true,meta:{changes:0}};},async all(){return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[]};}};}};}};
  await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async()=>{throw Error('must not send');});
  assert.equal(calls.length,3);
  assert.match(calls[0].sql,/WHERE id=\? LIMIT 2/);
  assert.deepEqual(calls[0].args,['ceo-preview-test-20261228']);
- assert.match(calls[1].sql,/AND id=\?/);
- assert.deepEqual(calls[1].args,[1000,1000,'ceo-preview-test-20261228']);
- assert.match(calls[2].sql,/AND id=\?/);
- assert.deepEqual(calls[2].args,[1000,'ceo-preview-test-20261228']);
+ assert.match(calls[1].sql,/AND id=\? AND user_id=\?/);
+ assert.deepEqual(calls[1].args,[1000,1000,'ceo-preview-test-20261228','u']);
+ assert.match(calls[2].sql,/AND id=\? AND user_id=\?/);
+ assert.deepEqual(calls[2].args,[1000,'ceo-preview-test-20261228','u']);
  await assert.rejects(dispatchDue(db,{onlyReminderId:'invalid/id'},1000),/invalid reminder allowlist/);
 });
 

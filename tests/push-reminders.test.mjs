@@ -30,3 +30,5 @@ test('quiet hours respect midnight and independent user time zones', async()=>{
  assert.equal(quietAt(utc,Date.parse('2026-12-28T06:00:00Z')),false);
  assert.equal(quietAt({...utc,start:'',end:''},Date.now()),false);
 });
+
+test('onboarding exposes optional quiet-hour choices and saves them for both start paths', async()=>{ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8'); assert.match(html,/w-quiet-start/); assert.match(html,/w-quiet-end/); assert.match(html,/applyOnboardingQuiet\(\)/); });

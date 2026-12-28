@@ -62,7 +62,7 @@ export default {
     if(!await removeSubscription(env.DB,uid,value.endpoint)) return respond({error:'storage_error'},503);
     return respond({ok:true});
   },
-  async scheduled(controller,env,ctx) {
+  async scheduled(controller,env) {
     if(!env.DB || !env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) throw new Error('push configuration missing');
     if(env.ALLOW_TEST_PUSH==='true' && !env.PREVIEW_REMINDER_ID) throw new Error('preview reminder allowlist missing');
     if(env.ALLOW_TEST_PUSH==='true') {
@@ -71,6 +71,13 @@ export default {
     }
     const config={privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT};
     if(env.ALLOW_TEST_PUSH==='true') config.onlyReminderId=env.PREVIEW_REMINDER_ID;
-    ctx.waitUntil(dispatchDue(env.DB,config).then(result=>{ if(env.ALLOW_TEST_PUSH==='true') console.log('preview_dispatch',JSON.stringify(result)); return result; }).catch(error=>{ if(env.ALLOW_TEST_PUSH==='true') console.error('preview_dispatch_error',error?.message||'unknown'); throw error; }));
+    try {
+      const result=await dispatchDue(env.DB,config);
+      if(env.ALLOW_TEST_PUSH==='true') console.log('preview_dispatch',JSON.stringify({reminderId:env.PREVIEW_REMINDER_ID,scheduledAt:controller?.scheduledTime||Date.now(),...result}));
+      return result;
+    } catch(error) {
+      if(env.ALLOW_TEST_PUSH==='true') console.error('preview_dispatch_error',JSON.stringify({reminderId:env.PREVIEW_REMINDER_ID,message:error?.message||'unknown'}));
+      throw error;
+    }
   }
 };

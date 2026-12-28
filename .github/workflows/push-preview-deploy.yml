@@ -85,7 +85,7 @@ jobs:
         env:
           TEST_ID: ${{ inputs.reminder_id }}
         run: |
-          if [ -z "$TEST_ID" ] && [[ "${GITHUB_EVENT_NAME}" == push ]]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          if [ -z "$TEST_ID" ] && [[ "${GITHUB_EVENT_NAME}" == push || "${GITHUB_EVENT_NAME}" == pull_request || "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
           DIAGNOSTICS_EXPIRES_AT=$(( $(date +%s%3N) + 600000 ))

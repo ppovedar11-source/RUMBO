@@ -1,0 +1,66 @@
+name: Validate CEO Office frontend
+on:
+  pull_request:
+    paths:
+      - "office-web/**"
+      - ".github/workflows/office-web-validation.yml"
+  push:
+    branches:
+      - feat/push-service-worker
+    paths:
+      - "office-web/**"
+      - ".github/workflows/office-web-validation.yml"
+jobs:
+  validate-office-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate Office HTML and inline JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+                  self.duplicates = []
+                  self.inline = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      value = attrs["id"]
+                      if value in self.ids:
+                          self.duplicates.append(value)
+                      self.ids.add(value)
+                  if tag == "script" and "src" not in attrs:
+                      self.current = []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.inline.append("".join(self.current))
+                      self.current = None
+          source = Path("office-web/index.html").read_text(encoding="utf-8")
+          parser = Check()
+          parser.feed(source)
+          required = {"view-time", "time-state", "time-elapsed", "time-total", "time-target", "time-window", "time-start", "time-stop", "time-history"}
+          missing = sorted(required - parser.ids)
+          if missing:
+              raise SystemExit("Missing time-tracker elements: " + ", ".join(missing))
+          if parser.duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(sorted(set(parser.duplicates))))
+          if not parser.inline:
+              raise SystemExit("No inline application script found")
+          Path("/tmp/rumbo-office-inline.js").write_text("\\n".join(parser.inline), encoding="utf-8")
+          print(f"HTML structure OK; {len(parser.ids)} unique IDs; {len(parser.inline)} inline script(s)")
+          PY
+          node --check /tmp/rumbo-office-inline.js
+          echo "CEO Office frontend validation passed"

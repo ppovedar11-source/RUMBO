@@ -65,6 +65,10 @@ export default {
   async scheduled(controller,env,ctx) {
     if(!env.DB || !env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_SUBJECT) throw new Error('push configuration missing');
     if(env.ALLOW_TEST_PUSH==='true' && !env.PREVIEW_REMINDER_ID) throw new Error('preview reminder allowlist missing');
+    if(env.ALLOW_TEST_PUSH==='true') {
+      const expires=Number(env.PREVIEW_CRON_EXPIRES_AT);
+      if(!Number.isSafeInteger(expires) || expires<=Date.now()) return;
+    }
     const config={privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT};
     if(env.ALLOW_TEST_PUSH==='true') config.onlyReminderId=env.PREVIEW_REMINDER_ID;
     ctx.waitUntil(dispatchDue(env.DB,config));

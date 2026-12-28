@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       test_cron:
-        description: Temporarily activate cron for one isolated reminder (after quiet hours)
+        description: Temporarily activate cron for one isolated reminder (without time restriction)
         required: false
         type: boolean
         default: false
@@ -112,10 +112,6 @@ jobs:
           set -euo pipefail
           if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
-          NOW_HOUR=$(TZ=Europe/Madrid date +%H)
-          NOW_MINUTE=$(TZ=Europe/Madrid date +%M)
-          NOW_MINUTES=$((10#$NOW_HOUR * 60 + 10#$NOW_MINUTE))
-          (( NOW_MINUTES >= 480 && NOW_MINUTES < 1315 )) || { echo "Quiet hours: refusing activation"; exit 1; }
           cp wrangler.preview.toml wrangler.no-cron.toml
           cleanup() {
             cp wrangler.no-cron.toml wrangler.preview.toml

@@ -30,7 +30,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   const due=await db.prepare(`SELECT id,user_id,payload FROM push_reminders
     WHERE state='pending' AND due_at<=? AND attempts<3${filter} ORDER BY due_at LIMIT 10`).bind(...args).all();
   if(onlyId && (due.results||[]).length>1) throw new Error('ambiguous preview reminder');
-  const summary={sent:0,failed:0,skipped:0};
+  const summary={found:(due.results||[]).length,sent:0,failed:0,skipped:0,subscriptions:0,providerAccepted:0,providerRejected:0};
   for(const item of due.results||[]) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
       lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+60000,now,item.id,item.user_id).run();
@@ -52,6 +52,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
         summary.skipped++;continue;
       }
       const subscriptions=await db.prepare(onlyId ? 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1' : 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
+      summary.subscriptions+=(subscriptions.results||[]).length;
       const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
       const completed=new Set((receipts.results||[]).map(r=>r.endpoint));
       delivered=completed.size;
@@ -60,6 +61,8 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
         if(completed.has(sub.endpoint)) continue;
         try {
           const result=await sender(sub,payload,config);
+          if(result.ok) summary.providerAccepted++;
+          else summary.providerRejected++;
           if(result.expired) {
             await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,item.user_id).run();
           } else if(result.ok) {

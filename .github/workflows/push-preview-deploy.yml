@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/push-preview-deploy.yml'
       - 'workers/push/**'
+      - '.github/rumbo-sandbox/push-test-id.txt'
       - 'docs/push-client.mjs'
       - 'docs/push-config.js'
       - 'docs/index.html'
@@ -80,6 +81,7 @@ jobs:
         env:
           TEST_ID: ${{ inputs.reminder_id }}
         run: |
+          if [ -z "$TEST_ID" ] && [[ "${GITHUB_EVENT_NAME}" == push ]]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
           cat > wrangler.preview.toml <<EOF
@@ -102,11 +104,12 @@ jobs:
       - name: Deploy isolated Worker without cron
         run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Run bounded isolated cron and restore no-cron configuration
-        if: ${{ inputs.test_cron }}
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
         env:
           TEST_ID: ${{ inputs.reminder_id }}
         run: |
           set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
           NOW_HOUR=$(TZ=Europe/Madrid date +%H)
           NOW_MINUTE=$(TZ=Europe/Madrid date +%M)

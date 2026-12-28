@@ -8,7 +8,7 @@ const reply = (data,status=200) => Response.json(data,{status});
 export default {
   async fetch(request,env,ctx) {
     const origin=request.headers.get('Origin');
-    if (!origin || origin!==env.APP_ORIGIN) return reply({error:'forbidden'},403);
+    if (!origin || origin!==env.APP_ORIGIN) return reply({error:'forbidden',reason:'origin'},403);
     const headers={'Access-Control-Allow-Origin':origin,'Vary':'Origin'};
     const respond=(data,status=200)=>{
       const r=reply(data,status); for(const [k,v] of Object.entries(headers)) r.headers.set(k,v); return r;
@@ -20,7 +20,10 @@ export default {
     if(url.pathname==='/_preview/diagnostics') {
       const expected=env.PREVIEW_DIAGNOSTICS_TOKEN;
       const expires=Number(env.PREVIEW_CRON_EXPIRES_AT);
-      if(env.ALLOW_TEST_PUSH!=='true' || !expected || request.headers.get('Authorization')!==`Bearer ${expected}` || !Number.isSafeInteger(expires) || expires<=Date.now()) return respond({error:'forbidden'},403);
+      if(env.ALLOW_TEST_PUSH!=='true') return respond({error:'forbidden',reason:'preview_disabled'},403);
+      if(!expected) return respond({error:'diagnostics_secret_missing'},503);
+      if(request.headers.get('Authorization')!==`Bearer ${expected}`) return respond({error:'forbidden',reason:'diagnostics_token'},403);
+      if(!Number.isSafeInteger(expires) || expires<=Date.now()) return respond({error:'diagnostics_expired'},410);
       if(request.method!=='POST') return respond({error:'method'},405);
       const row=await env.DB.prepare(`SELECT r.id,r.state,r.due_at,r.attempts,
         (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id=r.user_id) AS subscriptions,

@@ -67,3 +67,24 @@ No apruebes contenido que no hayas revisado. Una recomendación, un análisis o 
 - Antes de declarar la oficina plenamente operativa hay que ejecutar con la cuenta real una entrega de Desarrollo aprobada y comprobar el recorrido completo hasta un PR borrador, además de verificar alarmas persistentes y aislamiento entre cuentas.
 
 Nunca compartas secretos o credenciales para facilitar estas pruebas. Si falta una autorización, debe indicarse como bloqueo y no simularse.
+
+
+## Prioridades de producto — notificaciones push (decisión 28/12/2026)
+
+Prioridad actual: terminar y validar las notificaciones push antes de avanzar con el diseño y desarrollo de la Oficina CEO. La sincronización y recuperación de sesiones de Deep Work entre dispositivos queda después de la Oficina.
+
+### Horas de silencio personalizadas
+
+Decisión aprobada: cada usuario elige sus propias horas de silencio durante el onboarding, sin imponer un horario universal. Debe poder modificarlas desde Ajustes o desactivarlas. El intervalo 02:00–06:00 es solo un ejemplo.
+
+Pendiente de implementar y validar:
+
+- [ ] Elegir voluntariamente el horario en el onboarding, con opción de no establecerlo.
+- [ ] Editarlo y desactivarlo desde Ajustes.
+- [ ] Guardar preferencias por usuario y sincronizarlas entre dispositivos.
+- [ ] Respetar el horario en el servidor push con la aplicación cerrada, usando la zona horaria del usuario y contemplando cambios de día y horario de verano.
+- [ ] Retrasar recordatorios ordinarios hasta el fin del silencio si siguen siendo útiles; cancelar los que ya no lo sean. Las excepciones voluntarias requieren validación específica.
+- [ ] Probar horarios distintos entre usuarios, intervalos que cruzan medianoche, silencio desactivado y cambios desde otro dispositivo.
+- [ ] Validar en un móvil real la primera entrega automática programada y la ausencia de entregas durante el silencio.
+
+Estado: decisión aprobada; no confundir con funcionalidad implementada ni validada. Mantener el entorno de pruebas aislado y sin modificar producción hasta autorización expresa.

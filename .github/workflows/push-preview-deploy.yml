@@ -96,6 +96,7 @@ jobs:
           VAPID_SUBJECT = "$PREVIEW_ORIGIN"
           ALLOW_TEST_PUSH = "true"
           PREVIEW_REMINDER_ID = "$TEST_ID"
+          PREVIEW_CRON_EXPIRES_AT = "0"
           [[d1_databases]]
           binding = "DB"
           database_name = "rumbo-push-preview"
@@ -121,6 +122,8 @@ jobs:
             npx --yes wrangler@4 deploy --config wrangler.preview.toml
           }
           trap cleanup EXIT
+          EXPIRES_AT=$(( $(date +%s%3N) + 240000 ))
+          sed -i "s/PREVIEW_CRON_EXPIRES_AT = \"0\"/PREVIEW_CRON_EXPIRES_AT = \"$EXPIRES_AT\"/" wrangler.preview.toml
           printf '\n[triggers]\ncrons = ["* * * * *"]\n' >> wrangler.preview.toml
           npx --yes wrangler@4 deploy --config wrangler.preview.toml
           sleep 180

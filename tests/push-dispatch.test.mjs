@@ -39,10 +39,26 @@ test('preview allowlist scopes lease recovery and selection to one reminder',asy
  const calls=[];
  const db={prepare(sql){return {bind(...args){calls.push({sql,args});return {async run(){return {success:true,meta:{changes:0}};},async all(){return {results:[]};}};}};}};
  await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async()=>{throw Error('must not send');});
- assert.equal(calls.length,2);
- assert.match(calls[0].sql,/AND id=\?/);
- assert.deepEqual(calls[0].args,[1000,1000,'ceo-preview-test-20261228']);
+ assert.equal(calls.length,3);
+ assert.match(calls[0].sql,/WHERE id=\? LIMIT 2/);
+ assert.deepEqual(calls[0].args,['ceo-preview-test-20261228']);
  assert.match(calls[1].sql,/AND id=\?/);
- assert.deepEqual(calls[1].args,[1000,'ceo-preview-test-20261228']);
+ assert.deepEqual(calls[1].args,[1000,1000,'ceo-preview-test-20261228']);
+ assert.match(calls[2].sql,/AND id=\?/);
+ assert.deepEqual(calls[2].args,[1000,'ceo-preview-test-20261228']);
  await assert.rejects(dispatchDue(db,{onlyReminderId:'invalid/id'},1000),/invalid reminder allowlist/);
+});
+
+test('ambiguous preview id aborts before any write or delivery',async()=>{
+ let writes=0, sends=0;
+ const db={prepare(){return {bind(){return {async all(){return {results:[{user_id:'a'},{user_id:'b'}]};},async run(){writes++;}};}};}};
+ await assert.rejects(dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async()=>{sends++;}),/ambiguous preview reminder/);
+ assert.equal(writes,0); assert.equal(sends,0);
+});
+test('preview sends only to latest subscription',async()=>{
+ const queries=[];const calls=[];
+ const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'latest'}]};return {results:[]};},async run(){return {meta:{changes:1}};}};}};}};
+ await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async sub=>{calls.push(sub.endpoint);return {ok:true,status:201};});
+ assert.deepEqual(calls,['latest']);
+ assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 1')));
 });

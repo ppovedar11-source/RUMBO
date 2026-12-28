@@ -18,3 +18,15 @@ test('only trusted browser push services may receive outbound requests',()=>{
  for(const u of ['https://evil.test/push','https://fcm.googleapis.com.evil.test/x','https://fcm.googleapis.com:444/x','http://fcm.googleapis.com/x'])
   assert.equal(allowedEndpoint(u),false);
 });
+
+// Personalized quiet-hour policy: half-open intervals and midnight rollover.
+test('quiet hours respect midnight and independent user time zones', async()=>{
+ const {quietAt}=await import('../workers/push/src/dispatch.mjs');
+ const madrid={start:'22:00',end:'08:00',timeZone:'Europe/Madrid'};
+ const utc={start:'02:00',end:'06:00',timeZone:'UTC'};
+ assert.equal(quietAt(madrid,Date.parse('2026-12-28T22:30:00Z')),true);
+ assert.equal(quietAt(madrid,Date.parse('2026-12-28T07:00:00Z')),false);
+ assert.equal(quietAt(utc,Date.parse('2026-12-28T03:00:00Z')),true);
+ assert.equal(quietAt(utc,Date.parse('2026-12-28T06:00:00Z')),false);
+ assert.equal(quietAt({...utc,start:'',end:''},Date.now()),false);
+});

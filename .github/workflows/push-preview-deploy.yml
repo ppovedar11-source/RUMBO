@@ -77,8 +77,9 @@ jobs:
           test -n "$PUBLIC_KEY"
           echo "PUBLIC_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"
       - name: Write preview Worker configuration
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
         run: |
-          TEST_ID='${{ inputs.reminder_id }}'
           if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
           cat > wrangler.preview.toml <<EOF

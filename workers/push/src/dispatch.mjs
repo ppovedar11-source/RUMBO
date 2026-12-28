@@ -38,6 +38,11 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     let failed=false, transient=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
+      const maxAge=payload.quiet?.kind==='summary'?86400000:payload.quiet?.kind==='habit'?43200000:3600000;
+      if(payload.quiet&&now-payload.quiet.originalDue>maxAge) {
+        await db.prepare("UPDATE push_reminders SET state='cancelled',lease_until=NULL,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(now,item.id,item.user_id,now+60000).run();
+        summary.skipped++;continue;
+      }
       if(quietAt(payload.quiet,now)) {
         const limit=payload.quiet.kind==='summary'?86400000:payload.quiet.kind==='habit'?43200000:3600000;
         let next=now;

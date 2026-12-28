@@ -12,9 +12,9 @@ export function parseReminder(v,now=Date.now()) {
   let quiet=null;
   if(v.quiet!==undefined) {
     const q=v.quiet;
-    if(!q||typeof q.start!=='string'||typeof q.end!=='string'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.end)||typeof q.timeZone!=='string'||q.timeZone.length>80) {
+    if(!q||typeof q.start!=='string'||typeof q.end!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.end)||typeof q.timeZone!=='string'||q.timeZone.length>80) {
       // Empty pairs explicitly disable silence.
-      if(typeof q?.start!=='string'||typeof q?.end!=='string'||(q.start!==''&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.start))||(q.end!==''&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.end))||typeof q.timeZone!=='string'||q.timeZone.length>80) return null;
+      if(typeof q?.start!=='string'||typeof q?.end!=='string'||(q.start!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.start))||(q.end!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.end))||typeof q.timeZone!=='string'||q.timeZone.length>80) return null;
     }
     try { new Intl.DateTimeFormat('en',{timeZone:q.timeZone}).format(now); } catch {return null;}
     quiet={start:q.start,end:q.end,timeZone:q.timeZone,originalDue:v.dueAt,kind:v.kind};

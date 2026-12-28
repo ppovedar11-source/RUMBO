@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v32";
+const CACHE_NAME = "rumbo-shell-v33";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   "./icon.svg",
   "./icon-maskable.svg",
   "./icon-180.png",
-  "./icon-192.png?v=32",
+  "./icon-maskable.svg?v=33",
   "./icon-512.png",
   "./push-badge.svg",
   "./motion.css?v=20261224-1",
@@ -130,7 +130,7 @@ self.addEventListener("push", event => {
     const target = pushTarget(payload.url);
     const tag = typeof payload.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(payload.id)
       ? "rumbo-" + payload.id : undefined;
-    const icon = new URL("./icon-192.png?v=32", self.registration.scope).href;
+    const icon = new URL("./icon-maskable.svg?v=33", self.registration.scope).href;
     const badge = new URL("./push-badge.svg?v=32", self.registration.scope).href;
     await self.registration.showNotification(title, {
       body, tag, icon, badge, data: { url: target }

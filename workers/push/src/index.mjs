@@ -17,6 +17,18 @@ export default {
       return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, DELETE','Access-Control-Allow-Headers':'Authorization, Content-Type'}});
     }
     const url=new URL(request.url);
+    if(url.pathname==='/_preview/diagnostics') {
+      const expected=env.PREVIEW_DIAGNOSTICS_TOKEN;
+      const expires=Number(env.PREVIEW_CRON_EXPIRES_AT);
+      if(env.ALLOW_TEST_PUSH!=='true' || !expected || request.headers.get('Authorization')!==`Bearer ${expected}` || !Number.isSafeInteger(expires) || expires<=Date.now()) return respond({error:'forbidden'},403);
+      if(request.method!=='POST') return respond({error:'method'},405);
+      const row=await env.DB.prepare(`SELECT r.id,r.state,r.due_at,r.attempts,
+        (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id=r.user_id) AS subscriptions,
+        (SELECT COUNT(*) FROM push_deliveries d WHERE d.user_id=r.user_id AND d.reminder_id=r.id) AS deliveries
+        FROM push_reminders r WHERE r.id=? LIMIT 1`).bind(env.PREVIEW_REMINDER_ID).first();
+      if(!row) return respond({error:'not_found'},404);
+      return respond({ok:true,reminder:row});
+    }
     if(!['/v1/subscription','/v1/reminder','/v1/test-send'].includes(url.pathname)) return respond({error:'not_found'},404);
     if(!['POST','DELETE'].includes(request.method)) return respond({error:'method'},405);
     if(!env.DB || !env.FIREBASE_PROJECT_ID) return respond({error:'unavailable'},503);

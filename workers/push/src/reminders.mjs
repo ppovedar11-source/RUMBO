@@ -12,12 +12,11 @@ export function parseReminder(v,now=Date.now()) {
   let quiet=null;
   if(v.quiet!==undefined) {
     const q=v.quiet;
-    if(!q||typeof q.start!=='string'||typeof q.end!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.end)||typeof q.timeZone!=='string'||q.timeZone.length>80) {
-      // Empty pairs explicitly disable silence.
-      if(typeof q?.start!=='string'||typeof q?.end!=='string'||(q.start!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.start))||(q.end!==''&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.end))||typeof q.timeZone!=='string'||q.timeZone.length>80) return null;
-    }
+    const validTime=x=>typeof x==='string' && (x==='' || /^([01]\d|2[0-3]):[0-5]\d$/.test(x));
+    if(!q || !validTime(q.start) || !validTime(q.end) || typeof q.timeZone!=='string' || !q.timeZone || q.timeZone.length>80) return null;
+    // An incomplete pair means silence is disabled, never a partial policy.
     try { new Intl.DateTimeFormat('en',{timeZone:q.timeZone}).format(now); } catch {return null;}
-    quiet={start:q.start,end:q.end,timeZone:q.timeZone,originalDue:v.dueAt,kind:v.kind};
+    quiet={start:q.start&&q.end?q.start:'',end:q.start&&q.end?q.end:'',timeZone:q.timeZone,originalDue:v.dueAt,kind:v.kind};
   }
   return {id:v.id,kind:v.kind,dueAt:v.dueAt,payload:JSON.stringify({id:v.id,title:v.title||'Rumbo',body:v.body,url:target,quiet})};
 }

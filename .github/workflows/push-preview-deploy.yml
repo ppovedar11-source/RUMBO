@@ -17,6 +17,9 @@ on:
       - 'tests/push-client.test.mjs'
       - 'tests/push-*.test.mjs'
       - 'workers/push/package.json'
+  pull_request:
+    branches: [main]
+    types: [labeled]
   workflow_dispatch:
     inputs:
       test_cron:
@@ -109,7 +112,7 @@ jobs:
       - name: Deploy isolated Worker without cron
         run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Install short-lived preview diagnostics secret
-        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
         run: |
           set -euo pipefail
           PREVIEW_DIAGNOSTICS_TOKEN=$(openssl rand -hex 32)
@@ -117,7 +120,7 @@ jobs:
           echo "PREVIEW_DIAGNOSTICS_TOKEN=$PREVIEW_DIAGNOSTICS_TOKEN" >> "$GITHUB_ENV"
           printf '%s' "$PREVIEW_DIAGNOSTICS_TOKEN" | npx --yes wrangler@4 secret put PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
       - name: Verify reminder and subscription before activating cron
-        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
         env:
           TEST_ID: ${{ inputs.reminder_id }}
           PREVIEW_CHECK_MODE: before
@@ -127,7 +130,7 @@ jobs:
           node scripts/preview-diagnostics.mjs
       - name: Activate isolated preview cron
         id: activate
-        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
         timeout-minutes: 3
         env:
           TEST_ID: ${{ inputs.reminder_id }}
@@ -141,11 +144,11 @@ jobs:
           sed -i 's/crons = \[\]/crons = ["* * * * *"]/' wrangler.preview.toml
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Wait for isolated reminder window
-        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
         timeout-minutes: 5
         run: sleep 240
       - name: Restore preview Worker without cron
-        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) }}
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) }}
         timeout-minutes: 3
         run: |
           set -euo pipefail
@@ -156,7 +159,7 @@ jobs:
           cp wrangler.no-cron.toml wrangler.preview.toml
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Assert provider delivery was accepted and recorded
-        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) ) && steps.activate.outcome == 'success' }}
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') ) && steps.activate.outcome == 'success' }}
         env:
           TEST_ID: ${{ inputs.reminder_id }}
           PREVIEW_CHECK_MODE: after
@@ -165,7 +168,7 @@ jobs:
           if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           node scripts/preview-diagnostics.mjs
       - name: Remove temporary preview diagnostics secret
-        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) }}
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) }}
         run: |
           set +e
           printf 'y\n' | npx --yes wrangler@4 secret delete PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml

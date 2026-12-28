@@ -61,7 +61,7 @@ jobs:
           echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
       - run: npm install --ignore-scripts
       - name: Run prototype tests
-        run: node --test ../../tests/push-*.test.mjs
+        run: node --check scripts/preview-diagnostics.mjs && node --test ../../tests/push-*.test.mjs
       - name: Read stable public VAPID key from preview client config
         run: |
           PUBLIC_KEY=$(node --input-type=module -e '

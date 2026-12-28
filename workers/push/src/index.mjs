@@ -67,10 +67,10 @@ export default {
     if(env.ALLOW_TEST_PUSH==='true' && !env.PREVIEW_REMINDER_ID) throw new Error('preview reminder allowlist missing');
     if(env.ALLOW_TEST_PUSH==='true') {
       const expires=Number(env.PREVIEW_CRON_EXPIRES_AT);
-      if(!Number.isSafeInteger(expires) || expires<=Date.now()) return;
+      if(!Number.isSafeInteger(expires) || expires<=Date.now()) { console.log('preview_cron_skipped_expired'); return; }
     }
     const config={privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT};
     if(env.ALLOW_TEST_PUSH==='true') config.onlyReminderId=env.PREVIEW_REMINDER_ID;
-    ctx.waitUntil(dispatchDue(env.DB,config));
+    ctx.waitUntil(dispatchDue(env.DB,config).then(result=>{ if(env.ALLOW_TEST_PUSH==='true') console.log('preview_dispatch',JSON.stringify(result)); return result; }).catch(error=>{ if(env.ALLOW_TEST_PUSH==='true') console.error('preview_dispatch_error',error?.message||'unknown'); throw error; }));
   }
 };

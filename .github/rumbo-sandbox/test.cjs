@@ -34,7 +34,7 @@ try{
  const sw=fs.readFileSync(path.resolve(__dirname,'../../docs/sw.js'),'utf8');
  assert.match(sw,/notificationclick/);
  assert.match(sw,/rumbo-shell-v32/);
- assert.match(sw,/icon\.svg\?v=32/);
+ assert.match(sw,/icon-192\.png\?v=32/);
  assert.match(sw,/push-badge\.svg\?v=32/);
  console.log('Rumbo product checks passed: inline JS syntax, reminder preferences, weekly trajectory and notification handling');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

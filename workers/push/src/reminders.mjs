@@ -9,7 +9,17 @@ export function parseReminder(v,now=Date.now()) {
     if(typeof v.url!=='string' || !v.url.startsWith('/') || v.url.startsWith('//') || v.url.includes('\\')) return null;
     target=v.url;
   }
-  return {id:v.id,kind:v.kind,dueAt:v.dueAt,payload:JSON.stringify({id:v.id,title:v.title||'Rumbo',body:v.body,url:target})};
+  let quiet=null;
+  if(v.quiet!==undefined) {
+    const q=v.quiet;
+    if(!q||typeof q.start!=='string'||typeof q.end!=='string'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(q.end)||typeof q.timeZone!=='string'||q.timeZone.length>80) {
+      // Empty pairs explicitly disable silence.
+      if(q?.start!==''||q?.end!==''||typeof q?.timeZone!=='string') return null;
+    }
+    try { new Intl.DateTimeFormat('en',{timeZone:q.timeZone}).format(now); } catch {return null;}
+    quiet={start:q.start,end:q.end,timeZone:q.timeZone,originalDue:v.dueAt,kind:v.kind};
+  }
+  return {id:v.id,kind:v.kind,dueAt:v.dueAt,payload:JSON.stringify({id:v.id,title:v.title||'Rumbo',body:v.body,url:target,quiet})};
 }
 export async function scheduleReminder(db,uid,v,now=Date.now()) {
   const item=parseReminder(v,now);

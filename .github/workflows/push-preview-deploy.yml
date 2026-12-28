@@ -154,12 +154,6 @@ jobs:
           fi
           cp wrangler.no-cron.toml wrangler.preview.toml
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
-      - name: Remove temporary preview diagnostics secret
-        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) }}
-        run: |
-          set +e
-          printf 'y\n' | npx --yes wrangler@4 secret delete PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
-          exit 0
       - name: Assert provider delivery was accepted and recorded
         if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) ) && steps.activate.outcome == 'success' }}
         env:
@@ -169,6 +163,12 @@ jobs:
           set -euo pipefail
           if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           node scripts/preview-diagnostics.mjs
+      - name: Remove temporary preview diagnostics secret
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) }}
+        run: |
+          set +e
+          printf 'y\n' | npx --yes wrangler@4 secret delete PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
+          exit 0
       - name: Verify CORS and authentication boundary
         run: |
           for i in {1..10}; do

@@ -108,8 +108,9 @@ jobs:
           set -euo pipefail
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
           NOW_HOUR=$(TZ=Europe/Madrid date +%H)
-          NOW_HOUR=$((10#$NOW_HOUR))
-          (( NOW_HOUR >= 8 && NOW_HOUR < 22 )) || { echo "Quiet hours: refusing activation"; exit 1; }
+          NOW_MINUTE=$(TZ=Europe/Madrid date +%M)
+          NOW_MINUTES=$((10#$NOW_HOUR * 60 + 10#$NOW_MINUTE))
+          (( NOW_MINUTES >= 480 && NOW_MINUTES < 1315 )) || { echo "Quiet hours: refusing activation"; exit 1; }
           cp wrangler.preview.toml wrangler.no-cron.toml
           cleanup() {
             cp wrangler.no-cron.toml wrangler.preview.toml

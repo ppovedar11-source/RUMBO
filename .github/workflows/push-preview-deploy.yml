@@ -31,7 +31,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rumbo-push-preview
+  group: rumbo-push-preview-recovery
   cancel-in-progress: true
 jobs:
   deploy:

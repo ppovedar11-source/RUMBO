@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "rumbo-shell-";
-const CACHE_NAME = "rumbo-shell-v31";
+const CACHE_NAME = "rumbo-shell-v32";
 const FIREBASE_SDK_HOST = "www.gstatic.com";
 const FIREBASE_SDK_PATH = "/firebasejs/13.5.1/";
 const CORE_ASSETS = [
@@ -11,7 +11,6 @@ const CORE_ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./push-icon.svg",
   "./push-badge.svg",
   "./motion.css?v=20261224-1",
   "./motion.js?v=20261224-1",
@@ -44,9 +43,6 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
-  // Cache only the pinned Firebase SDK modules used by Rumbo. This lets
-  // an already-opened app load its shell offline without caching arbitrary
-  // third-party traffic.
   if (url.hostname === FIREBASE_SDK_HOST && url.pathname.startsWith(FIREBASE_SDK_PATH)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -94,8 +90,6 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Network-first for same-origin assets: never pin an old JS/CSS release
-  // while online. Keep a cached copy only as an offline fallback.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {
@@ -136,9 +130,10 @@ self.addEventListener("push", event => {
     const target = pushTarget(payload.url);
     const tag = typeof payload.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(payload.id)
       ? "rumbo-" + payload.id : undefined;
+    const icon = new URL("./icon.svg?v=32", self.registration.scope).href;
+    const badge = new URL("./push-badge.svg?v=32", self.registration.scope).href;
     await self.registration.showNotification(title, {
-      body, tag, icon: "./icon-192.png", badge: "./push-badge.svg",
-      data: { url: target }
+      body, tag, icon, badge, data: { url: target }
     });
   })());
 });

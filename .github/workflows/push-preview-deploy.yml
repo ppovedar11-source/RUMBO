@@ -44,6 +44,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       PREVIEW_ORIGIN: https://rummbo--pr-68-review-v2-4ujn0p67.web.app
       PUSH_ENDPOINT: https://rumbo-push-preview.rummbo-app.workers.dev
+      PUSH_PREVIEW_D1_ID: 70310e8f-f11e-48dd-96fa-f7ffb380f411
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,7 +105,25 @@ jobs:
           EOF
       - name: Deploy isolated Worker without cron
         run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
-      - name: Activate isolated preview cron
+      - name: Verify reminder and subscription before activating cron
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+          PREVIEW_CHECK_MODE: before
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          node scripts/preview-diagnostics.mjs
+      - name: Assert provider delivery was accepted and recorded
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) && steps.activate.outcome == 'success' }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+          PREVIEW_CHECK_MODE: after
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          node scripts/preview-diagnostics.mjs
+      - name: Verify CORS and authentication boundary
         if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
         timeout-minutes: 3
         env:
@@ -120,8 +139,8 @@ jobs:
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Wait for isolated reminder window
         if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) }}
-        timeout-minutes: 9
-        run: sleep 480
+        timeout-minutes: 5
+        run: sleep 240
       - name: Restore preview Worker without cron
         if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]'))) }}
         timeout-minutes: 3

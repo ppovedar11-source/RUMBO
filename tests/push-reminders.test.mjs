@@ -33,3 +33,11 @@ test('quiet hours respect midnight and independent user time zones', async()=>{
 });
 
 test('onboarding exposes optional quiet-hour choices and saves them for both start paths', async()=>{ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8'); assert.match(html,/w-quiet-start/); assert.match(html,/w-quiet-end/); assert.match(html,/applyOnboardingQuiet\(\)/); });
+
+test('accepts valid personalized quiet hours and rejects invalid time zones',()=>{
+ const quiet={start:'22:00',end:'08:00',timeZone:'Europe/Madrid'};
+ const r=parseReminder({...valid,quiet},now);
+ assert.deepEqual(JSON.parse(r.payload).quiet,{...quiet,originalDue:valid.dueAt,kind:valid.kind});
+ assert.equal(parseReminder({...valid,quiet:{...quiet,start:'25:00'}},now),null);
+ assert.equal(parseReminder({...valid,quiet:{...quiet,timeZone:'Not/AZone'}},now),null);
+});

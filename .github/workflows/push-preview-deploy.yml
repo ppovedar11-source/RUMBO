@@ -1,4 +1,5 @@
 name: Push isolated preview deploy and delivery diagnostics
+# [isolated-push-test] One-shot preview delivery verification
 on:
   push:
     branches: [feat/push-service-worker]

@@ -2,11 +2,16 @@ import { sendPush } from './webpush.mjs';
 import { allowedEndpoint } from './subscriptions.mjs';
 
 export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
+  // A preview-only allowlist prevents a temporary cron from processing unrelated reminders.
+  const onlyId=config.onlyReminderId;
+  if(onlyId!==undefined && !/^[A-Za-z0-9_-]{1,80}$/.test(onlyId)) throw new Error('invalid reminder allowlist');
+  const filter=onlyId ? ' AND id=?' : '';
+  const args=onlyId ? [now,onlyId] : [now];
   // A bounded batch avoids unbounded work on the free tier.
   await db.prepare(`UPDATE push_reminders SET state=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END,
-    lease_until=NULL,updated_at=? WHERE state='claimed' AND lease_until<?`).bind(now,now).run();
+    lease_until=NULL,updated_at=? WHERE state='claimed' AND lease_until<?${filter}`).bind(now,...args).run();
   const due=await db.prepare(`SELECT id,user_id,payload FROM push_reminders
-    WHERE state='pending' AND due_at<=? AND attempts<3 ORDER BY due_at LIMIT 10`).bind(now).all();
+    WHERE state='pending' AND due_at<=? AND attempts<3${filter} ORDER BY due_at LIMIT 10`).bind(...args).all();
   const summary={sent:0,failed:0,skipped:0};
   for(const item of due.results||[]) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,

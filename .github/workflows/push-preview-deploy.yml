@@ -17,6 +17,11 @@ on:
       - 'tests/push-*.test.mjs'
       - 'workers/push/package.json'
   workflow_dispatch:
+    inputs:
+      reminder_id:
+        description: Opaque preview reminder ID (leave empty for disabled sentinel)
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -68,6 +73,9 @@ jobs:
           echo "PUBLIC_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"
       - name: Write preview Worker configuration
         run: |
+          TEST_ID='${{ inputs.reminder_id }}'
+          if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
+          [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
           cat > wrangler.preview.toml <<EOF
           name = "rumbo-push-preview"
           main = "src/index.mjs"
@@ -79,7 +87,7 @@ jobs:
           VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
           VAPID_SUBJECT = "$PREVIEW_ORIGIN"
           ALLOW_TEST_PUSH = "true"
-          PREVIEW_REMINDER_ID = "ceo-preview-test-20261228"
+          PREVIEW_REMINDER_ID = "$TEST_ID"
           [[d1_databases]]
           binding = "DB"
           database_name = "rumbo-push-preview"

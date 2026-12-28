@@ -136,7 +136,7 @@ jobs:
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
           cp wrangler.preview.toml wrangler.no-cron.toml
           EXPIRES_AT=$(( $(date +%s%3N) + 600000 ))
-          sed -i "s/PREVIEW_CRON_EXPIRES_AT = \"0\"/PREVIEW_CRON_EXPIRES_AT = \"$EXPIRES_AT\"/" wrangler.preview.toml
+          sed -i "s/PREVIEW_CRON_EXPIRES_AT = \\".*\\"/PREVIEW_CRON_EXPIRES_AT = \\"$EXPIRES_AT\\"/" wrangler.preview.toml
           sed -i 's/crons = \[\]/crons = ["* * * * *"]/' wrangler.preview.toml
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Wait for isolated reminder window

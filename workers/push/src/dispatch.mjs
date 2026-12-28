@@ -6,12 +6,15 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   const onlyId=config.onlyReminderId;
   if(onlyId!==undefined && !/^[A-Za-z0-9_-]{1,80}$/.test(onlyId)) throw new Error('invalid reminder allowlist');
   // Check all states before any write, including reminders not yet due.
+  let previewUserId;
   if(onlyId) {
     const matches=await db.prepare('SELECT user_id FROM push_reminders WHERE id=? LIMIT 2').bind(onlyId).all();
     if((matches.results||[]).length>1) throw new Error('ambiguous preview reminder');
+    previewUserId=matches.results?.[0]?.user_id;
+    if(!previewUserId) return {sent:0,failed:0,skipped:0};
   }
-  const filter=onlyId ? ' AND id=?' : '';
-  const args=onlyId ? [now,onlyId] : [now];
+  const filter=onlyId ? ' AND id=? AND user_id=?' : '';
+  const args=onlyId ? [now,onlyId,previewUserId] : [now];
   // A bounded batch avoids unbounded work on the free tier.
   await db.prepare(`UPDATE push_reminders SET state=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END,
     lease_until=NULL,updated_at=? WHERE state='claimed' AND lease_until<?${filter}`).bind(now,...args).run();

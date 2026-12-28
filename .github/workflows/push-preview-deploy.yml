@@ -122,11 +122,11 @@ jobs:
             npx --yes wrangler@4 deploy --config wrangler.preview.toml
           }
           trap cleanup EXIT
-          EXPIRES_AT=$(( $(date +%s%3N) + 240000 ))
+          EXPIRES_AT=$(( $(date +%s%3N) + 600000 ))
           sed -i "s/PREVIEW_CRON_EXPIRES_AT = \"0\"/PREVIEW_CRON_EXPIRES_AT = \"$EXPIRES_AT\"/" wrangler.preview.toml
           printf '\n[triggers]\ncrons = ["* * * * *"]\n' >> wrangler.preview.toml
           npx --yes wrangler@4 deploy --config wrangler.preview.toml
-          sleep 180
+          sleep 480
           cleanup
           trap - EXIT
       - name: Verify CORS and authentication boundary

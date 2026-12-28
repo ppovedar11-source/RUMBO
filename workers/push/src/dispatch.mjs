@@ -5,6 +5,11 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   // A preview-only allowlist prevents a temporary cron from processing unrelated reminders.
   const onlyId=config.onlyReminderId;
   if(onlyId!==undefined && !/^[A-Za-z0-9_-]{1,80}$/.test(onlyId)) throw new Error('invalid reminder allowlist');
+  // Check all states before any write, including reminders not yet due.
+  if(onlyId) {
+    const matches=await db.prepare('SELECT user_id FROM push_reminders WHERE id=? LIMIT 2').bind(onlyId).all();
+    if((matches.results||[]).length>1) throw new Error('ambiguous preview reminder');
+  }
   const filter=onlyId ? ' AND id=?' : '';
   const args=onlyId ? [now,onlyId] : [now];
   // A bounded batch avoids unbounded work on the free tier.
@@ -21,7 +26,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     let failed=false, transient=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
-      const subscriptions=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
+      const subscriptions=await db.prepare(onlyId ? 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1' : 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
       const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
       const completed=new Set((receipts.results||[]).map(r=>r.endpoint));
       delivered=completed.size;

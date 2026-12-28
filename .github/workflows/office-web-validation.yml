@@ -59,7 +59,7 @@ jobs:
               raise SystemExit("Duplicate HTML ids: " + ", ".join(sorted(set(parser.duplicates))))
           if not parser.inline:
               raise SystemExit("No inline application script found")
-          Path("/tmp/rumbo-office-inline.js").write_text("\\n".join(parser.inline), encoding="utf-8")
+          Path("/tmp/rumbo-office-inline.js").write_text("\n".join(parser.inline), encoding="utf-8")
           print(f"HTML structure OK; {len(parser.ids)} unique IDs; {len(parser.inline)} inline script(s)")
           PY
           node --check /tmp/rumbo-office-inline.js

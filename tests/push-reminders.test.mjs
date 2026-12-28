@@ -51,3 +51,13 @@ test('partial quiet settings disable silence without creating a partial policy',
  }
  assert.equal(parseReminder({...valid,quiet:{start:'',end:'08:00',timeZone:''}},now),null);
 });
+
+test('isolated preview test is scheduled close enough to overlap the temporary cron',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ const start=html.indexOf('schedulePreviewPush:async()=>');
+ const end=html.indexOf('testPush:async()=>',start);
+ assert.ok(start>=0&&end>start,'Expected isolated preview test action');
+ const action=html.slice(start,end);
+ assert.match(action,/due\.setTime\(now\.getTime\(\)\+120000\)/);
+ assert.doesNotMatch(action,/now\.getHours\(\)<8/);
+});

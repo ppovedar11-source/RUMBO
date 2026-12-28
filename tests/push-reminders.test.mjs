@@ -41,3 +41,13 @@ test('accepts valid personalized quiet hours and rejects invalid time zones',()=
  assert.equal(parseReminder({...valid,quiet:{...quiet,start:'25:00'}},now),null);
  assert.equal(parseReminder({...valid,quiet:{...quiet,timeZone:'Not/AZone'}},now),null);
 });
+
+test('partial quiet settings disable silence without creating a partial policy',()=>{
+ for(const pair of [{start:'22:00',end:''},{start:'',end:'08:00'},{start:'',end:''}]){
+  const item=parseReminder({...valid,quiet:{...pair,timeZone:'Europe/Madrid'}},now);
+  assert.ok(item);
+  const q=JSON.parse(item.payload).quiet;
+  assert.equal(q.start,''); assert.equal(q.end,'');
+ }
+ assert.equal(parseReminder({...valid,quiet:{start:'',end:'08:00',timeZone:''}},now),null);
+});

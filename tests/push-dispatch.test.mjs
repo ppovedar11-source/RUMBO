@@ -62,3 +62,34 @@ test('preview sends only to latest subscription',async()=>{
  assert.deepEqual(calls,['latest']);
  assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 1')));
 });
+
+test('provider timeout is transient and schedules a retry',async()=>{
+ const {db,writes}=fixture([], [{endpoint:'a'}]);
+ await dispatchDue(db,{},1000,async()=>({ok:false,status:408}));
+ assert.equal(writes.at(-1).args[0],'pending');
+ assert.equal(writes.at(-1).args[3],301000);
+});
+test('expired device is removed without blocking a healthy device',async()=>{
+ const {db,writes}=fixture([], [{endpoint:'a'},{endpoint:'b'}]);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:false,expired:true,status:410}:{ok:true,status:201});
+ assert.ok(writes.some(w=>w.sql.includes('DELETE FROM push_subscriptions')&&w.args[0]==='a'));
+ assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='b'));
+ assert.equal(writes.at(-1).args[0],'sent');
+});
+test('failed claim prevents sending when another cron already claimed the reminder',async()=>{
+ const {db}=fixture(); const original=db.prepare.bind(db); let sends=0;
+ db.prepare=sql=>{const statement=original(sql);if(!sql.includes("SET state='claimed'"))return statement;return {bind(){return {async run(){return {meta:{changes:0}};}};}};};
+ const summary=await dispatchDue(db,{},1000,async()=>{sends++;return {ok:true,status:201};});
+ assert.equal(sends,0); assert.equal(summary.skipped,1);
+});
+test('several due reminders are independently processed',async()=>{
+ const writes=[],calls=[];
+ const db={prepare(sql){return {bind(...args){return {
+  async all(){if(sql.includes('FROM push_reminders'))return {results:[{id:'r1',user_id:'u1',payload:'{"id":"r1"}'},{id:'r2',user_id:'u2',payload:'{"id":"r2"}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:args[0]}]};return {results:[]};},
+  async run(){writes.push({sql,args});return {meta:{changes:1}};}
+ };}};}};
+ const summary=await dispatchDue(db,{},1000,async(sub,payload)=>{calls.push([sub.endpoint,payload.id]);return {ok:true,status:201};});
+ assert.deepEqual(calls,[['u1','r1'],['u2','r2']]);
+ assert.equal(summary.sent,2);
+ assert.equal(writes.filter(w=>w.sql.includes('INSERT OR IGNORE')).length,2);
+});

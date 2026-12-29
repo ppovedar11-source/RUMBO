@@ -88,7 +88,7 @@ jobs:
           if [ -z "$TEST_ID" ] && [[ "${GITHUB_EVENT_NAME}" == push || "${GITHUB_EVENT_NAME}" == pull_request || "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
-          DIAGNOSTICS_EXPIRES_AT=$(( $(date +%s%3N) + 600000 ))
+          DIAGNOSTICS_EXPIRES_AT=$(( $(date +%s%3N) + 1800000 ))
           cat > wrangler.preview.toml <<EOF
           name = "rumbo-push-preview"
           main = "src/index.mjs"
@@ -142,16 +142,16 @@ jobs:
           if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
           [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
           cp wrangler.preview.toml wrangler.no-cron.toml
-          EXPIRES_AT=$(( $(date +%s%3N) + 600000 ))
+          EXPIRES_AT=$(( $(date +%s%3N) + 1800000 ))
           sed -i "s|PREVIEW_CRON_EXPIRES_AT = .*|PREVIEW_CRON_EXPIRES_AT = \"$EXPIRES_AT\"|" wrangler.preview.toml
           sed -i 's/crons = \[\]/crons = ["* * * * *"]/' wrangler.preview.toml
           timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
       - name: Wait for isolated reminder window
         if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
-        timeout-minutes: 5
-        run: sleep 240
+        timeout-minutes: 17
+        run: sleep 960
       - name: Dispatch the allowlisted reminder if cron has not delivered it
-        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        if: ${{ (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) && !contains(github.event.head_commit.message, '[cron-only]') }}
         env:
           TEST_ID: ${{ inputs.reminder_id }}
           PREVIEW_CHECK_MODE: dispatch

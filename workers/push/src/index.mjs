@@ -32,6 +32,19 @@ export default {
       if(!row) return respond({error:'not_found'},404);
       return respond({ok:true,reminder:row});
     }
+    if(url.pathname==='/_preview/dispatch') {
+      const expected=env.PREVIEW_DIAGNOSTICS_TOKEN;
+      const expires=Number(env.PREVIEW_CRON_EXPIRES_AT);
+      if(env.ALLOW_TEST_PUSH!=='true') return respond({error:'forbidden',reason:'preview_disabled'},403);
+      if(!expected) return respond({error:'diagnostics_secret_missing'},503);
+      if(request.headers.get('Authorization')!==`Bearer ${expected}`) return respond({error:'forbidden',reason:'diagnostics_token'},403);
+      if(!Number.isSafeInteger(expires) || expires<=Date.now()) return respond({error:'diagnostics_expired'},410);
+      if(request.method!=='POST') return respond({error:'method'},405);
+      const config={privateKey:env.VAPID_PRIVATE_KEY,publicKey:env.VAPID_PUBLIC_KEY,subject:env.VAPID_SUBJECT,onlyReminderId:env.PREVIEW_REMINDER_ID};
+      if(!config.privateKey || !config.publicKey || !config.subject) return respond({error:'push_configuration_missing'},503);
+      const summary=await dispatchDue(env.DB,config);
+      return respond({ok:true,summary});
+    }
     if(!['/v1/subscription','/v1/reminder','/v1/test-send'].includes(url.pathname)) return respond({error:'not_found'},404);
     if(!['POST','DELETE'].includes(request.method)) return respond({error:'method'},405);
     if(!env.DB || !env.FIREBASE_PROJECT_ID) return respond({error:'unavailable'},503);

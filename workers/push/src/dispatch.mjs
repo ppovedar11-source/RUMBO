@@ -71,7 +71,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
             delivered++;
           } else {
             failed=true;
-            if(result.status===429 || result.status>=500) transient=true;
+            if(result.status===408 || result.status===429 || result.status>=500 || !Number.isInteger(result.status)) transient=true;
           }
         } catch {failed=true;transient=true;}
       }

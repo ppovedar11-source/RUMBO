@@ -93,3 +93,18 @@ test('several due reminders are independently processed',async()=>{
  assert.equal(summary.sent,2);
  assert.equal(writes.filter(w=>w.sql.includes('INSERT OR IGNORE')).length,2);
 });
+
+test('mixed success and transient failure retains receipt and retries reminder',async()=>{
+ const {db,writes}=fixture([], [{endpoint:'a'},{endpoint:'b'}]);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{ok:false,status:503});
+ assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='a'));
+ assert.equal(writes.at(-1).args[0],'pending');
+ assert.equal(writes.at(-1).args[3],301000);
+});
+for(const status of [429,500,502,503,504]){
+ test('provider '+status+' is retryable',async()=>{
+  const {db,writes}=fixture([], [{endpoint:'a'}]);
+  await dispatchDue(db,{},1000,async()=>({ok:false,status}));
+  assert.equal(writes.at(-1).args[0],'pending');
+ });
+}

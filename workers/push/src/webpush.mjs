@@ -39,14 +39,22 @@ export async function vapidToken(endpoint,keys,subject,now=Math.floor(Date.now()
   return head+'.'+body+'.'+b64(signature);
 }
 
+// Web Push Topic is subscription-scoped, base64url and at most 32 characters.
+export async function pushTopic(id) {
+  if(typeof id!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
+  return b64(await crypto.subtle.digest('SHA-256',utf8('rumbo-reminder:'+id))).slice(0,32);
+}
+
 export async function sendPush(subscription,payload,config,fetcher=fetch) {
   const endpoint=new URL(subscription.endpoint);
   if(endpoint.protocol!=='https:' || endpoint.username || endpoint.password) throw new Error('invalid endpoint');
   const body=await encryptPush(subscription,JSON.stringify(payload));
   const token=await vapidToken(endpoint.href,config,config.subject);
+  const topic=await pushTopic(payload?.id);
   const response=await fetcher(endpoint.href,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{
     Authorization:'vapid t='+token+', k='+config.publicKey,
-    'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','TTL':'300'
+    'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream','TTL':'300',
+    ...(topic?{'Topic':topic}:{})
   },body});
   return {status:response.status,ok:response.ok,expired:response.status===404||response.status===410};
 }

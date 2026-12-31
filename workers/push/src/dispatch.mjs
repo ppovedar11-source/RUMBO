@@ -16,6 +16,8 @@ export function deliveryState({delivered,transient,permanent}) {
   return permanent ? 'failed' : 'pending';
 }
 
+const LEASE_MS=5*60*1000;
+
 export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   // A preview-only allowlist prevents a temporary cron from processing unrelated reminders.
   const onlyId=config.onlyReminderId;
@@ -39,14 +41,14 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   const summary={found:(due.results||[]).length,sent:0,failed:0,skipped:0,subscriptions:0,providerAccepted:0,providerRejected:0};
   for(const item of due.results||[]) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
-      lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+60000,now,item.id,item.user_id).run();
+      lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+LEASE_MS,now,item.id,item.user_id).run();
     if(claim.meta.changes!==1){summary.skipped++;continue;}
     let transient=false, permanent=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
       const maxAge=payload.quiet?.kind==='summary'?86400000:payload.quiet?.kind==='habit'?43200000:3600000;
       if(payload.quiet&&now-payload.quiet.originalDue>maxAge) {
-        await db.prepare("UPDATE push_reminders SET state='cancelled',lease_until=NULL,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(now,item.id,item.user_id,now+60000).run();
+        await db.prepare("UPDATE push_reminders SET state='cancelled',lease_until=NULL,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(now,item.id,item.user_id,now+LEASE_MS).run();
         summary.skipped++;continue;
       }
       if(quietAt(payload.quiet,now)) {
@@ -54,7 +56,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
         let next=now;
         while(quietAt(payload.quiet,next)&&next-now<=limit)next+=60000;
         const expired=next-now>limit;
-        await db.prepare("UPDATE push_reminders SET state=?,attempts=attempts-1,lease_until=NULL,due_at=?,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(expired?'cancelled':'pending',expired?now:next,now,item.id,item.user_id,now+60000).run();
+        await db.prepare("UPDATE push_reminders SET state=?,attempts=attempts-1,lease_until=NULL,due_at=?,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(expired?'cancelled':'pending',expired?now:next,now,item.id,item.user_id,now+LEASE_MS).run();
         summary.skipped++;continue;
       }
       const subscriptions=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 20').bind(item.user_id).all();
@@ -65,6 +67,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
       if(!subscriptions.results?.length && !delivered) transient=true;
       for(const sub of subscriptions.results||[]) {
         if(completed.has(sub.endpoint)) continue;
+        if(!allowedEndpoint(sub.endpoint)) { permanent=true; continue; }
         try {
           const result=await sender(sub,payload,config);
           if(result.ok) summary.providerAccepted++;
@@ -85,7 +88,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     } catch {transient=true;}
     const nextState=deliveryState({delivered,transient,permanent});
     await db.prepare(`UPDATE push_reminders SET state=CASE WHEN ?='pending' AND attempts>=3 THEN 'failed' ELSE ? END,lease_until=NULL,due_at=CASE WHEN ?='pending' THEN ? ELSE due_at END,updated_at=?
-      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(nextState,nextState,nextState,now+300000,now,item.id,item.user_id,now+60000).run();
+      WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(nextState,nextState,nextState,now+300000,now,item.id,item.user_id,now+LEASE_MS).run();
     if(nextState==='sent') summary.sent++; else summary.failed++;
   }
   return summary;

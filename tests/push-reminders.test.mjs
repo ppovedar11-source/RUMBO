@@ -71,7 +71,7 @@ test('partial delivery succeeds unless another device has a transient failure',a
  assert.equal(deliveryState({delivered:2,permanent:false,transient:false}),'sent');
 });
 
-function fakeDispatchDb(devices=['a','b']) {
+function fakeDispatchDb(devices=['https://fcm.googleapis.com/a','https://fcm.googleapis.com/b']) {
  const item={id:'r',user_id:'u',payload:'{}',state:'pending',attempts:0};
  const receipts=new Set(), subs=new Set(devices);
  return {item,receipts,subs,prepare(sql){return {bind(...args){return {
@@ -102,40 +102,40 @@ function fakeDispatchDb(devices=['a','b']) {
 test('dispatch retries only missing devices after transient failure',async()=>{
  const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
  const db=fakeDispatchDb(),calls=[];
- const sender=async sub=>{calls.push(sub.endpoint);return sub.endpoint==='b'&&calls.filter(x=>x==='b').length===1?{status:503}:{ok:true,status:201};};
+ const sender=async sub=>{calls.push(sub.endpoint);return sub.endpoint==='https://fcm.googleapis.com/b'&&calls.filter(x=>x==='https://fcm.googleapis.com/b').length===1?{status:503}:{ok:true,status:201};};
  await dispatchDue(db,{},1000,sender);
  assert.equal(db.item.state,'pending');
- assert.deepEqual([...db.receipts],['a']);
+ assert.deepEqual([...db.receipts],['https://fcm.googleapis.com/a']);
  await dispatchDue(db,{},301000,sender);
  assert.equal(db.item.state,'sent');
- assert.deepEqual(calls,['a','b','b']);
+ assert.deepEqual(calls,['https://fcm.googleapis.com/a','https://fcm.googleapis.com/b','https://fcm.googleapis.com/b']);
 });
 
 test('concurrent dispatchers claim once and never send twice',async()=>{
  const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
- const db=fakeDispatchDb(['a']),calls=[];
+ const db=fakeDispatchDb(['https://fcm.googleapis.com/a']),calls=[];
  const sender=async sub=>{calls.push(sub.endpoint);await Promise.resolve();return {ok:true,status:201};};
  await Promise.all([dispatchDue(db,{},1000,sender),dispatchDue(db,{},1000,sender)]);
- assert.deepEqual(calls,['a']);assert.equal(db.item.state,'sent');
+ assert.deepEqual(calls,['https://fcm.googleapis.com/a']);assert.equal(db.item.state,'sent');
 });
 
 test('expired subscriptions are removed and do not invalidate another accepted delivery',async()=>{
  const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
  const db=fakeDispatchDb();
- await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{expired:true,status:410});
- assert.equal(db.item.state,'sent');assert.deepEqual([...db.subs],['a']);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='https://fcm.googleapis.com/a'?{ok:true,status:201}:{expired:true,status:410});
+ assert.equal(db.item.state,'sent');assert.deepEqual([...db.subs],['https://fcm.googleapis.com/a']);
 });
 
 test('permanent rejection on one device does not override successful delivery',async()=>{
  const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
  const db=fakeDispatchDb();
- await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{status:400});
- assert.equal(db.item.state,'sent');assert.deepEqual([...db.receipts],['a']);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='https://fcm.googleapis.com/a'?{ok:true,status:201}:{status:400});
+ assert.equal(db.item.state,'sent');assert.deepEqual([...db.receipts],['https://fcm.googleapis.com/a']);
 });
 
 test('three transient failures exhaust the retry budget',async()=>{
  const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
- const db=fakeDispatchDb(['a']);
+ const db=fakeDispatchDb(['https://fcm.googleapis.com/a']);
  for(const now of [1000,301000,601000])await dispatchDue(db,{},now,async()=>({status:503}));
  assert.equal(db.item.state,'failed');assert.equal(db.item.attempts,3);
 });

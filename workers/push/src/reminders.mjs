@@ -33,7 +33,7 @@ export async function scheduleReminder(db,uid,v,now=Date.now()) {
 }
 export async function cancelReminder(db,uid,id,now=Date.now()) {
   if(typeof id!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return false;
-  const r=await db.prepare("UPDATE push_reminders SET state='cancelled',updated_at=? WHERE id=? AND user_id=? AND state='pending'")
+  const r=await db.prepare("UPDATE push_reminders SET state='cancelled',lease_until=NULL,updated_at=? WHERE id=? AND user_id=? AND state IN ('pending','claimed')")
     .bind(now,id,uid).run();
   if(!r.success) throw new Error('storage');
   return true;

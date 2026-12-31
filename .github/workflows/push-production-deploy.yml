@@ -1,0 +1,87 @@
+name: Deploy production push Worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/push/**'
+      - 'tests/push-*.test.mjs'
+      - '.github/workflows/push-production-deploy.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rumbo-push-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: workers/push
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROD_ORIGIN: https://rummbo.web.app
+      PUSH_ENDPOINT: https://rumbo-push.rummbo-app.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts
+      - run: node --test ../../tests/push-*.test.mjs
+      - name: Resolve Cloudflare account
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts > /tmp/accounts.json
+            CLOUDFLARE_ACCOUNT_ID=$(node -e 'const r=require("/tmp/accounts.json");if(!r.success||r.result.length!==1)process.exit(1);process.stdout.write(r.result[0].id)')
+          fi
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
+      - name: Read and validate public VAPID key
+        run: |
+          node --input-type=module -e '
+            import {readFileSync,appendFileSync} from "node:fs";
+            const source=readFileSync("../../docs/push-config.js","utf8");
+            const key=source.match(/BNxsSPpYXtV8WHQKPZhgiEEuaAdZW6ELbhlm9439hkujbX5AV-b8zrGL-QIsFIPtWiPcQY6G4Be5eqAvAjrMNaw/);
+            if(!key) process.exit(1);
+            appendFileSync(process.env.GITHUB_ENV,"PUBLIC_KEY="+key[0]+"\n");
+          '
+      - name: Write production configuration
+        run: |
+          cat > wrangler.production.toml <<EOF
+          name = "rumbo-push"
+          main = "src/index.mjs"
+          compatibility_date = "2026-12-01"
+          workers_dev = true
+          [vars]
+          APP_ORIGIN = "$PROD_ORIGIN"
+          FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
+          VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
+          VAPID_SUBJECT = "$PROD_ORIGIN"
+          ALLOW_TEST_PUSH = "false"
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "rumbo-push-production"
+          database_id = "ea88697f-a68f-47e5-b563-d2b9c5b7e5e3"
+          [triggers]
+          crons = ["* * * * *"]
+          EOF
+      - name: Deploy without rotating VAPID secret
+        run: npx --yes wrangler@4 deploy --config wrangler.production.toml
+      - name: Verify CORS and authentication boundaries
+        run: |
+          set -euo pipefail
+          for i in {1..10}; do
+            preflight=$(curl -sS -o /tmp/preflight -w '%{http_code}' -X OPTIONS -H "Origin: $PROD_ORIGIN" -H 'Access-Control-Request-Method: POST' "$PUSH_ENDPOINT/v1/subscription" || true)
+            [ "$preflight" = 204 ] && break
+            sleep 3
+          done
+          auth=$(curl -sS -o /tmp/auth -w '%{http_code}' -X POST -H "Origin: $PROD_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/subscription" || true)
+          foreign=$(curl -sS -o /tmp/foreign -w '%{http_code}' -H 'Origin: https://example.com' "$PUSH_ENDPOINT/v1/subscription" || true)
+          test "$preflight" = 204
+          test "$auth" = 401
+          test "$foreign" = 403
+          echo "Production boundary: $preflight/$auth/$foreign"

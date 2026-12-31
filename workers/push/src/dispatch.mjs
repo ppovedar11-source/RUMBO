@@ -57,7 +57,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
         await db.prepare("UPDATE push_reminders SET state=?,attempts=attempts-1,lease_until=NULL,due_at=?,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(expired?'cancelled':'pending',expired?now:next,now,item.id,item.user_id,now+60000).run();
         summary.skipped++;continue;
       }
-      const subscriptions=await db.prepare(onlyId ? 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1' : 'SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? LIMIT 20').bind(item.user_id).all();
+      const subscriptions=await db.prepare('SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 20').bind(item.user_id).all();
       summary.subscriptions+=(subscriptions.results||[]).length;
       const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
       const completed=new Set((receipts.results||[]).map(r=>r.endpoint));

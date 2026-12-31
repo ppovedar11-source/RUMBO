@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatchDue} from '../workers/push/src/dispatch.mjs';
-function fixture(receipts=[], subs=[{endpoint:'a'},{endpoint:'b'}]) {
+function fixture(receipts=[], subs=[{endpoint:'https://fcm.googleapis.com/a'},{endpoint:'https://fcm.googleapis.com/b'}]) {
  const writes=[];
  const db={prepare(sql){return {bind(...args){return {
   async all(){
@@ -15,22 +15,22 @@ function fixture(receipts=[], subs=[{endpoint:'a'},{endpoint:'b'}]) {
  return {db,writes};
 }
 test('successful device is not sent again; transient failure is retried',async()=>{
- const {db,writes}=fixture(['a']); const calls=[];
+ const {db,writes}=fixture(['https://fcm.googleapis.com/a']); const calls=[];
  await dispatchDue(db,{},1000,async sub=>{calls.push(sub.endpoint);return {ok:false,status:503};});
- assert.deepEqual(calls,['b']);
+ assert.deepEqual(calls,['https://fcm.googleapis.com/b']);
  const final=writes.at(-1);
  assert.equal(final.args[0],'pending');
  assert.equal(final.args[3],301000);
  assert.match(final.sql,/attempts>=3 THEN 'failed'/);
 });
 test('successful send writes receipt before finalizing reminder',async()=>{
- const {db,writes}=fixture([], [{endpoint:'a'}]);
+ const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'}]);
  await dispatchDue(db,{},1000,async()=>({ok:true,status:201}));
  assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE INTO push_deliveries')));
  assert.equal(writes.at(-1).args[0],'sent');
 });
 test('permanent failure is not retried',async()=>{
- const {db,writes}=fixture([], [{endpoint:'a'}]);
+ const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'}]);
  await dispatchDue(db,{},1000,async()=>({ok:false,status:403}));
  assert.equal(writes.at(-1).args[0],'failed');
 });
@@ -51,29 +51,29 @@ test('preview allowlist scopes lease recovery and selection to one reminder',asy
 
 test('ambiguous preview id aborts before any write or delivery',async()=>{
  let writes=0, sends=0;
- const db={prepare(){return {bind(){return {async all(){return {results:[{user_id:'a'},{user_id:'b'}]};},async run(){writes++;}};}};}};
+ const db={prepare(){return {bind(){return {async all(){return {results:[{user_id:'https://fcm.googleapis.com/a'},{user_id:'https://fcm.googleapis.com/b'}]};},async run(){writes++;}};}};}};
  await assert.rejects(dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async()=>{sends++;}),/ambiguous preview reminder/);
  assert.equal(writes,0); assert.equal(sends,0);
 });
 test('preview selects all devices belonging to the allowlisted user',async()=>{
  const queries=[];const calls=[];
- const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'latest'}]};return {results:[]};},async run(){return {meta:{changes:1}};}};}};}};
+ const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/latest'}]};return {results:[]};},async run(){return {meta:{changes:1}};}};}};}};
  await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async sub=>{calls.push(sub.endpoint);return {ok:true,status:201};});
- assert.deepEqual(calls,['latest']);
+ assert.deepEqual(calls,['https://fcm.googleapis.com/latest']);
  assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 20')));
 });
 
 test('provider timeout is transient and schedules a retry',async()=>{
- const {db,writes}=fixture([], [{endpoint:'a'}]);
+ const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'}]);
  await dispatchDue(db,{},1000,async()=>({ok:false,status:408}));
  assert.equal(writes.at(-1).args[0],'pending');
  assert.equal(writes.at(-1).args[3],301000);
 });
 test('expired device is removed without blocking a healthy device',async()=>{
- const {db,writes}=fixture([], [{endpoint:'a'},{endpoint:'b'}]);
- await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:false,expired:true,status:410}:{ok:true,status:201});
- assert.ok(writes.some(w=>w.sql.includes('DELETE FROM push_subscriptions')&&w.args[0]==='a'));
- assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='b'));
+ const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'},{endpoint:'https://fcm.googleapis.com/b'}]);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='https://fcm.googleapis.com/a'?{ok:false,expired:true,status:410}:{ok:true,status:201});
+ assert.ok(writes.some(w=>w.sql.includes('DELETE FROM push_subscriptions')&&w.args[0]==='https://fcm.googleapis.com/a'));
+ assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='https://fcm.googleapis.com/b'));
  assert.equal(writes.at(-1).args[0],'sent');
 });
 test('failed claim prevents sending when another cron already claimed the reminder',async()=>{
@@ -85,25 +85,25 @@ test('failed claim prevents sending when another cron already claimed the remind
 test('several due reminders are independently processed',async()=>{
  const writes=[],calls=[];
  const db={prepare(sql){return {bind(...args){return {
-  async all(){if(sql.includes('FROM push_reminders'))return {results:[{id:'r1',user_id:'u1',payload:'{"id":"r1"}'},{id:'r2',user_id:'u2',payload:'{"id":"r2"}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:args[0]}]};return {results:[]};},
+  async all(){if(sql.includes('FROM push_reminders'))return {results:[{id:'r1',user_id:'u1',payload:'{"id":"r1"}'},{id:'r2',user_id:'u2',payload:'{"id":"r2"}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/'+args[0]}]};return {results:[]};},
   async run(){writes.push({sql,args});return {meta:{changes:1}};}
  };}};}};
  const summary=await dispatchDue(db,{},1000,async(sub,payload)=>{calls.push([sub.endpoint,payload.id]);return {ok:true,status:201};});
- assert.deepEqual(calls,[['u1','r1'],['u2','r2']]);
+ assert.deepEqual(calls,[['https://fcm.googleapis.com/u1','r1'],['https://fcm.googleapis.com/u2','r2']]);
  assert.equal(summary.sent,2);
  assert.equal(writes.filter(w=>w.sql.includes('INSERT OR IGNORE')).length,2);
 });
 
 test('mixed success and transient failure retains receipt and retries reminder',async()=>{
- const {db,writes}=fixture([], [{endpoint:'a'},{endpoint:'b'}]);
- await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{ok:false,status:503});
- assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='a'));
+ const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'},{endpoint:'https://fcm.googleapis.com/b'}]);
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='https://fcm.googleapis.com/a'?{ok:true,status:201}:{ok:false,status:503});
+ assert.ok(writes.some(w=>w.sql.includes('INSERT OR IGNORE')&&w.args[2]==='https://fcm.googleapis.com/a'));
  assert.equal(writes.at(-1).args[0],'pending');
  assert.equal(writes.at(-1).args[3],301000);
 });
 for(const status of [429,500,502,503,504]){
  test('provider '+status+' is retryable',async()=>{
-  const {db,writes}=fixture([], [{endpoint:'a'}]);
+  const {db,writes}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'}]);
   await dispatchDue(db,{},1000,async()=>({ok:false,status}));
   assert.equal(writes.at(-1).args[0],'pending');
  });

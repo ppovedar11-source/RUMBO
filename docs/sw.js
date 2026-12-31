@@ -122,18 +122,22 @@ const PUSH_DEDUP_TTL = 7 * 86400000;
 let pushQueue = Promise.resolve();
 async function showPushOnce(tag, show) {
   if (!tag || tag === "rumbo-push-test") return show();
-  const cache = await caches.open(PUSH_DEDUP_CACHE);
+  let cache;
+  try { cache = await caches.open(PUSH_DEDUP_CACHE); } catch { return show(); }
   const marker = new Request(new URL("__push_seen__/" + encodeURIComponent(tag), self.registration.scope));
   const now = Date.now();
   // Prune expired markers opportunistically.
-  for (const key of await cache.keys()) {
-    const entry = await cache.match(key);
-    if (!entry || Number(entry.headers.get("X-Rumbo-Expires")) <= now) await cache.delete(key);
-  }
-  const existing = await cache.match(marker);
+  try {
+    for (const key of await cache.keys()) {
+      const entry = await cache.match(key);
+      if (!entry || Number(entry.headers.get("X-Rumbo-Expires")) <= now) await cache.delete(key);
+    }
+  } catch { /* cleanup must not prevent a notification */ }
+  let existing;
+  try { existing = await cache.match(marker); } catch { return show(); }
   if (existing && Number(existing.headers.get("X-Rumbo-Expires")) > now) return;
   await show();
-  await cache.put(marker, new Response("", {headers: {"X-Rumbo-Expires": String(now + PUSH_DEDUP_TTL)}}));
+  try { await cache.put(marker, new Response("", {headers: {"X-Rumbo-Expires": String(now + PUSH_DEDUP_TTL)}})); } catch { /* display succeeded; persistence is best effort */ }
 }
 
 self.addEventListener("push", event => {

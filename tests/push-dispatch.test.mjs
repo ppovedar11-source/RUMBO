@@ -158,3 +158,14 @@ test('two simultaneous reminders for one user retain distinct delivery identitie
  assert.equal(writes.filter(w=>w.sql.includes('INSERT OR IGNORE')).length,2);
  assert.notEqual(await pushTopic(calls[0]),await pushTopic(calls[1]));
 });
+
+test('database finalization outage preserves recorded receipt and avoids resending',async()=>{
+ const receipts=[];const {db,writes}=fixture(receipts,[{endpoint:'https://fcm.googleapis.com/a'}]);
+ const original=db.prepare.bind(db);let fail=true;let sends=0;
+ db.prepare=sql=>{const stmt=original(sql);if(!sql.includes('INSERT OR IGNORE')&&!sql.includes("SET state=CASE WHEN ?='pending'"))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async run(){if(sql.includes('INSERT OR IGNORE'))receipts.push(args[2]);if(sql.includes("SET state=CASE WHEN ?='pending'")&&fail){fail=false;throw Error('simulated D1 finalization outage');}return bound.run();}};}};};
+ await assert.rejects(dispatchDue(db,{},1000,async()=>{sends++;return {ok:true,status:201};}),/simulated D1 finalization outage/);
+ assert.equal(receipts.length,1);
+ await dispatchDue(db,{},301001,async()=>{sends++;return {ok:true,status:201};});
+ assert.equal(sends,1);
+ assert.equal(writes.at(-1).args[0],'sent');
+});

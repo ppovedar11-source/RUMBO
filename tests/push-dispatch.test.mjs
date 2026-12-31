@@ -55,12 +55,12 @@ test('ambiguous preview id aborts before any write or delivery',async()=>{
  await assert.rejects(dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async()=>{sends++;}),/ambiguous preview reminder/);
  assert.equal(writes,0); assert.equal(sends,0);
 });
-test('preview sends only to latest subscription',async()=>{
+test('preview selects all devices belonging to the allowlisted user',async()=>{
  const queries=[];const calls=[];
  const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'latest'}]};return {results:[]};},async run(){return {meta:{changes:1}};}};}};}};
  await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async sub=>{calls.push(sub.endpoint);return {ok:true,status:201};});
  assert.deepEqual(calls,['latest']);
- assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 1')));
+ assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 20')));
 });
 
 test('provider timeout is transient and schedules a retry',async()=>{

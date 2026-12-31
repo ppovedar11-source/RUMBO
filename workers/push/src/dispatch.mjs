@@ -10,6 +10,12 @@ export function quietAt(policy,now) {
   return start<end?current>=start&&current<end:current>=start||current<end;
 }
 
+export function deliveryState({delivered,transient,permanent}) {
+  if(transient) return 'pending';
+  if(delivered>0) return 'sent';
+  return permanent ? 'failed' : 'pending';
+}
+
 export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
   // A preview-only allowlist prevents a temporary cron from processing unrelated reminders.
   const onlyId=config.onlyReminderId;
@@ -35,7 +41,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     const claim=await db.prepare(`UPDATE push_reminders SET state='claimed',attempts=attempts+1,
       lease_until=?,updated_at=? WHERE id=? AND user_id=? AND state='pending'`).bind(now+60000,now,item.id,item.user_id).run();
     if(claim.meta.changes!==1){summary.skipped++;continue;}
-    let failed=false, transient=false, delivered=0;
+    let transient=false, permanent=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
       const maxAge=payload.quiet?.kind==='summary'?86400000:payload.quiet?.kind==='habit'?43200000:3600000;
@@ -56,7 +62,7 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
       const receipts=await db.prepare('SELECT endpoint FROM push_deliveries WHERE user_id=? AND reminder_id=?').bind(item.user_id,item.id).all();
       const completed=new Set((receipts.results||[]).map(r=>r.endpoint));
       delivered=completed.size;
-      if(!subscriptions.results?.length && !delivered) failed=true;
+      if(!subscriptions.results?.length && !delivered) transient=true;
       for(const sub of subscriptions.results||[]) {
         if(completed.has(sub.endpoint)) continue;
         try {
@@ -70,13 +76,14 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
               .bind(item.user_id,item.id,sub.endpoint,now).run();
             delivered++;
           } else {
-            failed=true;
             if(result.status===408 || result.status===429 || result.status>=500 || !Number.isInteger(result.status)) transient=true;
+            else permanent=true;
           }
-        } catch {failed=true;transient=true;}
+        } catch {transient=true;}
       }
-      if(!delivered) failed=true;
-    } catch {failed=true;transient=true;}
+      if(!delivered && !transient) permanent=true;
+    } catch {transient=true;}
+    const nextState=deliveryState({delivered,transient,permanent});
     await db.prepare(`UPDATE push_reminders SET state=CASE WHEN ?='pending' AND attempts>=3 THEN 'failed' ELSE ? END,lease_until=NULL,due_at=CASE WHEN ?='pending' THEN ? ELSE due_at END,updated_at=?
       WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?`).bind(failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',failed?(transient?'pending':'failed'):'sent',now+300000,now,item.id,item.user_id,now+60000).run();
     if(failed) summary.failed++; else summary.sent++;

@@ -115,8 +115,29 @@ function pushTarget(value) {
   }
 }
 
+// Serialize push handlers and persist successful displays across worker restarts.
+// Cache markers are separate from the shell and expire after seven days.
+const PUSH_DEDUP_CACHE = "rumbo-push-dedup-v1";
+const PUSH_DEDUP_TTL = 7 * 86400000;
+let pushQueue = Promise.resolve();
+async function showPushOnce(tag, show) {
+  if (!tag || tag === "rumbo-push-test") return show();
+  const cache = await caches.open(PUSH_DEDUP_CACHE);
+  const marker = new Request(new URL("__push_seen__/" + encodeURIComponent(tag), self.registration.scope));
+  const now = Date.now();
+  // Prune expired markers opportunistically.
+  for (const key of await cache.keys()) {
+    const entry = await cache.match(key);
+    if (!entry || Number(entry.headers.get("X-Rumbo-Expires")) <= now) await cache.delete(key);
+  }
+  const existing = await cache.match(marker);
+  if (existing && Number(existing.headers.get("X-Rumbo-Expires")) > now) return;
+  await show();
+  await cache.put(marker, new Response("", {headers: {"X-Rumbo-Expires": String(now + PUSH_DEDUP_TTL)}}));
+}
+
 self.addEventListener("push", event => {
-  event.waitUntil((async () => {
+  const work = pushQueue.then(async () => {
     let payload = {};
     try {
       if (event.data) {
@@ -132,10 +153,12 @@ self.addEventListener("push", event => {
       ? "rumbo-" + payload.id : undefined;
     const icon = new URL("./icon-maskable.svg?v=33", self.registration.scope).href;
     const badge = new URL("./push-badge.svg?v=32", self.registration.scope).href;
-    await self.registration.showNotification(title, {
+    await showPushOnce(tag, () => self.registration.showNotification(title, {
       body, tag, icon, badge, data: { url: target }
-    });
-  })());
+    }));
+  });
+  pushQueue = work.catch(() => {});
+  event.waitUntil(work);
 });
 
 self.addEventListener("notificationclick", event => {

@@ -45,3 +45,20 @@ test('reminder helpers send authenticated create and cancel requests',async()=>{
  assert.equal(calls[0].i.headers.Authorization,'Bearer token');
  assert.deepEqual(JSON.parse(calls[1].i.body),{id:'r'});
 });
+
+test('service worker replaces duplicate reminders and keeps distinct reminders separate',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const vm=await import('node:vm');
+ const listeners={},shown=[];
+ const scope='https://rumbo.example/app/';
+ const self={location:{origin:'https://rumbo.example'},registration:{scope,async showNotification(title,options){shown.push({title,options});}},addEventListener(name,handler){listeners[name]=handler;}};
+ vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),{self,URL});
+ async function push(payload){let pending;listeners.push({data:{json:()=>payload},waitUntil(value){pending=value;}});await pending;}
+ await push({id:'reminder-1',title:'Rumbo',url:'https://evil.example/'});
+ await push({id:'reminder-1',title:'Rumbo',url:'/#hoy'});
+ await push({id:'reminder-2',title:'Rumbo'});
+ assert.equal(shown[0].options.tag,shown[1].options.tag);
+ assert.notEqual(shown[1].options.tag,shown[2].options.tag);
+ assert.equal(shown[0].options.data.url,new URL('./#hoy',scope).href);
+ assert.equal(shown[1].options.data.url,new URL('/#hoy',scope).href);
+});

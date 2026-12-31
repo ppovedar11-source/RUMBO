@@ -139,3 +139,10 @@ test('three transient failures exhaust the retry budget',async()=>{
  for(const now of [1000,301000,601000])await dispatchDue(db,{},now,async()=>({status:503}));
  assert.equal(db.item.state,'failed');assert.equal(db.item.attempts,3);
 });
+
+test('dispatch never sends to an untrusted endpoint from storage',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb(['https://evil.example/push']);let calls=0;
+ await dispatchDue(db,{},1000,async()=>{calls++;return {ok:true,status:201};});
+ assert.equal(calls,0);assert.equal(db.item.state,'failed');
+});

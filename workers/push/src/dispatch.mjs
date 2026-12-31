@@ -46,6 +46,8 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
     let transient=false, permanent=false, delivered=0;
     try {
       const payload=JSON.parse(item.payload);
+      if(!payload || typeof payload!=='object' || Array.isArray(payload)) throw new Error('invalid reminder payload');
+      payload.id=item.id;
       const maxAge=payload.quiet?.kind==='summary'?86400000:payload.quiet?.kind==='habit'?43200000:3600000;
       if(payload.quiet&&now-payload.quiet.originalDue>maxAge) {
         await db.prepare("UPDATE push_reminders SET state='cancelled',lease_until=NULL,updated_at=? WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(now,item.id,item.user_id,now+LEASE_MS).run();

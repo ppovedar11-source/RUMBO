@@ -61,3 +61,12 @@ test('isolated preview test is scheduled close enough to overlap the temporary c
  assert.match(action,/due\.setTime\(now\.getTime\(\)\+120000\)/);
  assert.doesNotMatch(action,/now\.getHours\(\)<8/);
 });
+
+test('partial delivery succeeds unless another device has a transient failure',async()=>{
+ const {deliveryState}=await import('../workers/push/src/dispatch.mjs');
+ assert.equal(deliveryState({delivered:1,permanent:true,transient:false}),'sent');
+ assert.equal(deliveryState({delivered:1,permanent:false,transient:true}),'pending');
+ assert.equal(deliveryState({delivered:0,permanent:true,transient:false}),'failed');
+ assert.equal(deliveryState({delivered:0,permanent:false,transient:true}),'pending');
+ assert.equal(deliveryState({delivered:2,permanent:false,transient:false}),'sent');
+});

@@ -60,5 +60,5 @@ test('service worker replaces duplicate reminders and keeps distinct reminders s
  assert.equal(shown[0].options.tag,shown[1].options.tag);
  assert.notEqual(shown[1].options.tag,shown[2].options.tag);
  assert.equal(shown[0].options.data.url,new URL('./#hoy',scope).href);
- assert.equal(shown[1].options.data.url,new URL('/#hoy',scope).href);
+ assert.equal(shown[1].options.data.url,new URL('./#hoy',scope).href);
 });

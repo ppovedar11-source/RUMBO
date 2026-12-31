@@ -70,3 +70,72 @@ test('partial delivery succeeds unless another device has a transient failure',a
  assert.equal(deliveryState({delivered:0,permanent:false,transient:true}),'pending');
  assert.equal(deliveryState({delivered:2,permanent:false,transient:false}),'sent');
 });
+
+function fakeDispatchDb(devices=['a','b']) {
+ const item={id:'r',user_id:'u',payload:'{}',state:'pending',attempts:0};
+ const receipts=new Set(), subs=new Set(devices);
+ return {item,receipts,subs,prepare(sql){return {bind(...args){return {
+  async all(){
+   if(sql.includes('SELECT user_id FROM'))return {results:[{user_id:'u'}]};
+   if(sql.includes('SELECT id,user_id,payload'))return {results:item.state==='pending'&&item.attempts<3?[{...item}]:[]};
+   if(sql.includes('FROM push_subscriptions'))return {results:[...subs].map(endpoint=>({endpoint}))};
+   if(sql.includes('SELECT endpoint FROM push_deliveries'))return {results:[...receipts].map(endpoint=>({endpoint}))};
+   throw Error(sql);
+  },
+  async run(){
+   if(sql.includes("SET state=CASE WHEN attempts>=3"))return {meta:{changes:0}};
+   if(sql.includes("SET state='claimed'")){
+    if(item.state!=='pending')return {meta:{changes:0}};
+    item.state='claimed';item.attempts++;item.lease=args[0];return {meta:{changes:1}};
+   }
+   if(sql.includes('DELETE FROM push_subscriptions')){subs.delete(args[0]);return {meta:{changes:1}};}
+   if(sql.includes('INSERT OR IGNORE INTO push_deliveries')){receipts.add(args[2]);return {meta:{changes:1}};}
+   if(sql.includes("SET state=CASE WHEN ?='pending'")){
+    if(item.state==='claimed'&&item.lease===args[6])item.state=args[0]==='pending'&&item.attempts>=3?'failed':args[1];
+    return {meta:{changes:1}};
+   }
+   throw Error(sql);
+  }
+ };}}};
+}
+
+test('dispatch retries only missing devices after transient failure',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb(),calls=[];
+ const sender=async sub=>{calls.push(sub.endpoint);return sub.endpoint==='b'&&calls.filter(x=>x==='b').length===1?{status:503}:{ok:true,status:201};};
+ await dispatchDue(db,{},1000,sender);
+ assert.equal(db.item.state,'pending');
+ assert.deepEqual([...db.receipts],['a']);
+ await dispatchDue(db,{},301000,sender);
+ assert.equal(db.item.state,'sent');
+ assert.deepEqual(calls,['a','b','b']);
+});
+
+test('concurrent dispatchers claim once and never send twice',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb(['a']),calls=[];
+ const sender=async sub=>{calls.push(sub.endpoint);await Promise.resolve();return {ok:true,status:201};};
+ await Promise.all([dispatchDue(db,{},1000,sender),dispatchDue(db,{},1000,sender)]);
+ assert.deepEqual(calls,['a']);assert.equal(db.item.state,'sent');
+});
+
+test('expired subscriptions are removed and do not invalidate another accepted delivery',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb();
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{expired:true,status:410});
+ assert.equal(db.item.state,'sent');assert.deepEqual([...db.subs],['a']);
+});
+
+test('permanent rejection on one device does not override successful delivery',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb();
+ await dispatchDue(db,{},1000,async sub=>sub.endpoint==='a'?{ok:true,status:201}:{status:400});
+ assert.equal(db.item.state,'sent');assert.deepEqual([...db.receipts],['a']);
+});
+
+test('three transient failures exhaust the retry budget',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const db=fakeDispatchDb(['a']);
+ for(const now of [1000,301000,601000])await dispatchDue(db,{},now,async()=>({status:503}));
+ assert.equal(db.item.state,'failed');assert.equal(db.item.attempts,3);
+});

@@ -41,9 +41,9 @@ test('explicit sign out removes push subscription before Firebase sign out',asyn
  assert.match(handler,/subscription\.unsubscribe\(\)/);
 });
 
-test('push configuration enables only the exact isolated preview origin',async()=>{
+test('push configuration enables only exact preview and production origins',async()=>{
  const source=await readFile(new URL('../docs/push-config.js',import.meta.url),'utf8');
- for(const [origin,enabled] of [['https://rummbo--pr-68-review-v2-4ujn0p67.web.app',true],['https://rummbo.web.app',false],['https://example.com',false]]){
+ for(const [origin,enabled] of [['https://rummbo--pr-68-review-v2-4ujn0p67.web.app',true],['https://rummbo.web.app',true],['https://rummbo.firebaseapp.com',false],['https://example.com',false]]){
   const window={};runInNewContext(source,{window,location:{origin}});
   assert.equal(Boolean(window.RUMBO_PUSH_CONFIG.endpoint),enabled);
  }

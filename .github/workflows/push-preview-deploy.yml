@@ -38,6 +38,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    # Never run credentialed preview deployment against unrelated PRs or manual refs.
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/feat/push-service-worker') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/push-service-worker') || (github.event_name == 'pull_request' && github.event.pull_request.number == 68 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/push-service-worker') }}
     runs-on: ubuntu-latest
     defaults:
       run:

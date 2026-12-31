@@ -15,5 +15,8 @@
     "@cloudflare/workers-types": "latest",
     "typescript": "latest",
     "wrangler": "latest"
+  },
+  "overrides": {
+    "ws": "8.23.2"
   }
 }

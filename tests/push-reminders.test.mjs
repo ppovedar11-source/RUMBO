@@ -96,7 +96,7 @@ function fakeDispatchDb(devices=['https://fcm.googleapis.com/a','https://fcm.goo
    }
    throw Error(sql);
   }
- };}}};
+ };}};}};
 }
 
 test('dispatch retries only missing devices after transient failure',async()=>{

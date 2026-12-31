@@ -48,7 +48,7 @@ jobs:
             const jwk=privateKey.export({format:"jwk"});
             const pub=Buffer.concat([Buffer.from([4]),Buffer.from(jwk.x,"base64url"),Buffer.from(jwk.y,"base64url")]).toString("base64url");
             writeFileSync("/tmp/rumbo-vapid-private",jwk.d);
-            appendFileSync(process.env.GITHUB_ENV,"PUBLIC_KEY="+pub+"\\n");
+            appendFileSync(process.env.GITHUB_ENV,"PUBLIC_KEY="+pub+"\n");
           '
       - name: Write production configuration with cron disabled
         run: |

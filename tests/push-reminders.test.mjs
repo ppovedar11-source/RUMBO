@@ -146,3 +146,12 @@ test('dispatch never sends to an untrusted endpoint from storage',async()=>{
  await dispatchDue(db,{},1000,async()=>{calls++;return {ok:true,status:201};});
  assert.equal(calls,0);assert.equal(db.item.state,'failed');
 });
+
+test('missing devices retry while exclusively expired devices terminate cleanly',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const missing=fakeDispatchDb([]);await dispatchDue(missing,{},1000,async()=>{throw Error('must not send');});
+ assert.equal(missing.item.state,'pending');
+ const expired=fakeDispatchDb(['https://fcm.googleapis.com/a']);
+ await dispatchDue(expired,{},1000,async()=>({expired:true,status:410}));
+ assert.equal(expired.item.state,'failed');assert.equal(expired.subs.size,0);
+});

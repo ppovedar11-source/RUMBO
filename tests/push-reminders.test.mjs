@@ -166,3 +166,32 @@ test('cancelling a claimed reminder invalidates its lease and prevents remaining
  assert.equal(db.item.state,'cancelled');
  assert.deepEqual(calls,['https://fcm.googleapis.com/a']);
 });
+
+test('service worker suppresses concurrent and restarted duplicate displays, but retries failed displays',async()=>{
+ const vm=await import('node:vm');
+ const source=await readFile(new URL('../docs/sw.js',import.meta.url),'utf8');
+ const entries=new Map(), listeners={};let displays=0,fail=false;
+ const cache={
+  async keys(){return [...entries.keys()].map(x=>new Request(x));},
+  async match(k){return entries.get(k.url)?.clone();},
+  async delete(k){return entries.delete(k.url);},
+  async put(k,v){entries.set(k.url,v.clone());}
+ };
+ function worker(){
+  const local={};
+  const self={location:{origin:'https://example.test'},registration:{scope:'https://example.test/app/',async showNotification(){displays++;if(fail)throw Error('display failed');}},addEventListener(name,fn){local[name]=fn;}};
+  vm.runInNewContext(source,{self,caches:{open:async()=>cache},URL,Request,Response,Date,encodeURIComponent,Promise});
+  return local.push;
+ }
+ function push(handler,id){let promise;handler({data:{json:()=>({id,title:'Test'})},waitUntil(p){promise=p;}});return promise;}
+ const a=worker();
+ await Promise.all([push(a,'reminder_1'),push(a,'reminder_1')]);
+ assert.equal(displays,1);
+ await push(worker(),'reminder_1');assert.equal(displays,1);
+ await push(a,'reminder_2');assert.equal(displays,2);
+ await push(a,'push-test');await push(a,'push-test');assert.equal(displays,4);
+ fail=true;await assert.rejects(push(a,'reminder_3'));fail=false;
+ await push(worker(),'reminder_3');assert.equal(displays,6);
+ for(const key of entries.keys())entries.set(key,new Response('',{headers:{'X-Rumbo-Expires':'1'}}));
+ await push(worker(),'reminder_1');assert.equal(displays,7);
+});

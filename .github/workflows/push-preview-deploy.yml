@@ -1,0 +1,208 @@
+name: Push isolated preview deploy and delivery diagnostics
+# [isolated-push-test] One-shot preview delivery verification
+on:
+  push:
+    branches: [feat/push-service-worker]
+    paths:
+      - '.github/workflows/push-preview-deploy.yml'
+      - 'workers/push/**'
+      - '.github/rumbo-sandbox/push-test-id.txt'
+      - 'docs/push-client.mjs'
+      - 'docs/push-config.js'
+      - 'docs/index.html'
+      - 'docs/sw.js'
+      - 'docs/icon.svg'
+      - 'docs/push-badge.svg'
+      - '.github/rumbo-sandbox/test.cjs'
+      - 'tests/push-client.test.mjs'
+      - 'tests/push-*.test.mjs'
+      - 'workers/push/package.json'
+  pull_request:
+    branches: [main]
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      test_cron:
+        description: Temporarily activate cron for one isolated reminder
+        required: false
+        type: boolean
+        default: false
+      reminder_id:
+        description: Exact reminder ID created by the preview app
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: rumbo-push-preview-recovery
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # Never run credentialed preview deployment against unrelated PRs or manual refs.
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/feat/push-service-worker') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/push-service-worker') || (github.event_name == 'pull_request' && github.event.pull_request.number == 68 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/push-service-worker') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/push
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PREVIEW_ORIGIN: https://rummbo--pr-68-review-v2-4ujn0p67.web.app
+      PUSH_ENDPOINT: https://rumbo-push-preview.rummbo-app.workers.dev
+      PUSH_PREVIEW_D1_ID: 70310e8f-f11e-48dd-96fa-f7ffb380f411
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve Cloudflare account without exposing credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts > /tmp/rumbo-cf-accounts.json
+            CLOUDFLARE_ACCOUNT_ID=$(node -e 'const r=require("/tmp/rumbo-cf-accounts.json");if(!r.success||r.result.length!==1)process.exit(1);process.stdout.write(r.result[0].id)')
+          fi
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
+      - run: npm install --ignore-scripts
+      - name: Run prototype tests
+        run: node --check scripts/preview-diagnostics.mjs && node --test ../../tests/push-*.test.mjs
+      - name: Read stable public VAPID key from preview client config
+        run: |
+          PUBLIC_KEY=$(node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const source=readFileSync("../../docs/push-config.js","utf8");
+            const marker="publicKey: ";
+            const start=source.indexOf(marker);
+            const quote=String.fromCharCode(39);
+            const valueStart=source.indexOf(quote,start)+1;
+            const valueEnd=source.indexOf(quote,valueStart);
+            if(start<0 || valueStart===0 || valueEnd<0) process.exit(1);
+            process.stdout.write(source.slice(valueStart,valueEnd));
+          ')
+          test -n "$PUBLIC_KEY"
+          echo "PUBLIC_KEY=$PUBLIC_KEY" >> "$GITHUB_ENV"
+      - name: Write preview Worker configuration
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+        run: |
+          if [ -z "$TEST_ID" ] && [[ "${GITHUB_EVENT_NAME}" == push || "${GITHUB_EVENT_NAME}" == pull_request || "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          if [ -z "$TEST_ID" ]; then TEST_ID='disabled-preview-no-reminder'; fi
+          [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ || "$TEST_ID" == 'disabled-preview-no-reminder' ]] || exit 1
+          DIAGNOSTICS_EXPIRES_AT=$(( $(date +%s%3N) + 1800000 ))
+          cat > wrangler.preview.toml <<EOF
+          name = "rumbo-push-preview"
+          main = "src/index.mjs"
+          compatibility_date = "2026-12-01"
+          workers_dev = true
+          [vars]
+          APP_ORIGIN = "$PREVIEW_ORIGIN"
+          FIREBASE_PROJECT_ID = "rumbo-desarrollopersonal"
+          VAPID_PUBLIC_KEY = "$PUBLIC_KEY"
+          VAPID_SUBJECT = "$PREVIEW_ORIGIN"
+          ALLOW_TEST_PUSH = "true"
+          PREVIEW_REMINDER_ID = "$TEST_ID"
+          PREVIEW_CRON_EXPIRES_AT = "$DIAGNOSTICS_EXPIRES_AT"
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "rumbo-push-preview"
+          database_id = "70310e8f-f11e-48dd-96fa-f7ffb380f411"
+          [triggers]
+          crons = []
+          EOF
+      - name: Deploy isolated Worker without cron
+        run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
+      - name: Install short-lived preview diagnostics secret
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        run: |
+          set -euo pipefail
+          PREVIEW_DIAGNOSTICS_TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$PREVIEW_DIAGNOSTICS_TOKEN"
+          echo "PREVIEW_DIAGNOSTICS_TOKEN=$PREVIEW_DIAGNOSTICS_TOKEN" >> "$GITHUB_ENV"
+          printf '%s' "$PREVIEW_DIAGNOSTICS_TOKEN" | npx --yes wrangler@4 secret put PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
+      - name: Deploy preview Worker with diagnostics secret
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
+      - name: Verify reminder and subscription before activating cron
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+          PREVIEW_CHECK_MODE: before
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          node scripts/preview-diagnostics.mjs
+      - name: Activate isolated preview cron
+        id: activate
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        timeout-minutes: 3
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          [[ "$TEST_ID" =~ ^ceo-preview-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
+          cp wrangler.preview.toml wrangler.no-cron.toml
+          EXPIRES_AT=$(( $(date +%s%3N) + 1800000 ))
+          sed -i "s|PREVIEW_CRON_EXPIRES_AT = .*|PREVIEW_CRON_EXPIRES_AT = \"$EXPIRES_AT\"|" wrangler.preview.toml
+          sed -i 's/crons = \[\]/crons = ["* * * * *"]/' wrangler.preview.toml
+          timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
+      - name: Wait for isolated reminder window
+        if: ${{ inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') }}
+        timeout-minutes: 17
+        run: sleep 960
+      - name: Dispatch the allowlisted reminder if cron has not delivered it
+        if: ${{ (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) && !contains(github.event.head_commit.message, '[cron-only]') }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+          PREVIEW_CHECK_MODE: dispatch
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          node scripts/preview-diagnostics.mjs
+      - name: Restore preview Worker without cron
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) }}
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          if [ ! -f wrangler.no-cron.toml ]; then
+            echo "No cron configuration backup found; initial no-cron deployment remains the safe fallback."
+            exit 0
+          fi
+          cp wrangler.no-cron.toml wrangler.preview.toml
+          timeout 100s npx --yes wrangler@4 deploy --config wrangler.preview.toml
+      - name: Assert provider delivery was accepted and recorded
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing') ) && steps.activate.outcome == 'success' }}
+        env:
+          TEST_ID: ${{ inputs.reminder_id }}
+          PREVIEW_CHECK_MODE: after
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_ID" ]; then TEST_ID=$(cat ../../.github/rumbo-sandbox/push-test-id.txt); fi
+          node scripts/preview-diagnostics.mjs
+      - name: Remove temporary preview diagnostics secret
+        if: ${{ always() && (inputs.test_cron || (github.event_name == 'push' && contains(github.event.head_commit.message, '[isolated-push-test]')) || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'testing')) }}
+        run: |
+          set +e
+          printf 'y\n' | npx --yes wrangler@4 secret delete PREVIEW_DIAGNOSTICS_TOKEN --config wrangler.preview.toml
+          exit 0
+      - name: Verify CORS and authentication boundary
+        run: |
+          for i in {1..10}; do
+            preflight=$(curl -sS -o /tmp/push-preflight -w '%{http_code}' -X OPTIONS -H "Origin: $PREVIEW_ORIGIN" -H 'Access-Control-Request-Method: POST' "$PUSH_ENDPOINT/v1/subscription" || true)
+            [ "$preflight" = 204 ] && break
+            sleep 3
+          done
+          auth=$(curl -sS -o /tmp/push-auth -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/subscription" || true)
+          test_auth=$(curl -sS -o /tmp/push-test-auth -w '%{http_code}' -X POST -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{}' "$PUSH_ENDPOINT/v1/test-send" || true)
+          foreign=$(curl -sS -o /tmp/push-foreign -w '%{http_code}' -H 'Origin: https://example.com' "$PUSH_ENDPOINT/v1/subscription" || true)
+          echo "HTTP checks: preflight=$preflight unauthenticated=$auth test-send-unauthenticated=$test_auth foreign=$foreign"
+          [ "$preflight" = 204 ] || { head -c 300 /tmp/push-preflight; exit 1; }
+          [ "$auth" = 401 ] || { head -c 300 /tmp/push-auth; exit 1; }
+          [ "$test_auth" = 401 ] || { head -c 300 /tmp/push-test-auth; exit 1; }
+          [ "$foreign" = 403 ] || { head -c 300 /tmp/push-foreign; exit 1; }
+      - name: Publish public preview configuration
+        run: |
+          echo "Endpoint: $PUSH_ENDPOINT" >> "$GITHUB_STEP_SUMMARY"
+          echo "Public VAPID key: $PUBLIC_KEY" >> "$GITHUB_STEP_SUMMARY"

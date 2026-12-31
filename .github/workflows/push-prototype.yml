@@ -1,0 +1,33 @@
+name: Push prototype tests
+on:
+  push:
+    branches: [feat/push-service-worker]
+    paths:
+      - 'workers/push/**'
+      - 'docs/sw.js'
+      - 'docs/index.html'
+      - 'docs/push-client.mjs'
+      - 'tests/push-*.test.mjs'
+      - '.github/workflows/push-prototype.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix workers/push --ignore-scripts
+      - run: node --check workers/push/src/index.mjs
+      - run: node --check workers/push/src/auth.mjs
+      - run: node --check workers/push/src/dispatch.mjs
+      - run: node --check workers/push/src/reminders.mjs
+      - run: node --check workers/push/src/webpush.mjs
+      - run: node --check workers/push/src/subscriptions.mjs
+      - run: node --check docs/push-client.mjs
+      - run: node --test tests/push-*.test.mjs

@@ -1,7 +1,14 @@
 name: Deploy Rumbo CEO Office Preview
 on:
   push:
-    branches: [feat/ceo-office-dashboard]
+    branches: [feat/ceo-office-dashboard, feat/push-service-worker]
+    paths:
+      - 'office-web/**'
+      - 'workers/office-frontend/wrangler.preview.toml'
+      - '.github/workflows/office-preview.yml'
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'office-web/**'
       - 'workers/office-frontend/wrangler.preview.toml'
@@ -12,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24

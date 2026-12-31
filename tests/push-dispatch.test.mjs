@@ -11,6 +11,7 @@ function fixture(receipts=[], subs=[{endpoint:'https://fcm.googleapis.com/a'},{e
    if(sql.includes('FROM push_deliveries')) return {results:receipts.map(endpoint=>({endpoint}))};
    throw Error(sql);
   },
+  async first(){return {id:'r'};},
   async run(){writes.push({sql,args});return {success:true,meta:{changes:1}};}
  };}};}};
  return {db,writes};
@@ -58,7 +59,7 @@ test('ambiguous preview id aborts before any write or delivery',async()=>{
 });
 test('preview selects all devices belonging to the allowlisted user',async()=>{
  const queries=[];const calls=[];
- const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/latest'}]};return {results:[]};},async run(){return {meta:{changes:1}};}};}};}};
+ const db={prepare(sql){queries.push(sql);return {bind(){return {async all(){if(sql.includes('FROM push_reminders'))return {results:sql.includes('LIMIT 2')?[{user_id:'u'}]:[{id:'ceo-preview-test-20261228',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/latest'}]};return {results:[]};},async first(){return {id:'ceo-preview-test-20261228'};},async run(){return {meta:{changes:1}};}};}};}};
  await dispatchDue(db,{onlyReminderId:'ceo-preview-test-20261228'},1000,async sub=>{calls.push(sub.endpoint);return {ok:true,status:201};});
  assert.deepEqual(calls,['https://fcm.googleapis.com/latest']);
  assert.ok(queries.some(sql=>sql.includes('ORDER BY created_at DESC LIMIT 20')));
@@ -87,7 +88,7 @@ test('several due reminders are independently processed',async()=>{
  const writes=[],calls=[];
  const db={prepare(sql){return {bind(...args){return {
   async all(){if(sql.includes('FROM push_reminders'))return {results:[{id:'r1',user_id:'u1',payload:'{"id":"r1"}'},{id:'r2',user_id:'u2',payload:'{"id":"r2"}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/'+args[0]}]};return {results:[]};},
-  async run(){writes.push({sql,args});return {meta:{changes:1}};}
+  async first(){return {id:'r1'};},async run(){writes.push({sql,args});return {meta:{changes:1}};}
  };}};}};
  const summary=await dispatchDue(db,{},1000,async(sub,payload)=>{calls.push([sub.endpoint,payload.id]);return {ok:true,status:201};});
  assert.deepEqual(calls,[['https://fcm.googleapis.com/u1','r1'],['https://fcm.googleapis.com/u2','r2']]);
@@ -122,4 +123,11 @@ test('provider topic is stable, scoped and within Web Push limits',async()=>{
  assert.notEqual(a,await pushTopic('reminder-2'));
  assert.match(a,/^[A-Za-z0-9_-]{32}$/);
  assert.equal(await pushTopic('invalid/id'),null);
+});
+
+test('cancellation stops subsequent devices in an already claimed batch',async()=>{
+ const {db}=fixture();const original=db.prepare.bind(db);let cancelled=false;const calls=[];
+ db.prepare=sql=>{const statement=original(sql);if(!sql.startsWith('SELECT id FROM push_reminders'))return statement;return {bind(){return {async first(){return cancelled?null:{id:'r'};}};}};};
+ await dispatchDue(db,{},1000,async sub=>{calls.push(sub.endpoint);cancelled=true;return {ok:true,status:201};});
+ assert.deepEqual(calls,['https://fcm.googleapis.com/a']);
 });

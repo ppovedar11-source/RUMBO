@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatchDue} from '../workers/push/src/dispatch.mjs';
+import {pushTopic} from '../workers/push/src/webpush.mjs';
 function fixture(receipts=[], subs=[{endpoint:'https://fcm.googleapis.com/a'},{endpoint:'https://fcm.googleapis.com/b'}]) {
  const writes=[];
  const db={prepare(sql){return {bind(...args){return {
@@ -108,3 +109,17 @@ for(const status of [429,500,502,503,504]){
   assert.equal(writes.at(-1).args[0],'pending');
  });
 }
+
+test('reminder identity is authoritative even when stored payload differs',async()=>{
+ const {db}=fixture([], [{endpoint:'https://fcm.googleapis.com/a'}]);
+ let payload;
+ await dispatchDue(db,{},1000,async(_sub,p)=>{payload=p;return {ok:true,status:201};});
+ assert.equal(payload.id,'r');
+});
+test('provider topic is stable, scoped and within Web Push limits',async()=>{
+ const a=await pushTopic('reminder-1');
+ assert.equal(a,await pushTopic('reminder-1'));
+ assert.notEqual(a,await pushTopic('reminder-2'));
+ assert.match(a,/^[A-Za-z0-9_-]{32}$/);
+ assert.equal(await pushTopic('invalid/id'),null);
+});

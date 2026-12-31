@@ -69,6 +69,9 @@ export async function dispatchDue(db,config,now=Date.now(),sender=sendPush) {
       if(!subscriptions.results?.length && !delivered) transient=true;
       for(const sub of subscriptions.results||[]) {
         if(completed.has(sub.endpoint)) continue;
+        // Cancellation may race a claimed batch; never start another send after cancellation.
+        const active=await db.prepare("SELECT id FROM push_reminders WHERE id=? AND user_id=? AND state='claimed' AND lease_until=?").bind(item.id,item.user_id,now+LEASE_MS).first();
+        if(!active) break;
         if(!allowedEndpoint(sub.endpoint)) { permanent=true; continue; }
         try {
           const result=await sender(sub,payload,config);

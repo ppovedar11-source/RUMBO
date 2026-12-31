@@ -82,6 +82,7 @@ function fakeDispatchDb(devices=['https://fcm.googleapis.com/a','https://fcm.goo
    if(sql.includes('SELECT endpoint FROM push_deliveries'))return {results:[...receipts].map(endpoint=>({endpoint}))};
    throw Error(sql);
   },
+  async first(){return item.state==='claimed'&&item.lease===args[2]?{id:item.id}:null;},
   async run(){
    if(sql.includes("SET state=CASE WHEN attempts>=3"))return {meta:{changes:0}};
    if(sql.includes("SET state='claimed'")){
@@ -154,4 +155,14 @@ test('missing devices retry while exclusively expired devices terminate cleanly'
  const expired=fakeDispatchDb(['https://fcm.googleapis.com/a']);
  await dispatchDue(expired,{},1000,async()=>({expired:true,status:410}));
  assert.equal(expired.item.state,'failed');assert.equal(expired.subs.size,0);
+});
+
+test('cancelling a claimed reminder invalidates its lease and prevents remaining sends',async()=>{
+ const {dispatchDue}=await import('../workers/push/src/dispatch.mjs');
+ const {cancelReminder}=await import('../workers/push/src/reminders.mjs');
+ const db=fakeDispatchDb(), original=db.prepare.bind(db), calls=[];
+ db.prepare=sql=>{const stmt=original(sql);if(!sql.includes("state IN ('pending','claimed')"))return stmt;return {bind(){return {async run(){db.item.state='cancelled';db.item.lease=null;return {success:true,meta:{changes:1}};}};}};};
+ await dispatchDue(db,{},1000,async sub=>{calls.push(sub.endpoint);await cancelReminder(db,'u','r',1001);return {ok:true,status:201};});
+ assert.equal(db.item.state,'cancelled');
+ assert.deepEqual(calls,['https://fcm.googleapis.com/a']);
 });

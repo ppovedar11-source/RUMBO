@@ -131,3 +131,30 @@ test('cancellation stops subsequent devices in an already claimed batch',async()
  await dispatchDue(db,{},1000,async sub=>{calls.push(sub.endpoint);cancelled=true;return {ok:true,status:201};});
  assert.deepEqual(calls,['https://fcm.googleapis.com/a']);
 });
+
+test('database receipt failure after provider acceptance leaves reminder retryable',async()=>{
+ const receipts=[];const {db,writes}=fixture(receipts,[{endpoint:'https://fcm.googleapis.com/a'}]);
+ const original=db.prepare.bind(db);let fail=true;const calls=[];
+ db.prepare=sql=>{const stmt=original(sql);if(!sql.includes('INSERT OR IGNORE'))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async run(){if(fail){fail=false;throw Error('simulated D1 receipt outage');}receipts.push(args[2]);return bound.run();}};}};};
+ const sender=async(sub,payload)=>{calls.push(payload.id);return {ok:true,status:201};};
+ await dispatchDue(db,{},1000,sender);
+ assert.equal(writes.at(-1).args[0],'pending');
+ await dispatchDue(db,{},301000,sender);
+ assert.equal(writes.at(-1).args[0],'sent');
+ assert.deepEqual(calls,['r','r']);
+ assert.deepEqual(receipts,['https://fcm.googleapis.com/a']);
+ assert.equal(await pushTopic(calls[0]),await pushTopic(calls[1]));
+});
+
+test('two simultaneous reminders for one user retain distinct delivery identities',async()=>{
+ const writes=[],calls=[];
+ const db={prepare(sql){return {bind(...args){return {
+  async all(){if(sql.includes('FROM push_reminders'))return {results:[{id:'r1',user_id:'u',payload:'{}'},{id:'r2',user_id:'u',payload:'{}'}]};if(sql.includes('FROM push_subscriptions'))return {results:[{endpoint:'https://fcm.googleapis.com/a'}]};return {results:[]};},
+  async first(){return {id:args[0]};},async run(){writes.push({sql,args});return {meta:{changes:1}};}
+ };}};}};
+ const summary=await dispatchDue(db,{},1000,async(_sub,payload)=>{calls.push(payload.id);return {ok:true,status:201};});
+ assert.deepEqual(calls,['r1','r2']);
+ assert.equal(summary.sent,2);
+ assert.equal(writes.filter(w=>w.sql.includes('INSERT OR IGNORE')).length,2);
+ assert.notEqual(await pushTopic(calls[0]),await pushTopic(calls[1]));
+});

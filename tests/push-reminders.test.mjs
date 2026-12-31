@@ -91,7 +91,7 @@ function fakeDispatchDb(devices=['https://fcm.googleapis.com/a','https://fcm.goo
    if(sql.includes('DELETE FROM push_subscriptions')){subs.delete(args[0]);return {meta:{changes:1}};}
    if(sql.includes('INSERT OR IGNORE INTO push_deliveries')){receipts.add(args[2]);return {meta:{changes:1}};}
    if(sql.includes("SET state=CASE WHEN ?='pending'")){
-    if(item.state==='claimed'&&item.lease===args[6])item.state=args[0]==='pending'&&item.attempts>=3?'failed':args[1];
+    if(item.state==='claimed'&&item.lease===args[7])item.state=args[0]==='pending'&&item.attempts>=3?'failed':args[1];
     return {meta:{changes:1}};
    }
    throw Error(sql);
